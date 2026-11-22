@@ -1,0 +1,40 @@
+IDOL X PANEL — PROFESSIONAL UPGRADE
+==================================
+
+এই ZIP-টি আপনার আগের IDOL X PANEL project-এর উপর incremental update হিসেবে তৈরি।
+Firebase project ID, Admin UID, existing panels, ads, sponsors এবং download sponsor flow অপরিবর্তিত রাখা হয়েছে।
+
+নতুন ফিচার
+----------
+1. Admin analytics summary: panels, download events, announcements, pending reviews.
+2. Advanced panel search: category filter এবং newest/oldest/popular/highest-rated sorting.
+3. Trending panels: সাম্প্রতিক 500টি client-reported download event থেকে popular panels.
+4. Notification & announcement center: admin create/edit/delete; active announcement public website-এ দেখায়.
+5. Panel rating & feedback: signed-in user প্রতি panel-এ একটি review document; admin approve/delete করতে পারে.
+6. Maintenance mode: public homepage maintenance screen দেখায়; /admin.html আলাদা থাকে.
+7. Admin activity logs: panel/ad/sponsor/announcement/maintenance/review/backup actions.
+8. Backup & restore: JSON application-data backup; restore safe merge/upsert করে, delete করে না.
+
+গুরুত্বপূর্ণ সীমাবদ্ধতা ও নিরাপত্তা
+--------------------------------
+- Download analytics হলো client-reported download-button activity. এটি সফল file download বা fraud-proof analytics নয়। একজন visitor একই browser-এ প্রতি panel-এ 12 ঘণ্টায় একবার event তৈরি করতে পারে।
+- Registered Firebase Authentication user count browser-only SDK দিয়ে নিরাপদভাবে enumerate করা হয় না; তাই fake user count দেখানো হয় না।
+- JSON backup-এ panels, advertisements, sponsors, selected public siteSettings, notifications, panelReviews এবং downloadEvents থাকে।
+- JSON backup Firebase Authentication users, Firebase Storage files, Firebase project configuration, service account keys বা secrets backup করে না।
+- Restore শুধুমাত্র supported collections-এ merge/upsert করে। Backup-এ নেই এমন existing document delete করে না।
+- Pending reviews public visitor-দের দেখানো হয় না; admin moderation list-এ দেখা যায়।
+- Draft/inactive announcements public visitor-দের দেখানো হয় না।
+- Maintenance mode public homepage-এ প্রযোজ্য; admin.html access আলাদা থাকে।
+
+DEPLOYMENT — নিরাপদ পদ্ধতি
+--------------------------
+1. বর্তমান live site ও Firebase data-এর আলাদা backup রাখুন।
+2. Firebase Console > Firestore Database > Rules খুলুন।
+3. এই ZIP-এর firestore.rules ফাইলের rules review করুন। এটি project-এর আগের panels, advertisements, sponsors এবং siteSettings/downloadSponsor rules বজায় রেখে নতুন rules যোগ করেছে।
+4. Rules publish করুন।
+5. Firestore composite index প্রয়োজন হলে firestore.indexes.json থেকে notifications index তৈরি করুন। Firebase Console error message-এ index create link এলে সেটিও ব্যবহার করা যায়।
+6. Netlify-তে প্রথমে একটি আলাদা test site তৈরি করে ZIP extract করা ফাইলগুলো deploy করুন। ZIP-এর root-এ index.html থাকতে হবে।
+7. Test করুন: admin login, panel publish/edit/delete, sponsor manager, sponsor assignment, sponsor countdown, YouTube/WhatsApp existing gate, ads, notification, review, maintenance, backup export ও restore preview.
+8. সব ঠিক থাকলে তবেই live Netlify site deploy করুন।
+
+কোনো Firebase configuration বা Admin UID এই update-এ পরিবর্তন করা হয়নি।

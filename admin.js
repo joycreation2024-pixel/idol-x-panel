@@ -1,0 +1,419 @@
+import { auth, db, ADMIN_UIDS, googleProvider } from "./firebase.js";
+import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, Timestamp, writeBatch, limit } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+let currentUser = null, currentPanels = [], currentAds = [], currentSponsors = [], selectedImageUrl = "";
+function message(id, text, error=false) { const el=$(id); el.textContent=text; el.classList.toggle("error",error); }
+function toast(text) { const el=$("toast"); el.textContent=text; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2800); }
+function setAdminView(user) {
+  const allowed = !!user && ADMIN_UIDS.includes(user.uid);
+  $("loginPanel").classList.toggle("hidden", allowed);
+  $("dashboard").classList.toggle("hidden", !allowed);
+  if (user && !allowed) { message("loginMessage", "This account is not authorized as an administrator.", true); signOut(auth); }
+}
+onAuthStateChanged(auth, user => { currentUser=user; setAdminView(user); if (ADMIN_UIDS.includes(user.uid)) { subscribePanels(); subscribeAds(); subscribeSponsors(); loadSponsorSettings(); initProfessionalTools(); } });
+
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault(); message("loginMessage", "Signing in...");
+  try { await signInWithEmailAndPassword(auth, $("adminEmail").value.trim(), $("adminPassword").value); }
+  catch (err) {
+    const details = {
+      "auth/invalid-credential": "Email/password is incorrect, or this account has no password login enabled.",
+      "auth/invalid-login-credentials": "Email/password is incorrect, or this account has no password login enabled.",
+      "auth/user-not-found": "No Firebase account exists for this email.",
+      "auth/wrong-password": "Incorrect password. Reset the password and try again.",
+      "auth/too-many-requests": "Too many attempts. Wait a while and try again.",
+      "auth/operation-not-allowed": "Email/Password sign-in is not enabled in Firebase.",
+      "auth/unauthorized-domain": "This Netlify domain is not authorized in Firebase Authentication."
+    };
+    message("loginMessage", (details[err.code] || `Login failed: ${err.code || err.message || "Unknown error"}`), true);
+    console.error("Admin email login error:", err);
+  }
+});
+
+$("googleAdminLoginBtn").addEventListener("click", async () => {
+  message("loginMessage", "Opening Google sign-in...");
+  try {
+    await signInWithPopup(auth, googleProvider);
+  } catch (err) {
+    const details = {
+      "auth/popup-blocked": "Popup blocked. Allow popups or open the site in Chrome.",
+      "auth/popup-closed-by-user": "Google sign-in was closed before completion.",
+      "auth/unauthorized-domain": "This Netlify domain is not authorized in Firebase Authentication.",
+      "auth/operation-not-allowed": "Google sign-in is not enabled in Firebase.",
+      "auth/account-exists-with-different-credential": "This email already uses another sign-in method. Use email/password or link Google in Firebase."
+    };
+    message("loginMessage", details[err.code] || `Google login failed: ${err.code || err.message || "Unknown error"}`, true);
+    console.error("Admin Google login error:", err);
+  }
+});
+
+$("logoutBtn").addEventListener("click", () => signOut(auth));
+
+function subscribePanels() {
+  const q=query(collection(db,"panels"),orderBy("createdAt","desc"));
+  onSnapshot(q, snap => { currentPanels=snap.docs.map(d=>({id:d.id,...d.data()})); renderManageList(); renderSponsorPanelChoices(); if($("analyticsPanelCount"))$("analyticsPanelCount").textContent=currentPanels.length; },
+    err => { $("manageList").textContent="Could not load panels. Check Firestore rules."; console.error(err); });
+}
+function renderManageList() {
+  $("panelCount").textContent=currentPanels.length;
+  $("manageList").innerHTML="";
+  if (!currentPanels.length) { $("manageList").innerHTML='<p class="muted">No panels published yet. Add your first panel.</p>'; return; }
+  currentPanels.forEach(p => {
+    const row=document.createElement("div"); row.className="manage-item";
+    const thumb=document.createElement("div"); thumb.className="manage-thumb";
+    if(p.logoUrl){const im=document.createElement("img");im.src=p.logoUrl;im.alt="";thumb.append(im);}else thumb.textContent="X";
+    const info=document.createElement("div"); info.className="manage-info";
+    const name=document.createElement("b"); name.textContent=p.name||"Untitled";
+    const sub=document.createElement("small"); sub.textContent=[p.category,p.version].filter(Boolean).join(" · ")||"Panel";
+    info.append(name,sub);
+    const actions=document.createElement("div"); actions.className="manage-actions";
+    const edit=document.createElement("button");edit.className="mini-btn";edit.textContent="Edit";edit.addEventListener("click",()=>editPanel(p));
+    const del=document.createElement("button");del.className="mini-btn danger-btn";del.textContent="Delete";del.addEventListener("click",()=>removePanel(p));
+    actions.append(edit,del);row.append(thumb,info,actions);$("manageList").append(row);
+  });
+}
+function editPanel(p) {
+  $("panelId").value=p.id; $("panelName").value=p.name||""; $("panelDescription").value=p.description||"";
+  $("panelCategory").value=p.category||""; $("panelVersion").value=p.version||""; $("panelDownload").value=p.downloadUrl||"";
+  selectedImageUrl=p.logoUrl||""; $("imagePreviewWrap").classList.toggle("hidden",!selectedImageUrl);
+  if(selectedImageUrl)$("imagePreview").src=selectedImageUrl;
+  $("formTitle").textContent="Edit panel";$("savePanelBtn").textContent="Save changes ↗";
+  $("cancelEditBtn").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});
+}
+function resetForm() {
+  $("panelForm").reset();$("panelId").value="";selectedImageUrl="";
+  $("imagePreviewWrap").classList.add("hidden");$("formTitle").textContent="Add new panel";
+  $("savePanelBtn").textContent="Publish panel ↗";$("cancelEditBtn").classList.add("hidden");message("panelMessage","");
+}
+$("cancelEditBtn").addEventListener("click",resetForm);
+$("panelImage").addEventListener("change",()=>{
+  const file=$("panelImage").files[0];if(!file)return;
+  if(file.size>5*1024*1024){message("panelMessage","Original image must be 5 MB or smaller.",true);$("panelImage").value="";return;}
+  if(!file.type.startsWith("image/")){message("panelMessage","Please select an image file.",true);return;}
+  $("imagePreview").src=URL.createObjectURL(file);$("imagePreviewWrap").classList.remove("hidden");
+});
+function validHttpUrl(value) { try { const u=new URL(value);return ["https:","http:"].includes(u.protocol); } catch{return false;} }
+
+// Compress the selected logo in the browser and store a small WebP data URL
+// in Firestore. This avoids requiring Firebase Cloud Storage / Blaze billing.
+async function compressLogo(file) {
+  if (!file) return selectedImageUrl;
+  if (!("createImageBitmap" in window)) throw new Error("Your browser cannot process this image. Try Chrome.");
+  const bitmap = await createImageBitmap(file);
+  const maxSide = 480;
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  let quality = 0.72;
+  let dataUrl = canvas.toDataURL("image/webp", quality);
+  while (dataUrl.length > 600000 && quality > 0.35) {
+    quality -= 0.08;
+    dataUrl = canvas.toDataURL("image/webp", quality);
+  }
+  if (dataUrl.length > 650000) throw new Error("Logo is too detailed/large after compression. Choose a smaller image.");
+  return dataUrl;
+}
+
+$("panelForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!currentUser||!ADMIN_UIDS.includes(currentUser.uid)){message("panelMessage","Admin access required.",true);return;}
+  const name=$("panelName").value.trim(), downloadUrl=$("panelDownload").value.trim();
+  if(!validHttpUrl(downloadUrl)){message("panelMessage","Enter a valid http or https download link.",true);return;}
+  const file=$("panelImage").files[0];
+  $("savePanelBtn").disabled=true;message("panelMessage",file?"Compressing logo and publishing...":"Publishing panel...");
+  try{
+    const logoUrl=await compressLogo(file);
+    const data={name,description:$("panelDescription").value.trim(),category:$("panelCategory").value.trim(),version:$("panelVersion").value.trim(),downloadUrl,logoUrl,updatedAt:serverTimestamp()};
+    const id=$("panelId").value;
+    if(id){await updateDoc(doc(db,"panels",id),data);await logAdminAction("panel.update",id,"Updated panel: "+data.name);toast("Panel updated successfully.");}
+    else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("panel.create",created.id,"Created panel: "+data.name);toast("Panel published successfully.");}
+    resetForm();
+  }catch(err){
+    console.error(err);
+    const detail = err?.code === "permission-denied" ? "Firestore permission denied. Check Admin UID and Firestore Rules." :
+      err?.code === "resource-exhausted" ? "Firestore document size limit reached. Use a smaller logo." :
+      (err?.message || "Unknown error");
+    message("panelMessage","Publish failed: "+detail,true);
+  }finally{$("savePanelBtn").disabled=false;}
+});
+async function removePanel(p){
+  if(!confirm(`Delete "${p.name}"? This cannot be undone.`))return;
+  try{await deleteDoc(doc(db,"panels",p.id));await logAdminAction("panel.delete",p.id,"Deleted panel: "+p.name);toast("Panel deleted.");}
+  catch(e){console.error(e);toast("Delete failed. Check admin permissions.");}
+}
+
+
+// Direct advertisement management (separate collection; existing panel records remain untouched).
+function subscribeAds() {
+  onSnapshot(collection(db, "advertisements"), snap => {
+    currentAds = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (Number(a.priority)||1) - (Number(b.priority)||1));
+    renderAds();
+  }, err => { $("adList").textContent = "Could not load advertisements. Check Firestore rules."; console.error(err); });
+}
+function renderAds() {
+  $("adCount").textContent = currentAds.length;
+  const list = $("adList"); list.innerHTML = "";
+  if (!currentAds.length) { list.innerHTML = '<p class="muted">No advertisements added yet.</p>'; return; }
+  currentAds.forEach(ad => {
+    const row = document.createElement("div"); row.className = "manage-item";
+    const thumb = document.createElement("div"); thumb.className = "manage-thumb";
+    if (ad.imageUrl) { const img = document.createElement("img"); img.src = ad.imageUrl; img.alt = ""; img.loading = "lazy"; thumb.append(img); } else thumb.textContent = "AD";
+    const info = document.createElement("div"); info.className = "manage-info";
+    const name = document.createElement("b"); name.textContent = ad.name || "Untitled ad";
+    const sub = document.createElement("small"); sub.textContent = `${ad.position || "home_top"} · ${ad.status || "inactive"}`;
+    info.append(name, sub);
+    const actions = document.createElement("div"); actions.className = "manage-actions";
+    const edit = document.createElement("button"); edit.className = "mini-btn"; edit.textContent = "Edit"; edit.addEventListener("click", () => editAd(ad));
+    const del = document.createElement("button"); del.className = "mini-btn danger-btn"; del.textContent = "Delete"; del.addEventListener("click", async () => {
+      if (!confirm(`Delete advertisement "${ad.name}"?`)) return;
+      try { await deleteDoc(doc(db, "advertisements", ad.id)); await logAdminAction("advertisement.delete",ad.id,"Deleted advertisement: "+ad.name); toast("Advertisement deleted."); }
+      catch (e) { console.error(e); toast("Delete failed. Check admin permissions."); }
+    });
+    actions.append(edit, del); row.append(thumb, info, actions); list.append(row);
+  });
+}
+function editAd(ad) {
+  $("adId").value = ad.id; $("adName").value = ad.name || ""; $("adImageUrl").value = ad.imageUrl || "";
+  $("adTargetUrl").value = ad.targetUrl || ""; $("adPosition").value = ad.position || "home_top";
+  $("adPriority").value = ad.priority || 1; $("adStart").value = ad.startDate || ""; $("adEnd").value = ad.endDate || "";
+  $("adStatus").value = ad.status || "inactive"; $("saveAdBtn").textContent = "Save changes ↗";
+  $("cancelAdEdit").classList.remove("hidden"); window.scrollTo({top: document.body.scrollHeight, behavior: "smooth"});
+}
+function resetAdForm() {
+  $("adForm").reset(); $("adId").value = ""; $("adPriority").value = "1";
+  $("saveAdBtn").textContent = "Save advertisement ↗"; $("cancelAdEdit").classList.add("hidden"); message("adMessage", "");
+}
+$("cancelAdEdit").addEventListener("click", resetAdForm);
+$("adForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!currentUser || !ADMIN_UIDS.includes(currentUser.uid)) { message("adMessage", "Admin access required.", true); return; }
+  const imageUrl = $("adImageUrl").value.trim(), targetUrl = $("adTargetUrl").value.trim();
+  if (!validHttpUrl(imageUrl) || !validHttpUrl(targetUrl)) { message("adMessage", "Enter valid http/https image and target URLs.", true); return; }
+  const startDate = $("adStart").value, endDate = $("adEnd").value;
+  if (startDate && endDate && endDate < startDate) { message("adMessage", "End date must be on or after start date.", true); return; }
+  const data = { name: $("adName").value.trim(), imageUrl, targetUrl, position: $("adPosition").value,
+    priority: Math.round(Math.max(1, Math.min(99, Number($("adPriority").value) || 1))), startDate, endDate,
+    status: $("adStatus").value, type: "direct", updatedAt: serverTimestamp() };
+  $("saveAdBtn").disabled = true; message("adMessage", "Saving advertisement...");
+  try {
+    const id = $("adId").value;
+    if (id) { await updateDoc(doc(db, "advertisements", id), data); await logAdminAction("advertisement.update",id,"Updated advertisement: "+data.name); toast("Advertisement updated."); }
+    else { data.createdAt = serverTimestamp(); const created=await addDoc(collection(db, "advertisements"), data); await logAdminAction("advertisement.create",created.id,"Created advertisement: "+data.name); toast("Advertisement added."); }
+    resetAdForm();
+  } catch (err) { console.error(err); message("adMessage", err?.code === "permission-denied" ? "Permission denied. Publish the updated Firestore rules." : (err.message || "Could not save advertisement."), true); }
+  finally { $("saveAdBtn").disabled = false; }
+});
+
+
+// Unlimited panel-wise sponsor manager. Sponsor records live in their own collection;
+// existing panel and advertisement documents are never rewritten by these operations.
+function subscribeSponsors() {
+  onSnapshot(collection(db, "sponsors"), snap => {
+    currentSponsors = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (Number(a.sortOrder)||0) - (Number(b.sortOrder)||0));
+    renderSponsors(); renderSponsorPanelChoices();
+  }, err => { $("sponsorList").textContent = "Could not load sponsors. Check Firestore rules."; console.error(err); });
+}
+function assignedSponsorForPanel(panelId, exceptId="") {
+  return currentSponsors.find(s => s.id !== exceptId && s.status === "active" && Array.isArray(s.panelIds) && s.panelIds.includes(panelId));
+}
+function renderSponsorPanelChoices(selectedIds=[]) {
+  const wrap = $("sponsorPanelChoices"); if (!wrap) return;
+  wrap.replaceChildren();
+  if (!currentPanels.length) { wrap.innerHTML = '<p class="muted">Publish a panel first, then assign sponsors here.</p>'; return; }
+  currentPanels.forEach(panel => {
+    const owner = assignedSponsorForPanel(panel.id, $("sponsorId")?.value || "");
+    const label = document.createElement("label"); label.className = "sponsor-panel-option";
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.value = panel.id; cb.checked = selectedIds.includes(panel.id);
+    cb.disabled = !!owner && !selectedIds.includes(panel.id);
+    const text = document.createElement("span"); text.textContent = panel.name || "Untitled panel";
+    const note = document.createElement("small"); note.textContent = owner ? `Assigned to ${owner.name}` : (panel.category || "Available");
+    label.append(cb, text, note); wrap.append(label);
+  });
+}
+function renderSponsors() {
+  $("sponsorCount").textContent = currentSponsors.length;
+  const list = $("sponsorList"); list.replaceChildren();
+  if (!currentSponsors.length) { list.innerHTML = '<p class="muted">No sponsors added yet. Add your first sponsor.</p>'; return; }
+  currentSponsors.forEach(sponsor => {
+    const row = document.createElement("div"); row.className = "manage-item";
+    const thumb = document.createElement("div"); thumb.className = "manage-thumb sponsor-manage-thumb";
+    const media = sponsor.mediaType === "video" ? document.createElement("video") : document.createElement("img"); media.src = sponsor.logoUrl || ""; media.alt = ""; if (sponsor.mediaType === "video") { media.muted = true; media.autoplay = true; media.loop = true; media.playsInline = true; } thumb.append(media);
+    const info = document.createElement("div"); info.className = "manage-info";
+    const name = document.createElement("b"); name.textContent = sponsor.name || "Sponsor";
+    const sub = document.createElement("small");
+    const count = Array.isArray(sponsor.panelIds) ? sponsor.panelIds.length : 0;
+    sub.textContent = `${count} panel(s) · ${sponsor.status || "inactive"}`; info.append(name,sub);
+    const actions = document.createElement("div"); actions.className = "manage-actions";
+    const edit = document.createElement("button"); edit.className = "mini-btn"; edit.textContent = "Edit"; edit.addEventListener("click",()=>editSponsor(sponsor));
+    const del = document.createElement("button"); del.className = "mini-btn danger-btn"; del.textContent = "Delete"; del.addEventListener("click",async()=>{
+      if (!confirm(`Delete sponsor "${sponsor.name}"?`)) return;
+      try { await deleteDoc(doc(db,"sponsors",sponsor.id)); await logAdminAction("sponsor.delete",sponsor.id,"Deleted sponsor: "+sponsor.name); toast("Sponsor deleted."); }
+      catch(err) { console.error(err); toast("Delete failed. Check Firestore rules."); }
+    });
+    actions.append(edit,del); row.append(thumb,info,actions); list.append(row);
+  });
+}
+function editSponsor(sponsor) {
+  $("sponsorId").value=sponsor.id; $("sponsorName").value=sponsor.name||"";
+  $("sponsorLogoUrl").value=sponsor.logoUrl||""; $("sponsorMediaType").value=sponsor.mediaType||"image"; $("sponsorTargetUrl").value=sponsor.targetUrl||"";
+  $("sponsorDelaySeconds").value=sponsor.delaySeconds||4; $("sponsorStatus").value=sponsor.status||"active";
+  renderSponsorPanelChoices(Array.isArray(sponsor.panelIds)?sponsor.panelIds:[]);
+  $("saveSponsorBtn").textContent="Save sponsor changes ↗"; $("cancelSponsorEdit").classList.remove("hidden");
+  window.scrollTo({top:document.getElementById("sponsorManager").offsetTop,behavior:"smooth"});
+}
+function resetSponsorForm() {
+  $("sponsorForm").reset(); $("sponsorId").value=""; $("sponsorDelaySeconds").value="4";
+  $("saveSponsorBtn").textContent="Add sponsor ↗"; $("cancelSponsorEdit").classList.add("hidden");
+  message("sponsorMessage",""); renderSponsorPanelChoices();
+}
+$("cancelSponsorEdit").addEventListener("click",resetSponsorForm);
+$("sponsorForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!currentUser||!ADMIN_UIDS.includes(currentUser.uid)){message("sponsorMessage","Admin access required.",true);return;}
+  const name=$("sponsorName").value.trim(), logoUrl=$("sponsorLogoUrl").value.trim(), mediaType=$("sponsorMediaType").value, targetUrl=$("sponsorTargetUrl").value.trim();
+  const mediaExtOk = mediaType === "video" ? /\.mp4(?:$|[?#])/i.test(logoUrl) : /\.(gif|webp|png|jpe?g|avif)(?:$|[?#])/i.test(logoUrl);
+  if(!validHttpUrl(logoUrl)||!validHttpUrl(targetUrl)||!mediaExtOk){message("sponsorMessage", mediaType === "video" ? "Enter a direct MP4 URL ending in .mp4." : "Enter a direct GIF, WebP, PNG or JPG image URL.",true);return;}
+  const panelIds=[...$("sponsorPanelChoices").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
+  if(!panelIds.length){message("sponsorMessage","Select at least one published panel for this sponsor.",true);return;}
+  const id=$("sponsorId").value;
+  const conflict=panelIds.map(pid=>assignedSponsorForPanel(pid,id)).find(Boolean);
+  if(conflict){message("sponsorMessage",`One selected panel is already assigned to ${conflict.name}. Edit that sponsor first.`,true);return;}
+  const delaySeconds=Math.round(Math.max(3,Math.min(10,Number($("sponsorDelaySeconds").value)||4)));
+  const data={name,logoUrl,mediaType,targetUrl,panelIds,delaySeconds,status:$("sponsorStatus").value,updatedAt:serverTimestamp()};
+  const btn=$("saveSponsorBtn"); btn.disabled=true; message("sponsorMessage","Saving sponsor...");
+  try {
+    if(id){await updateDoc(doc(db,"sponsors",id),data);await logAdminAction("sponsor.update",id,"Updated sponsor: "+name);toast("Sponsor updated.");}
+    else {data.createdAt=serverTimestamp();data.sortOrder=currentSponsors.length+1;const created=await addDoc(collection(db,"sponsors"),data);await logAdminAction("sponsor.create",created.id,"Created sponsor: "+name);toast("Sponsor added.");}
+    resetSponsorForm();
+  } catch(err){console.error(err);message("sponsorMessage",err?.code==="permission-denied"?"Permission denied. Publish the sponsors Firestore rule first.":(err.message||"Could not save sponsor."),true);}
+  finally{btn.disabled=false;}
+});
+
+// Mandatory sponsor visit destination used before panel downloads. Original download URLs are preserved.
+async function loadSponsorSettings() {
+  try {
+    const snap = await getDoc(doc(db, "siteSettings", "downloadSponsor"));
+    const data = snap.exists() ? snap.data() : {};
+    $("sponsorEnabled").checked = data.enabled === true;
+    $("sponsorUrl").value = data.url || "";
+    $("sponsorDelay").value = data.delaySeconds || 4;
+    message("sponsorSettingsMessage", "Sponsor settings loaded.");
+  } catch (err) {
+    console.error(err);
+    message("sponsorSettingsMessage", "Could not load sponsor settings. Check Firestore rules.", true);
+  }
+}
+$("sponsorSettingsForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!currentUser || !ADMIN_UIDS.includes(currentUser.uid)) { message("sponsorSettingsMessage", "Admin access required.", true); return; }
+  const enabled = $("sponsorEnabled").checked;
+  const url = $("sponsorUrl").value.trim();
+  const delaySeconds = Math.round(Math.max(3, Math.min(10, Number($("sponsorDelay").value) || 4)));
+  if (enabled && !validHttpUrl(url)) { message("sponsorSettingsMessage", "Enter a valid sponsor URL or turn the feature off.", true); return; }
+  const btn = $("saveSponsorSettingsBtn"); btn.disabled = true;
+  message("sponsorSettingsMessage", "Saving sponsor settings...");
+  try {
+    await setDoc(doc(db, "siteSettings", "downloadSponsor"), {
+      enabled, url: url || "", delaySeconds, updatedAt: serverTimestamp(), updatedBy: currentUser.uid
+    });
+    await logAdminAction("sponsor.settings.update","siteSettings/downloadSponsor",enabled?"Enabled mandatory sponsor visit":"Updated mandatory sponsor visit settings");
+    message("sponsorSettingsMessage", "Saved. Sponsor opens first; Continue appears after the countdown and leads to the existing download steps.");
+    toast("Sponsor visit settings saved.");
+  } catch (err) {
+    console.error(err);
+    message("sponsorSettingsMessage", err?.code === "permission-denied" ? "Permission denied. Add the siteSettings rule and Publish it." : (err.message || "Could not save settings."), true);
+  } finally { btn.disabled = false; }
+});
+
+
+// -----------------------------------------------------------------------------
+// Professional tools: analytics, announcements, maintenance, moderation, logs,
+// and application-data backup. Existing panel/ad/sponsor flows above are retained.
+// -----------------------------------------------------------------------------
+const BACKUP_COLLECTIONS = ["panels", "advertisements", "sponsors", "siteSettings", "notifications", "panelReviews", "downloadEvents"];
+let pendingRestore = null;
+let professionalToolsInitialized = false;
+function safeTextDate(value) {
+  try { return value?.toDate ? value.toDate().toLocaleString() : (value ? new Date(value).toLocaleString() : "—"); }
+  catch { return "—"; }
+}
+async function logAdminAction(action, target, description, metadata={}) {
+  if (!currentUser || !ADMIN_UIDS.includes(currentUser.uid)) return;
+  try { await addDoc(collection(db,"adminActivityLogs"), { adminUid: currentUser.uid, action, target: String(target||""), description: String(description||"").slice(0,240), metadata, createdAt: serverTimestamp() }); }
+  catch (e) { console.warn("Activity log could not be saved:", e); }
+}
+function initProfessionalTools() {
+  if (professionalToolsInitialized) return;
+  professionalToolsInitialized = true;
+  subscribeProfessionalLists();
+  loadMaintenanceSettings();
+  refreshAnalytics();
+  document.getElementById("noticeForm").addEventListener("submit", saveNotice);
+  document.getElementById("cancelNoticeEdit").addEventListener("click", resetNoticeForm);
+  document.getElementById("maintenanceForm").addEventListener("submit", saveMaintenance);
+  document.getElementById("exportBackupBtn").addEventListener("click", exportBackup);
+  document.getElementById("restoreBackupFile").addEventListener("change", previewBackup);
+  document.getElementById("confirmRestoreBtn").addEventListener("click", confirmRestore);
+}
+function subscribeProfessionalLists() {
+  onSnapshot(query(collection(db,"notifications"), orderBy("createdAt","desc"), limit(50)), snap => {
+    const items=snap.docs.map(d=>({id:d.id,...d.data()}));
+    $("analyticsNoticeCount").textContent=items.filter(x=>x.status==="active").length;
+    renderNoticeList(items);
+  }, e=>{console.warn("Notifications unavailable",e);$("noticeList").textContent="Could not load announcements. Check Firestore Rules.";});
+  onSnapshot(query(collection(db,"panelReviews"), orderBy("createdAt","desc"), limit(100)), snap => {
+    const items=snap.docs.map(d=>({id:d.id,...d.data()}));
+    $("reviewCount").textContent=items.length; $("analyticsReviewCount").textContent=items.filter(x=>x.status!=="approved").length;
+    renderReviewList(items);
+  }, e=>{console.warn("Reviews unavailable",e);$("reviewList").textContent="No review access. Check Firestore Rules.";});
+  onSnapshot(query(collection(db,"adminActivityLogs"),orderBy("createdAt","desc"),limit(40)),snap=>{
+    const items=snap.docs.map(d=>({id:d.id,...d.data()})); $("activityCount").textContent=items.length; renderActivityList(items);
+  },e=>{console.warn("Activity logs unavailable",e);$("activityList").textContent="Activity logs unavailable. Publish merged Firestore Rules.";});
+}
+async function refreshAnalytics() {
+  $("analyticsPanelCount").textContent=currentPanels.length;
+  try {
+    const [events, notices, reviews] = await Promise.all([
+      getDocs(query(collection(db,"downloadEvents"),limit(500))),
+      getDocs(query(collection(db,"notifications"),limit(100))),
+      getDocs(query(collection(db,"panelReviews"),limit(100)))
+    ]);
+    $("analyticsDownloadCount").textContent=events.size;
+    $("analyticsNoticeCount").textContent=notices.docs.filter(d=>d.data().status==="active").length;
+    $("analyticsReviewCount").textContent=reviews.docs.filter(d=>d.data().status!=="approved").length;
+  } catch(e) { console.warn("Analytics partially unavailable",e); $("analyticsDownloadCount").textContent="—"; }
+}
+function renderNoticeList(items) {
+  const list=$("noticeList"); list.replaceChildren();
+  if(!items.length){list.innerHTML='<p class="muted">No announcements yet.</p>';return;}
+  items.forEach(item=>{
+    const row=document.createElement("div");row.className="manage-item";
+    const info=document.createElement("div");info.className="manage-info";
+    const title=document.createElement("b");title.textContent=item.title||"Announcement";
+    const sub=document.createElement("small");sub.textContent=`${item.priority||"normal"} · ${item.status||"inactive"} · ${safeTextDate(item.createdAt)}`;info.append(title,sub);
+    const actions=document.createElement("div");actions.className="manage-actions";
+    const edit=document.createElement("button");edit.className="mini-btn";edit.textContent="Edit";edit.onclick=()=>{ $("noticeId").value=item.id;$("noticeTitle").value=item.title||"";$("noticeBody").value=item.body||"";$("noticePriority").value=item.priority||"normal";$("noticeStatus").value=item.status||"inactive";$("noticeExpiry").value=item.expiryDate||"";$("saveNoticeBtn").textContent="Save changes ↗";$("cancelNoticeEdit").classList.remove("hidden"); };
+    const del=document.createElement("button");del.className="mini-btn danger-btn";del.textContent="Delete";del.onclick=async()=>{if(!confirm(`Delete announcement “${item.title}”?`))return;try{await deleteDoc(doc(db,"notifications",item.id));await logAdminAction("notification.delete",item.id,"Deleted announcement");toast("Announcement deleted.");}catch(e){toast("Delete failed. Check Rules.");}};
+    actions.append(edit,del);row.append(info,actions);list.append(row);
+  });
+}
+function resetNoticeForm(){$("noticeForm").reset();$("noticeId").value="";$("saveNoticeBtn").textContent="Publish announcement ↗";$("cancelNoticeEdit").classList.add("hidden");message("noticeMessage","");}
+async function saveNotice(e){e.preventDefault();if(!currentUser||!ADMIN_UIDS.includes(currentUser.uid))return;
+  const title=$("noticeTitle").value.trim(),body=$("noticeBody").value.trim();if(!title||!body)return;
+  const data={title,body,priority:$("noticePriority").value,status:$("noticeStatus").value,expiryDate:$("noticeExpiry").value,updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
+  try{const id=$("noticeId").value;if(id){await updateDoc(doc(db,"notifications",id),data);await logAdminAction("notification.update",id,"Updated announcement");}else{data.createdAt=serverTimestamp();const ref=await addDoc(collection(db,"notifications"),data);await logAdminAction("notification.create",ref.id,"Published announcement");}resetNoticeForm();toast("Announcement saved.");}catch(err){console.error(err);message("noticeMessage",err.code==="permission-denied"?"Permission denied. Publish merged Rules first.":(err.message||"Save failed."),true);}}
+async function loadMaintenanceSettings(){try{const snap=await getDoc(doc(db,"siteSettings","maintenance"));const d=snap.exists()?snap.data():{};$("maintenanceEnabled").checked=d.enabled===true;$("maintenanceTitle").value=d.title||"We’ll be back soon";$("maintenanceMessage").value=d.message||"IDOL X PANEL is currently being updated. Please visit again shortly.";$("maintenanceReturn").value=d.returnAt||"";message("maintenanceStatus","Settings loaded.");}catch(e){message("maintenanceStatus","Could not load maintenance settings. Publish merged Rules.",true);}}
+async function saveMaintenance(e){e.preventDefault();if(!currentUser||!ADMIN_UIDS.includes(currentUser.uid))return;const data={enabled:$("maintenanceEnabled").checked,title:$("maintenanceTitle").value.trim(),message:$("maintenanceMessage").value.trim(),returnAt:$("maintenanceReturn").value,updatedAt:serverTimestamp(),updatedBy:currentUser.uid};try{await setDoc(doc(db,"siteSettings","maintenance"),data);await logAdminAction("maintenance.update","siteSettings/maintenance",data.enabled?"Enabled maintenance mode":"Disabled maintenance mode");message("maintenanceStatus","Maintenance settings saved.");toast("Maintenance settings updated.");}catch(e){console.error(e);message("maintenanceStatus",e.code==="permission-denied"?"Permission denied. Publish merged Rules.":e.message,true);}}
+function renderReviewList(items){const list=$("reviewList");list.replaceChildren();if(!items.length){list.innerHTML='<p class="muted">No reviews or reports yet.</p>';return;}items.forEach(r=>{const row=document.createElement("div");row.className="manage-item";const info=document.createElement("div");info.className="manage-info";const title=document.createElement("b");title.textContent=`${r.panelName||r.panelId||"Panel"} · ${Number(r.rating)||0}/5 ★`;const sub=document.createElement("small");sub.textContent=`${r.comment||r.type||"No comment"} · ${r.status||"pending"}`;info.append(title,sub);const actions=document.createElement("div");actions.className="manage-actions";const approve=document.createElement("button");approve.className="mini-btn";approve.textContent="Approve";approve.onclick=async()=>{try{await updateDoc(doc(db,"panelReviews",r.id),{status:"approved",moderatedAt:serverTimestamp(),moderatedBy:currentUser.uid});await logAdminAction("review.approve",r.id,"Approved panel review");}catch(e){toast("Could not approve review.");}};const del=document.createElement("button");del.className="mini-btn danger-btn";del.textContent="Delete";del.onclick=async()=>{if(!confirm("Delete this review?"))return;try{await deleteDoc(doc(db,"panelReviews",r.id));await logAdminAction("review.delete",r.id,"Deleted panel review");}catch(e){toast("Could not delete review.");}};actions.append(approve,del);row.append(info,actions);list.append(row);});}
+function renderActivityList(items){const list=$("activityList");list.replaceChildren();if(!items.length){list.innerHTML='<p class="muted">No admin activity recorded yet.</p>';return;}items.forEach(x=>{const row=document.createElement("div");row.className="manage-item";const info=document.createElement("div");info.className="manage-info";const title=document.createElement("b");title.textContent=x.description||x.action||"Admin action";const sub=document.createElement("small");sub.textContent=`${x.action||"action"} · ${safeTextDate(x.createdAt)}`;info.append(title,sub);row.append(info);list.append(row);});}
+function encodeBackupValue(v){if(v&&typeof v.toDate==="function")return {__idolType:"timestamp",value:v.toDate().toISOString()};if(Array.isArray(v))return v.map(encodeBackupValue);if(v&&typeof v==="object"){const out={};for(const [k,val] of Object.entries(v))out[k]=encodeBackupValue(val);return out;}return v;}
+function decodeBackupValue(v){if(Array.isArray(v))return v.map(decodeBackupValue);if(v&&typeof v==="object"){if(v.__idolType==="timestamp"&&typeof v.value==="string")return Timestamp.fromDate(new Date(v.value));const out={};for(const [k,val] of Object.entries(v))out[k]=decodeBackupValue(val);return out;}return v;}
+async function exportBackup(){const btn=$("exportBackupBtn");btn.disabled=true;message("backupMessage","Preparing backup...");try{const collections={};for(const name of BACKUP_COLLECTIONS){if(name==="siteSettings"){const settings=[];for(const id of ["downloadSponsor","maintenance"]){const one=await getDoc(doc(db,"siteSettings",id));if(one.exists())settings.push({id,data:encodeBackupValue(one.data())});}collections[name]=settings;}else{const snap=await getDocs(collection(db,name));collections[name]=snap.docs.map(d=>({id:d.id,data:encodeBackupValue(d.data())}));}}const backup={format:"idol-x-panel-firestore-backup",version:1,projectId:"idol-x-panel",exportedAt:new Date().toISOString(),collections};const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`idol-x-panel-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);await logAdminAction("backup.export","application-data","Exported Firestore application backup",{collections:BACKUP_COLLECTIONS});message("backupMessage","Backup exported successfully.");}catch(e){console.error(e);message("backupMessage",e.code==="permission-denied"?"Permission denied while exporting. Check admin Rules.":e.message,true);}finally{btn.disabled=false;}}
+async function previewBackup(e){const file=e.target.files?.[0];pendingRestore=null;$("confirmRestoreBtn").classList.add("hidden");$("restorePreview").classList.add("hidden");if(!file)return;if(file.size>15*1024*1024){message("backupMessage","Backup file is larger than 15 MB.",true);return;}try{const parsed=JSON.parse(await file.text());if(parsed.format!=="idol-x-panel-firestore-backup"||parsed.version!==1||parsed.projectId!=="idol-x-panel"||!parsed.collections||typeof parsed.collections!=="object")throw new Error("This is not a supported IDOL X PANEL backup.");const allowed=BACKUP_COLLECTIONS;const summary=Object.entries(parsed.collections).filter(([k,v])=>allowed.includes(k)&&Array.isArray(v)).map(([k,v])=>`${k}: ${v.length} records`);if(!summary.length)throw new Error("No supported collections found.");pendingRestore=parsed;$("restorePreview").textContent=`Backup from ${parsed.exportedAt||"unknown date"}\n${summary.join("\n")}\n\nRestore mode: SAFE MERGE (existing documents not in this backup will remain untouched).`;$("restorePreview").classList.remove("hidden");$("confirmRestoreBtn").classList.remove("hidden");message("backupMessage","Backup validated. Review the preview before confirming.");}catch(err){message("backupMessage",err.message||"Invalid backup file.",true);}}
+async function confirmRestore(){if(!pendingRestore||!currentUser||!ADMIN_UIDS.includes(currentUser.uid))return;if(!confirm("Restore this backup using safe merge? Existing records not included in the backup will NOT be deleted. Continue?"))return;const btn=$("confirmRestoreBtn");btn.disabled=true;let total=0;try{for(const [name,records] of Object.entries(pendingRestore.collections)){if(!BACKUP_COLLECTIONS.includes(name)||!Array.isArray(records))continue;for(let i=0;i<records.length;i+=400){const batch=writeBatch(db);for(const rec of records.slice(i,i+400)){if(!rec||typeof rec.id!=="string"||!rec.id||!rec.data||typeof rec.data!=="object")continue;if(name==="siteSettings"&&!(["downloadSponsor","maintenance"].includes(rec.id)))continue;batch.set(doc(db,name,rec.id),decodeBackupValue(rec.data),{merge:true});total++;}await batch.commit();}}await logAdminAction("backup.restore","application-data","Restored application backup using merge",{records:total});message("backupMessage",`Restore complete. ${total} documents merged. No unrelated documents were deleted.`);toast("Backup restored safely.");pendingRestore=null;$("confirmRestoreBtn").classList.add("hidden");$("restorePreview").classList.add("hidden");}catch(e){console.error(e);message("backupMessage",`Restore stopped after ${total} documents. ${e.message||"Check Firestore Rules."}`,true);}finally{btn.disabled=false;}}

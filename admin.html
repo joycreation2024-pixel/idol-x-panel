@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex,nofollow" /><meta name="theme-color" content="#09070f" />
+  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="./assets/idol-x-logo.jpg" /><link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="admin-body">
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="site-header admin-header"><a class="brand" href="./"><img src="./assets/idol-x-logo.jpg" alt="" /><span><b>IDOL X</b><small>ADMIN</small></span></a><a class="secondary-btn small-btn" href="./">← View website</a></header>
+  <main class="admin-main">
+    <section class="admin-login card-surface" id="loginPanel">
+      <div class="admin-logo"><img src="./assets/idol-x-logo.jpg" alt="IDOL X" /></div>
+      <div class="eyebrow"><i></i> PRIVATE ACCESS</div><h1>Admin <span>Login</span></h1>
+      <p>Sign in with your authorized administrator account.</p>
+      <form id="loginForm" class="form-stack">
+        <label>Email address<input id="adminEmail" type="email" autocomplete="username" required placeholder="Admin email" /></label>
+        <label>Password<input id="adminPassword" type="password" autocomplete="current-password" required placeholder="Password" /></label>
+        <button class="primary-btn full-btn" type="submit">Login with email <span>↗</span></button>
+        <button class="secondary-btn full-btn" type="button" id="googleAdminLoginBtn">Continue with Google</button>
+        <p class="form-message" id="loginMessage"></p>
+      </form>
+    </section>
+
+    <section class="dashboard hidden" id="dashboard">
+      <div class="dashboard-top"><div><div class="eyebrow"><i></i> CONTROL CENTER</div><h1>Panel <span>Manager</span></h1><p>Publish and manage what appears on your public website.</p></div><button class="secondary-btn small-btn" id="logoutBtn">Sign out</button></div>
+      <div class="dashboard-grid">
+        <section class="card-surface editor-card">
+          <div class="card-title"><div><span class="eyebrow">CONTENT MANAGEMENT</span><h2 id="formTitle">Add new panel</h2></div><span class="plus-icon">＋</span></div>
+          <form id="panelForm" class="form-stack">
+            <input type="hidden" id="panelId" />
+            <label>Panel name<input id="panelName" maxlength="70" required placeholder="e.g. IDOL X Panel v2" /></label>
+            <label>Short description<textarea id="panelDescription" rows="3" maxlength="240" placeholder="Tell users what this panel includes..."></textarea></label>
+            <div class="two-fields"><label>Category<input id="panelCategory" maxlength="30" placeholder="e.g. Utility" /></label><label>Version<input id="panelVersion" maxlength="24" placeholder="e.g. v2.0" /></label></div>
+            <label>Panel logo / image<input id="panelImage" type="file" accept="image/png,image/jpeg,image/webp" /><small class="field-hint">PNG, JPG or WEBP. Max 5 MB.</small></label>
+            <div class="image-preview hidden" id="imagePreviewWrap"><img id="imagePreview" alt="Selected panel image preview" /></div>
+            <label>Download link<input id="panelDownload" type="url" required placeholder="https://..." /></label>
+            <div class="form-buttons"><button class="primary-btn" type="submit" id="savePanelBtn">Publish panel ↗</button><button class="secondary-btn hidden" type="button" id="cancelEditBtn">Cancel edit</button></div>
+            <p class="form-message" id="panelMessage"></p>
+          </form>
+        </section>
+        <section class="card-surface manage-card">
+          <div class="card-title"><div><span class="eyebrow">LIVE CONTENT</span><h2>Published panels</h2></div><span class="count-pill" id="panelCount">0</span></div>
+          <div class="manage-list" id="manageList"><p class="muted">Loading panels...</p></div>
+        </section>
+      </div>
+      <section class="card-surface ad-manager-card" id="adManager" style="margin-top:20px">
+        <div class="card-title"><div><span class="eyebrow">MONETIZATION</span><h2>Advertisement Manager</h2><p class="muted">Manage direct sponsor banners shown on your website.</p></div><span class="plus-icon">✦</span></div>
+        <div class="ad-manager-grid">
+          <form id="adForm" class="form-stack">
+            <input type="hidden" id="adId" />
+            <label>Advertisement name<input id="adName" maxlength="80" required placeholder="e.g. Sponsor banner" /></label>
+            <label>Banner image URL<input id="adImageUrl" type="url" required placeholder="https://..." /></label>
+            <label>Target website URL<input id="adTargetUrl" type="url" required placeholder="https://..." /></label>
+            <div class="two-fields">
+              <label>Placement<select id="adPosition" required><option value="home_top">Homepage — Top</option><option value="home_middle">Homepage — Middle</option><option value="download_bottom">Download area</option><option value="footer">Footer</option></select></label>
+              <label>Priority<input id="adPriority" type="number" min="1" max="99" value="1" /></label>
+            </div>
+            <div class="two-fields"><label>Start date<input id="adStart" type="date" /></label><label>End date<input id="adEnd" type="date" /></label></div>
+            <label>Status<select id="adStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+            <div class="form-buttons"><button class="primary-btn" id="saveAdBtn" type="submit">Save advertisement ↗</button><button class="secondary-btn hidden" id="cancelAdEdit" type="button">Cancel edit</button></div>
+            <p class="form-message" id="adMessage"></p>
+          </form>
+          <div><div class="card-title"><div><span class="eyebrow">DIRECT SPONSORS</span><h2>Saved advertisements</h2></div><span class="count-pill" id="adCount">0</span></div><div class="manage-list" id="adList"><p class="muted">Loading advertisements...</p></div></div>
+        </div>
+        <p class="field-hint" style="margin-top:16px">AdSense setup is separate. Add your approved publisher ID in ads-config.js only after Google approves the site and its content.</p>
+      </section>
+      <section class="card-surface sponsor-manager-card" id="sponsorManager" style="margin-top:20px">
+        <div class="card-title"><div><span class="eyebrow">UNLIMITED SPONSOR NETWORK</span><h2>Panel-wise Sponsor Manager</h2><p class="muted">Add as many sponsors as you need. Assign each sponsor to selected published panels.</p></div><span class="plus-icon">✦</span></div>
+        <div class="sponsor-manager-grid">
+          <form id="sponsorForm" class="form-stack">
+            <input type="hidden" id="sponsorId" />
+            <label>Company / Sponsor name<input id="sponsorName" maxlength="80" required placeholder="e.g. Company name" /></label>
+            <label>Media type<select id="sponsorMediaType"><option value="image">Animated image (GIF / WebP / PNG)</option><option value="video">MP4 video (autoplay + muted + loop)</option></select></label>
+            <label>Direct media URL<input id="sponsorLogoUrl" type="url" required placeholder="Direct .gif / .webp / .png / .mp4 URL" /><small class="field-hint">Use a direct file URL, not a page/share URL. MP4 will autoplay muted and loop.</small></label>
+            <label>Sponsor website URL<input id="sponsorTargetUrl" type="url" required placeholder="https://sponsor-website.com" /></label>
+            <label>Countdown seconds<input id="sponsorDelaySeconds" type="number" min="3" max="10" value="4" /></label>
+            <div class="sponsor-panel-picker"><div class="picker-heading"><b>Assign to panels</b><small>Select one or more panels</small></div><div id="sponsorPanelChoices" class="sponsor-panel-choices"><p class="muted">Loading published panels...</p></div></div>
+            <label>Status<select id="sponsorStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+            <div class="form-buttons"><button class="primary-btn" type="submit" id="saveSponsorBtn">Add sponsor ↗</button><button class="secondary-btn hidden" type="button" id="cancelSponsorEdit">Cancel edit</button></div>
+            <p class="form-message" id="sponsorMessage"></p>
+          </form>
+          <div><div class="card-title"><div><span class="eyebrow">SPONSOR LIBRARY</span><h2>Saved sponsors</h2></div><span class="count-pill" id="sponsorCount">0</span></div><div class="manage-list" id="sponsorList"><p class="muted">Loading sponsors...</p></div></div>
+        </div>
+        <p class="field-hint" style="margin-top:16px">Each published panel can be assigned to one sponsor. A sponsor can be assigned to multiple panels. Sponsor logos appear in the animated Sponsor section on the public website.</p>
+      </section>
+      <section class="card-surface ad-manager-card" id="downloadSponsorSettings" style="margin-top:20px">
+        <div class="card-title"><div><span class="eyebrow">DOWNLOAD SPONSOR GATE</span><h2>Mandatory Sponsor Visit</h2><p class="muted">When a visitor clicks Download, the sponsor opens in a new tab. After a short countdown, Continue sends them to the panel’s existing download steps.</p></div><span class="plus-icon">↗</span></div>
+        <form id="sponsorSettingsForm" class="form-stack">
+          <label class="check-label"><input id="sponsorEnabled" type="checkbox" /> Enable sponsor visit before every panel download</label>
+          <label>Sponsor destination URL<input id="sponsorUrl" type="url" placeholder="https://your-sponsor-website.com" /></label>
+          <label>Countdown seconds<input id="sponsorDelay" type="number" min="3" max="10" value="4" /></label>
+          <div class="form-buttons"><button class="primary-btn" id="saveSponsorSettingsBtn" type="submit">Save sponsor settings ↗</button></div>
+          <p class="form-message" id="sponsorSettingsMessage"></p>
+        </form>
+        <p class="field-hint">The sponsor opens in a separate tab. After the countdown, visitors can continue to the original download URL. This does not auto-click ads or verify sponsor-page engagement.</p>
+      </section>
+
+      <section class="card-surface pro-tools-card" style="margin-top:20px">
+        <div class="card-title"><div><span class="eyebrow">PROFESSIONAL CONTROL CENTER</span><h2>Platform Tools</h2><p class="muted">Analytics, announcements, moderation, maintenance and safe data backup.</p></div><span class="plus-icon">✦</span></div>
+        <div class="pro-stats-grid">
+          <div class="pro-stat"><small>Published Panels</small><strong id="analyticsPanelCount">—</strong></div>
+          <div class="pro-stat"><small>Download Events</small><strong id="analyticsDownloadCount">—</strong></div>
+          <div class="pro-stat"><small>Announcements</small><strong id="analyticsNoticeCount">—</strong></div>
+          <div class="pro-stat"><small>Pending Reviews</small><strong id="analyticsReviewCount">—</strong></div>
+        </div>
+        <p class="field-hint">Download analytics count recorded download-button actions after this upgrade. These are client-reported events, not fraud-proof server analytics.</p>
+      </section>
+
+      <section class="card-surface pro-tools-card" style="margin-top:20px">
+        <div class="card-title"><div><span class="eyebrow">COMMUNITY UPDATES</span><h2>Notification & Announcement Manager</h2></div></div>
+        <form id="noticeForm" class="form-stack">
+          <input type="hidden" id="noticeId" />
+          <label>Announcement title<input id="noticeTitle" maxlength="100" required placeholder="Important update" /></label>
+          <label>Message<textarea id="noticeBody" rows="3" maxlength="1000" required placeholder="Write an update for visitors..."></textarea></label>
+          <div class="two-fields"><label>Priority<select id="noticePriority"><option value="normal">Normal</option><option value="important">Important</option><option value="urgent">Urgent</option></select></label><label>Status<select id="noticeStatus"><option value="active">Published</option><option value="inactive">Draft / Hidden</option></select></label></div>
+          <label>Expiry date (optional)<input id="noticeExpiry" type="date" /></label>
+          <div class="form-buttons"><button class="primary-btn" type="submit" id="saveNoticeBtn">Publish announcement ↗</button><button class="secondary-btn hidden" type="button" id="cancelNoticeEdit">Cancel edit</button></div>
+          <p class="form-message" id="noticeMessage"></p>
+        </form>
+        <div class="manage-list" id="noticeList"><p class="muted">Loading announcements...</p></div>
+      </section>
+
+      <section class="card-surface pro-tools-card" style="margin-top:20px">
+        <div class="card-title"><div><span class="eyebrow">SITE AVAILABILITY</span><h2>Maintenance Mode</h2><p class="muted">The public website will show a maintenance screen. Admin access remains available.</p></div></div>
+        <form id="maintenanceForm" class="form-stack">
+          <label class="check-label"><input id="maintenanceEnabled" type="checkbox" /> Enable maintenance mode</label>
+          <label>Maintenance title<input id="maintenanceTitle" maxlength="100" value="We’ll be back soon" /></label>
+          <label>Message<textarea id="maintenanceMessage" rows="3" maxlength="500">IDOL X PANEL is currently being updated. Please visit again shortly.</textarea></label>
+          <label>Estimated return (optional)<input id="maintenanceReturn" type="datetime-local" /></label>
+          <button class="primary-btn" type="submit" id="saveMaintenanceBtn">Save maintenance settings ↗</button>
+          <p class="form-message" id="maintenanceStatus"></p>
+        </form>
+      </section>
+
+      <section class="card-surface pro-tools-card" style="margin-top:20px">
+        <div class="card-title"><div><span class="eyebrow">COMMUNITY MODERATION</span><h2>Panel Reviews & Feedback</h2></div><span class="count-pill" id="reviewCount">0</span></div>
+        <div class="manage-list" id="reviewList"><p class="muted">Loading reviews...</p></div>
+      </section>
+
+      <section class="card-surface pro-tools-card" style="margin-top:20px">
+        <div class="card-title"><div><span class="eyebrow">SECURITY HISTORY</span><h2>Admin Activity Logs</h2></div><span class="count-pill" id="activityCount">0</span></div>
+        <div class="manage-list" id="activityList"><p class="muted">Loading activity...</p></div>
+      </section>
+
+      <section class="card-surface pro-tools-card" style="margin-top:20px">
+        <div class="card-title"><div><span class="eyebrow">DATA PROTECTION</span><h2>Backup & Restore</h2></div></div>
+        <p class="muted">Export supported Firestore application data as JSON. Restore uses safe merge/upsert and does not delete records.</p>
+        <div class="form-buttons"><button class="primary-btn" type="button" id="exportBackupBtn">Export JSON Backup ↓</button><label class="secondary-btn file-button">Choose backup JSON<input id="restoreBackupFile" type="file" accept="application/json,.json" hidden /></label></div>
+        <div id="restorePreview" class="restore-preview hidden"></div>
+        <button class="primary-btn hidden" type="button" id="confirmRestoreBtn">Confirm safe restore ↗</button>
+        <p class="form-message" id="backupMessage"></p>
+        <p class="field-hint">This backup covers supported Firestore app collections only. It does not include Firebase Authentication users, Storage files, project settings or secrets.</p>
+      </section>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="./admin.js"></script>
+</body>
+</html>
