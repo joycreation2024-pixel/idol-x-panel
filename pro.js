@@ -23,9 +23,6 @@
     if(count&&n)count.textContent='Showing '+n+' panel'+(n===1?'':'s');
     var badge=document.getElementById('panelCountBadge');if(badge&&n&&!input.value)badge.textContent=n;var hc=document.getElementById('heroPanelCount');if(hc&&n)hc.textContent=n;}
   if(grid)new MutationObserver(updateCount).observe(grid,{childList:true});
-  // reveal on scroll
-  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('revealed');io.unobserve(en.target);}});},{threshold:.08});
-    document.querySelectorAll('.hero,.stats-row,.community,.trending-section,.notification-center').forEach(function(el){el.classList.add('reveal');io.observe(el);});}
 
   // v12: collapse empty ad containers (black gaps) + clean home URL on pages.dev
   if(location.hostname.endsWith('.pages.dev')){document.querySelectorAll('a.brand').forEach(function(a){a.setAttribute('href','/');});}
