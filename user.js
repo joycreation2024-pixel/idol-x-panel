@@ -64,7 +64,7 @@ onAuthStateChanged(auth, user => {
 function panelBaseSlug(p){return String(p.name||"panel").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"panel";}
 function panelSlug(p){return `${panelBaseSlug(p)}-${String(p.id).slice(0,6).toLowerCase()}`;}
 const SITE_BASE=new URL(document.baseURI).pathname.replace(/\/+$/,"");
-const SITE_ORIGIN="https://idolx.pages.dev";
+const SITE_ORIGIN="https://idol-x-panelofficial.pages.dev";
 function panelPath(p){const base=location.hostname.endsWith(".pages.dev")?"":SITE_BASE;return `${base}/panel/${encodeURIComponent(panelSlug(p))}`;}
 function panelUrl(p){return `${SITE_ORIGIN}/panel/${encodeURIComponent(panelSlug(p))}`;}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}catch{const i=document.createElement("textarea");i.value=t;document.body.append(i);i.select();const ok=document.execCommand("copy");i.remove();return ok;}}
