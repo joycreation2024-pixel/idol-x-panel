@@ -55,8 +55,9 @@ onAuthStateChanged(auth, user => {
   $("googleLogin").classList.toggle("hidden", !!user);
   $("userChip").classList.toggle("hidden", !user);
   if (user) {
-    $("userName").textContent = user.displayName?.split(" ")[0] || "Account";
-    $("userPhoto").src = user.photoURL || "";
+    const name=user.displayName||"Account";$("userName").textContent=name.split(" ")[0];
+    const ph=$("userPhoto"),ini=$("userInitial");ini.textContent=(name.trim()[0]||"A").toUpperCase();
+    if(user.photoURL){ph.src=user.photoURL;ph.classList.remove("hidden");ini.classList.add("hidden");ph.onerror=()=>{ph.classList.add("hidden");ini.classList.remove("hidden");};}else{ph.removeAttribute("src");ph.classList.add("hidden");ini.classList.remove("hidden");}
   }
 });
 

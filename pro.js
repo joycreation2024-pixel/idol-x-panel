@@ -1,8 +1,8 @@
 // IDOL X PANEL — professional UX layer (no Firebase / ad logic here)
 (function(){
   var nav=document.getElementById('mainNav'),toggle=document.getElementById('navToggle');
-  if(nav&&toggle){toggle.addEventListener('click',function(){var open=nav.classList.toggle('open');toggle.setAttribute('aria-expanded',open);toggle.textContent=open?'✕':'☰';});
-    nav.addEventListener('click',function(e){if(e.target.closest('a')){nav.classList.remove('open');toggle.setAttribute('aria-expanded','false');toggle.textContent='☰';}});}
+  if(nav&&toggle){toggle.addEventListener('click',function(){var open=nav.classList.toggle('open');toggle.setAttribute('aria-expanded',open);toggle.classList.toggle('is-open',open);toggle.setAttribute('aria-label',open?'Close menu':'Open menu');});
+    document.addEventListener('click',function(e){if(nav.classList.contains('open')&&!e.target.closest('.site-header')){nav.classList.remove('open');toggle.classList.remove('is-open');toggle.setAttribute('aria-expanded','false');}});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){nav.classList.remove('open');toggle.classList.remove('is-open');toggle.setAttribute('aria-expanded','false');toggle.focus();}});nav.addEventListener('click',function(e){if(e.target.closest('a')){nav.classList.remove('open');toggle.setAttribute('aria-expanded','false');toggle.classList.remove('is-open');toggle.setAttribute('aria-label','Open menu');}});}
   var top=document.getElementById('backToTop'),bar=document.getElementById('scrollProgress');
   function onScroll(){var y=scrollY,h=document.documentElement.scrollHeight-innerHeight;
     if(top)top.classList.toggle('show',y>600);
