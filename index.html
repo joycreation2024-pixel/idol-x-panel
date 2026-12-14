@@ -48,10 +48,10 @@
 .ix-word{flex:0 1 auto;min-width:0;white-space:nowrap;font-size:clamp(17px,6vw,72px);font-weight:900;letter-spacing:.03em;color:#fff;text-shadow:0 0 18px rgba(168,85,247,.95),0 0 46px rgba(124,58,237,.65);opacity:0;filter:blur(10px)}
 .ix-left{transform:translateX(-36px);animation:ixLeft .8s cubic-bezier(.16,1,.3,1) .85s forwards}
 .ix-right{transform:translateX(36px);animation:ixRight .8s cubic-bezier(.16,1,.3,1) .85s forwards}
-.ix-logo{position:relative;width:clamp(60px,17vw,150px);height:clamp(60px,17vw,150px);flex:0 0 auto;border-radius:50%;opacity:0;transform:scale(0) rotate(-160deg);animation:ixPop .95s cubic-bezier(.2,1.6,.35,1) .15s forwards}
+.ix-logo{position:relative;width:clamp(60px,17vw,150px);height:clamp(60px,17vw,150px);aspect-ratio:1/1;flex:0 0 auto;border-radius:50%;opacity:0;transform:scale(0) rotate(-160deg);animation:ixPop .95s cubic-bezier(.2,1.6,.35,1) .15s forwards}
 .ix-logo::before{content:'';position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(from 20deg,#f5c542,#a855f7,#e50914,#a855f7,#f5c542);animation:ixSpin 2.4s linear infinite;filter:drop-shadow(0 0 18px rgba(168,85,247,.9))}
 .ix-logo::after{content:'';position:absolute;inset:0;border-radius:50%;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.45) 48%,transparent 62%);transform:translateX(-120%);animation:ixShine .9s ease 1.25s forwards;overflow:hidden}
-.ix-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;border-radius:50%;border:3px solid #000;background:#000;transform:scale(1.55)}
+.ix-logo img{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:1/1;object-fit:cover;object-position:50% 50%;border-radius:50%;border:3px solid #000;background:#000;transform:scale(.94)}
 .ix-x{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(30px,9vw,76px);font-weight:900;color:#c084fc;text-shadow:0 0 24px #a855f7;background:#000;border-radius:50%}
 .ix-line{position:absolute;left:50%;bottom:-34px;width:0;height:3px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#f5c542,#a855f7,transparent);box-shadow:0 0 14px #a855f7;animation:ixLine .9s ease 1.35s forwards}
 .ix-tag{position:absolute;left:50%;bottom:-62px;transform:translateX(-50%);white-space:nowrap;font-family:Arial,sans-serif;font-size:clamp(10px,2.6vw,15px);letter-spacing:.55em;color:#e9d5ff;opacity:0;animation:ixTag .8s ease 1.6s forwards}
