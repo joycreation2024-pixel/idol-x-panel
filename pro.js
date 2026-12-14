@@ -12,7 +12,7 @@
   function onScroll(){var y=scrollY,h=document.documentElement.scrollHeight-innerHeight;
     if(top)top.classList.toggle('show',y>600);
     if(bar)bar.style.width=(h>0?(y/h*100):0)+'%';}
-  addEventListener('scroll',onScroll,{passive:true});onScroll();
+  var ticking=false;addEventListener('scroll',function(){if(!ticking){ticking=true;requestAnimationFrame(function(){onScroll();ticking=false;});}},{passive:true});onScroll();
   if(top)top.addEventListener('click',function(){scrollTo({top:0,behavior:'smooth'});});
   // search: clear button + "/" shortcut + live result count
   var input=document.getElementById('searchInput'),clear=document.getElementById('searchClear'),count=document.getElementById('resultCount'),grid=document.getElementById('panelGrid');

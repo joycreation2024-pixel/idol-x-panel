@@ -614,3 +614,28 @@ body.nav-open .nav-overlay{opacity:1;pointer-events:auto}
   .social-row a{color:#e9d5ff!important;border-color:rgba(216,180,254,.4)!important;background:rgba(168,85,247,.16)!important}
 }
 .ad-wrap-empty{display:none!important}
+
+/* v13 deep fast-scroll fix (PC + mobile): no black repaint gaps.
+   Cause: backdrop-filter blur(18px) on many cards + fixed blur(130px) ambient
+   + reveal opacity + heavy shadows forced full repaint while scrolling fast.
+   Glass look kept via gradients; blur removed everywhere except tiny header. */
+html{scroll-behavior:auto}
+body{background:#0b0814}
+.ambient{filter:none!important;background:radial-gradient(circle,rgba(139,53,237,.20),transparent 65%)}
+.ambient-two{background:radial-gradient(circle,rgba(29,157,185,.16),transparent 65%)}
+.hero-art:before{filter:none!important}
+*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.site-header:not(.admin-header),.site-header:not(.admin-header) .header-actions{background:linear-gradient(180deg,rgba(35,22,58,.97),rgba(12,8,24,.97))}
+@media(max-width:1023px){.site-header:not(.admin-header){background:rgba(13,9,24,.97)}.site-header:not(.admin-header) .nav-links{background:linear-gradient(180deg,rgba(38,24,64,.99),rgba(12,8,24,.99))}}
+.panel-card,.hero-card,.notification-card,.community,.stats-row,.card-surface,.trending-card{background:linear-gradient(145deg,rgba(52,34,84,.97),rgba(15,11,26,.99));box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
+.panel-card:hover,.notification-card:hover{transform:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.panel-card,.trending-card,.notification-card{content-visibility:auto;contain-intrinsic-size:auto 340px}
+.trending-card{contain-intrinsic-size:auto 260px}
+.notification-card{contain-intrinsic-size:auto 120px}
+.community,footer,.panel-section{content-visibility:auto;contain-intrinsic-size:auto 600px}
+.reveal,.revealed{opacity:1!important;transform:none!important;transition:none!important}
+.sk{animation:none!important}
+.sponsor-marquee-track{animation-duration:60s}
+.panel-image img,.trending-card-image img{content-visibility:auto}
+img{image-rendering:auto}
+@media(prefers-reduced-motion:reduce){.sponsor-marquee-track{animation:none!important}}

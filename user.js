@@ -167,7 +167,7 @@ function showPanelDetail(p){
   d.className="panel-detail";d.innerHTML="";
   const back=document.createElement("button");back.type="button";back.className="secondary-btn detail-back";back.textContent="← All panels";
   back.onclick=()=>{exitDetailMode(true);$("panels").scrollIntoView({behavior:"smooth"});};
-  const img=document.createElement("img");img.src=p.logoUrl||"/idol-x-panel/idol-x-logo.jpg";img.alt=p.name||"";
+  const img=document.createElement("img");img.decoding="async";img.src=p.logoUrl||"/idol-x-panel/idol-x-logo.jpg";img.alt=p.name||"";
   img.onerror=()=>{img.onerror=null;img.src="/idol-x-panel/idol-x-logo.jpg";};
   const eyebrow=document.createElement("div");eyebrow.className="eyebrow detail-eyebrow";
   eyebrow.innerHTML="<i></i> PANEL DETAILS";
@@ -240,7 +240,7 @@ function renderSponsorShowcase() {
     const link = document.createElement("a"); link.className = "sponsor-logo-card";
     link.href = safeUrl(sponsor.targetUrl); link.target = "_blank"; link.rel = "sponsored nofollow noopener noreferrer";
     link.setAttribute("aria-label", `Visit ${sponsor.name || "sponsor"}`);
-    const media = sponsor.mediaType === "video" ? document.createElement("video") : document.createElement("img"); media.src = safeUrl(sponsor.logoUrl); media.alt = sponsor.name || "Sponsor logo"; media.referrerPolicy = "no-referrer";
+    const media = sponsor.mediaType === "video" ? document.createElement("video") : document.createElement("img"); media.src = safeUrl(sponsor.logoUrl); media.alt = sponsor.name || "Sponsor logo"; media.referrerPolicy = "no-referrer"; if(media.tagName==="IMG"){media.loading="lazy";media.decoding="async";}
     if (sponsor.mediaType === "video") { media.autoplay = true; media.muted = true; media.loop = true; media.playsInline = true; media.preload = "metadata"; } else { media.loading = index < active.length ? "eager" : "lazy"; }
     const name = document.createElement("span"); name.textContent = sponsor.name || "Sponsor";
     link.append(media,name); track.append(link);
@@ -264,7 +264,7 @@ function render() {
   for (const p of shown) {
     const card = document.createElement("article"); card.className = "panel-card";
     const image = document.createElement("div"); image.className = "panel-image";
-    if (p.logoUrl) { const img = document.createElement("img"); img.src = p.logoUrl; img.alt = ""; img.loading = "lazy"; image.append(img); }
+    if (p.logoUrl) { const img = document.createElement("img"); img.src = p.logoUrl; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; image.append(img); }
     else { const fallback = document.createElement("span"); fallback.className = "fallback-x"; fallback.textContent = "X"; image.append(fallback); }
     const tag = document.createElement("span"); tag.className = "panel-tag"; tag.textContent = p.category || "PANEL"; image.append(tag);
     const body = document.createElement("div"); body.className = "panel-card-body";
@@ -310,7 +310,7 @@ function renderAdvertisements() {
     const label = document.createElement("span"); label.className = "ad-disclosure"; label.textContent = "SPONSORED";
     const link = document.createElement("a"); link.href = safeUrl(ad.targetUrl); link.target = "_blank"; link.rel = "sponsored nofollow noopener noreferrer"; link.setAttribute("aria-label", `Sponsored: ${ad.name || "Advertisement"}`);
     if (link.href === "#") return;
-    const img = document.createElement("img"); img.src = safeUrl(ad.imageUrl); img.alt = ad.name || "Sponsored advertisement"; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+    const img = document.createElement("img"); img.src = safeUrl(ad.imageUrl); img.alt = ad.name || "Sponsored advertisement"; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
     link.append(img); link.addEventListener("click", () => trackAdEvent("direct_ad_click", ad, position));
     wrap.append(label, link); slot.append(wrap); slot.classList.remove("hidden");
     if ("IntersectionObserver" in window) {
@@ -416,7 +416,7 @@ function renderTrending(){
     if(p.logoUrl){
       const img=document.createElement("img");
       // Match Latest Panels: use the stored logo URL directly (safeUrl rejects some valid storage URLs).
-      img.src=p.logoUrl;img.alt=(p.name||"Panel")+" logo";img.loading="lazy";
+      img.src=p.logoUrl;img.alt=(p.name||"Panel")+" logo";img.loading="lazy";img.decoding="async";
       img.onerror=showFallback;
       image.append(img);
     }else showFallback();
