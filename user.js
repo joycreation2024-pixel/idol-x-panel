@@ -60,6 +60,14 @@ onAuthStateChanged(auth, user => {
   }
 });
 
+function panelSlug(p){const base=String(p.name||"panel").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"panel";return `${base}-${String(p.id).slice(0,6).toLowerCase()}`;}
+function panelUrl(p){return `${location.origin}/panel/${encodeURIComponent(panelSlug(p))}`;}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}catch{const i=document.createElement("textarea");i.value=t;document.body.append(i);i.select();const ok=document.execCommand("copy");i.remove();return ok;}}
+async function sharePanel(p){const url=panelUrl(p);if(navigator.share){try{await navigator.share({title:p.name||"IDOL X PANEL",text:`${p.name||"Panel"} — IDOL X PANEL`,url});return;}catch(e){if(e.name==="AbortError")return;}}toast(await copyText(url)?"Panel link copied ✅":"Copy failed");}
+function openPanel(p,push=true){if(push)history.pushState({panel:p.id},"",panelUrl(p));showPanelDetail(p);}
+function showPanelDetail(p){document.title=`${p.name||"Panel"} — IDOL X PANEL`;let d=$("panelDetail");if(!d){d=document.createElement("section");d.id="panelDetail";d.className="panel-detail";$("publicMain").prepend(d);}d.innerHTML="";const back=document.createElement("button");back.className="secondary-btn";back.textContent="← All panels";back.onclick=()=>{history.pushState({},"",location.pathname);d.remove();document.title="IDOL X PANEL — Gaming Hub";$("panels").scrollIntoView({behavior:"smooth"});};const img=document.createElement("img");img.src=p.logoUrl||"/idol-x-logo.jpg";img.alt=p.name||"";const h=document.createElement("h1");h.textContent=p.name||"Untitled panel";const desc=document.createElement("p");desc.textContent=p.description||"Latest panel update from IDOL X PANEL.";const meta=document.createElement("p");meta.className="panel-meta";meta.textContent=`${p.category||"PANEL"} · ${p.version?"VERSION "+p.version:"LATEST UPDATE"} · ↓ ${downloadCounts[p.id]||0} downloads`;const row=document.createElement("div");row.className="detail-actions";const dl=document.createElement("a");dl.className="download-btn";dl.textContent="Download panel ↗";dl.href=safeUrl(p.downloadUrl);dl.target="_blank";dl.rel="noopener noreferrer";const copy=document.createElement("button");copy.className="secondary-btn";copy.textContent="🔗 Copy link";copy.onclick=async()=>toast(await copyText(panelUrl(p))?"Panel link copied ✅":"Copy failed");const share=document.createElement("button");share.className="secondary-btn";share.textContent="↗ Share";share.onclick=()=>sharePanel(p);row.append(dl,copy,share);const info=document.createElement("div");info.append(back,h,desc,meta,row);d.append(img,info);d.scrollIntoView({behavior:"smooth"});}
+function handleDeepLink(){const q=new URLSearchParams(location.search).get("panel")||decodeURIComponent(location.pathname.replace(/^\/panel\//,""));if(!q||q===location.pathname||!panels.length)return;const p=panels.find(x=>panelSlug(x)===q||x.id===q);if(p)showPanelDetail(p);}
+window.addEventListener("popstate",()=>{const q=new URLSearchParams(location.search).get("panel")||location.pathname.startsWith("/panel/");if(!q){$("panelDetail")?.remove();return;}handleDeepLink();});
 function safeUrl(value) {
   try { const u = new URL(value); return ["https:", "http:"].includes(u.protocol) ? u.href : "#"; }
   catch { return "#"; }
@@ -138,7 +146,7 @@ function render() {
     const hint=document.createElement("small");hint.className="field-hint";hint.textContent="Sign in with Google to submit a rating.";
     rateBtn.addEventListener("click",()=>{rateForm.classList.toggle("hidden");});
     rateForm.addEventListener("submit",async ev=>{ev.preventDefault();if(!auth.currentUser){toast("Please sign in with Google first.");return;}try{const reviewId=`${p.id}_${auth.currentUser.uid}`;await setDoc(doc(db,"panelReviews",reviewId),{panelId:p.id,panelName:p.name||"Panel",rating:Number(stars.value),comment:comment.value.trim(),uid:auth.currentUser.uid,status:"pending",createdAt:serverTimestamp()},{merge:true});toast("Review submitted for moderation.");rateForm.classList.add("hidden");}catch(err){console.error(err);toast("Could not submit review. Please try again.");}});
-    rateForm.append(stars,comment,submit,hint);body.append(title,desc,meta,metric,link,rateBtn,rateForm); card.append(image, body); $("panelGrid").append(card);
+    const shareBtn=document.createElement("button");shareBtn.type="button";shareBtn.className="panel-share-btn";shareBtn.textContent="🔗 Copy / Share link";shareBtn.onclick=()=>sharePanel(p);image.style.cursor="pointer";title.style.cursor="pointer";image.onclick=()=>openPanel(p);title.onclick=()=>openPanel(p);card.id="panel-"+panelSlug(p);rateForm.append(stars,comment,submit,hint);body.append(title,desc,meta,metric,link,shareBtn,rateBtn,rateForm); card.append(image, body); $("panelGrid").append(card);
   }
 }
 $("searchInput").addEventListener("input", render);
@@ -264,7 +272,7 @@ function renderTrending(){
     const card=document.createElement(panelUrl === "#" ? "article" : "a");
     card.className="trending-card";
     if(panelUrl !== "#"){
-      card.href=panelUrl;
+      card.href=panelUrl(p);card.removeAttribute("target");
       card.target="_blank";
       card.rel="noopener noreferrer";
       card.setAttribute("aria-label",`Open ${p.name || "Panel"} download link`);
@@ -321,6 +329,7 @@ onSnapshot(panelsQuery, snapshot => {
   const cats=[...new Set(panels.map(p=>p.category||"Other"))].sort();const select=$("categoryFilter");if(select){const old=select.value;select.innerHTML='<option value="all">All categories</option>';cats.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;select.append(o);});select.value=cats.includes(old)?old:"all";}
   render();
   renderTrending();
+  handleDeepLink();
 }, error => {
   $("panelGrid").innerHTML = "";
   $("emptyState").classList.remove("hidden");
