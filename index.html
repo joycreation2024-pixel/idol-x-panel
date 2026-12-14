@@ -41,8 +41,31 @@
     gtag('js', new Date());
     gtag('config', 'G-MDSBV1TXQD');
   </script>
-<style>#idol-intro{position:fixed;inset:0;background:#000;z-index:99999;display:flex;align-items:center;justify-content:center;animation:introOut .6s ease 2.2s forwards}#idol-intro h1{font-size:clamp(42px,10vw,110px);letter-spacing:.08em;color:#e50914;text-shadow:0 0 40px #7b2ff7;transform:scale(.6);opacity:0;animation:introIn 1.8s ease forwards;font-family:Arial Black,Arial}@keyframes introIn{to{transform:scale(1.15);opacity:1}}@keyframes introOut{to{opacity:0;visibility:hidden}}</style></head>
-<body><div id="idol-intro"><h1>IDOL X</h1></div><script>setTimeout(()=>document.getElementById("idol-intro")?.remove(),2900)</script>
+<style id="idol-intro-v2-style">
+#idol-intro{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,#2a0a4a 0%,#12041f 45%,#000 78%);cursor:pointer;animation:ixOut .65s ease 2.55s forwards;font-family:'Arial Black',Arial,sans-serif;overflow:hidden}
+#idol-intro::before{content:'';position:absolute;width:130vmax;height:130vmax;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 40%,rgba(168,85,247,.16) 50%,transparent 60% 100%);animation:ixSpin 3s linear forwards}
+.ix-stage{position:relative;display:flex;align-items:center;gap:clamp(10px,3vw,34px);padding:0 12px}
+.ix-word{font-size:clamp(30px,8.5vw,84px);font-weight:900;letter-spacing:.06em;color:#fff;text-shadow:0 0 18px rgba(168,85,247,.95),0 0 46px rgba(124,58,237,.65);opacity:0;filter:blur(10px)}
+.ix-left{transform:translateX(-70px);animation:ixLeft .8s cubic-bezier(.16,1,.3,1) .85s forwards}
+.ix-right{transform:translateX(70px);animation:ixRight .8s cubic-bezier(.16,1,.3,1) .85s forwards}
+.ix-logo{position:relative;width:clamp(92px,22vw,168px);height:clamp(92px,22vw,168px);flex:0 0 auto;border-radius:50%;opacity:0;transform:scale(0) rotate(-160deg);animation:ixPop .95s cubic-bezier(.2,1.6,.35,1) .15s forwards}
+.ix-logo::before{content:'';position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(from 20deg,#f5c542,#a855f7,#e50914,#a855f7,#f5c542);animation:ixSpin 2.4s linear infinite;filter:drop-shadow(0 0 18px rgba(168,85,247,.9))}
+.ix-logo::after{content:'';position:absolute;inset:0;border-radius:50%;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.45) 48%,transparent 62%);transform:translateX(-120%);animation:ixShine .9s ease 1.25s forwards;overflow:hidden}
+.ix-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;border-radius:50%;border:3px solid #000;background:#000;transform:scale(1.55)}
+.ix-x{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(44px,11vw,84px);font-weight:900;color:#c084fc;text-shadow:0 0 24px #a855f7;background:#000;border-radius:50%}
+.ix-line{position:absolute;left:50%;bottom:-34px;width:0;height:3px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#f5c542,#a855f7,transparent);box-shadow:0 0 14px #a855f7;animation:ixLine .9s ease 1.35s forwards}
+.ix-tag{position:absolute;left:50%;bottom:-62px;transform:translateX(-50%);white-space:nowrap;font-family:Arial,sans-serif;font-size:clamp(10px,2.6vw,15px);letter-spacing:.55em;color:#e9d5ff;opacity:0;animation:ixTag .8s ease 1.6s forwards}
+@keyframes ixPop{55%{opacity:1;transform:scale(1.18) rotate(12deg)}75%{transform:scale(.94) rotate(-4deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes ixLeft{to{opacity:1;filter:blur(0);transform:translateX(0)}}
+@keyframes ixRight{to{opacity:1;filter:blur(0);transform:translateX(0)}}
+@keyframes ixSpin{to{transform:rotate(360deg)}}
+@keyframes ixShine{to{transform:translateX(120%)}}
+@keyframes ixLine{to{width:min(72vw,560px)}}
+@keyframes ixTag{to{opacity:1}}
+@keyframes ixOut{to{opacity:0;visibility:hidden;transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){#idol-intro{animation-duration:.3s;animation-delay:.6s}.ix-word,.ix-logo{animation-duration:.3s;animation-delay:0s}}
+</style></head>
+<body><div id="idol-intro" data-intro="idol-intro-v2" role="img" aria-label="IDOL X PANEL"><div class="ix-stage"><span class="ix-word ix-left">IDOL</span><span class="ix-logo"><span class="ix-x">X</span><img src="/idol-x-panel/idol-x-logo.jpg" alt="" onerror="this.onerror=null;this.src='/idol-x-logo.jpg'"></span><span class="ix-word ix-right">PANEL</span><span class="ix-line"></span><span class="ix-tag">OFFICIAL</span></div></div><script>(function(){var i=document.getElementById('idol-intro');if(!i)return;var done=false;function bye(){if(done)return;done=true;i.remove()}i.addEventListener('click',bye);setTimeout(bye,3300)})()</script>
   <a class="skip-link" href="#panels">Skip to panels</a><div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="site-header">
