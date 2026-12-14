@@ -483,3 +483,18 @@ main,section,header,footer,div{min-width:0}
  .hero-stats{grid-template-columns:repeat(3,1fr)}
  .hero-socials{grid-template-columns:1fr 1fr}
 }
+
+/* ===== Download button lighting fill (click) ===== */
+.download-btn,#continueDownloadLink{position:relative;isolation:isolate;overflow:hidden}
+.download-btn::before,#continueDownloadLink::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:inherit;
+  background:linear-gradient(100deg,#7c3aed,#c026d3 55%,#f5c542);transform:scaleX(0);transform-origin:left center;
+  transition:transform .75s cubic-bezier(.22,.9,.28,1)}
+.download-btn::after,#continueDownloadLink::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:45%;z-index:-1;
+  background:linear-gradient(105deg,transparent,rgba(255,255,255,.85),rgba(245,197,66,.55),transparent);
+  transform:translate3d(-160%,0,0) skewX(-18deg);opacity:0;pointer-events:none}
+.download-btn.is-filling,#continueDownloadLink.is-filling{color:#fff;border-color:rgba(245,197,66,.75);
+  box-shadow:0 0 0 1px rgba(245,197,66,.35),0 10px 34px rgba(192,38,211,.45)}
+.download-btn.is-filling::before,#continueDownloadLink.is-filling::before{transform:scaleX(1)}
+.download-btn.is-filling::after,#continueDownloadLink.is-filling::after{animation:download-light-sweep .75s cubic-bezier(.22,.9,.28,1) forwards}
+@keyframes download-light-sweep{0%{transform:translate3d(-160%,0,0) skewX(-18deg);opacity:0}18%{opacity:1}100%{transform:translate3d(340%,0,0) skewX(-18deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.download-btn::before,#continueDownloadLink::before{transition:none}.download-btn.is-filling::after,#continueDownloadLink.is-filling::after{animation:none}}

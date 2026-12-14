@@ -115,7 +115,9 @@ function exitDetailMode(pushHome=true){
   setPanelMeta(null);
   if(pushHome)history.pushState({},"",SITE_BASE+"/");
 }
+function playDownloadFill(link){link.classList.remove("is-filling");void link.offsetWidth;link.classList.add("is-filling");setTimeout(()=>link.classList.remove("is-filling"),950);}
 function wireDownload(link,p){
+  link.addEventListener("click",()=>playDownloadFill(link));
   if(link.href.endsWith("#")||safeUrl(p.downloadUrl)==="#"){
     link.removeAttribute("target");
     link.addEventListener("click",e=>{e.preventDefault();toast("Download link is not available.");});
@@ -342,6 +344,7 @@ function startSponsorCountdown(seconds = 4, sponsorName = "Sponsor") {
     }
   }, 1000);
 }
+$("continueDownloadLink").addEventListener("click",()=>playDownloadFill($("continueDownloadLink")));
 $("continueDownloadLink").addEventListener("click", async e => {
   e.preventDefault();
   if ($("continueDownloadLink").disabled || !pendingDownloadUrl || pendingDownloadUrl === "#") return;
