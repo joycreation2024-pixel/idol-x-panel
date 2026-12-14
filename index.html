@@ -2,15 +2,37 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <base href="/idol-x-panel/" />
+  <script>if(location.pathname.includes("/panel/")||new URLSearchParams(location.search).has("panel"))document.documentElement.classList.add("panel-deep-link");</script>
 <!-- This site is hosted on Netlify. Anyone can build and deploy a site
      like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=64c7345f-9852-4387-a16f-4ee8fe2a0c15
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#09070f" />
-  <meta name="description" content="IDOL X PANEL — Gaming panel downloads and latest updates." />
-  <title>IDOL X PANEL — Gaming Hub</title>
-  <link rel="icon" href="/idol-x-logo.jpg" />
-  <link rel="stylesheet" href="/styles.css" />
+  <meta name="description" content="IDOL X PANEL — latest Free Fire gaming panels, headshot panel updates, guild glory tools and easy downloads. Fresh updates, trending panels and shareable panel links." />
+  <meta name="keywords" content="IDOL X PANEL, Free Fire panel, headshot panel, guild glory bot, gaming panel download, Free Fire update" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="author" content="IDOL X PANEL" />
+  <link rel="canonical" href="https://joycreation2024-pixel.github.io/idol-x-panelofficial/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="IDOL X PANEL" />
+  <meta property="og:title" content="IDOL X PANEL — Free Fire Gaming Panels & Updates" />
+  <meta property="og:description" content="Latest gaming panels, trending downloads and fresh updates — simple, fast and mobile friendly." />
+  <meta property="og:url" content="https://joycreation2024-pixel.github.io/idol-x-panelofficial/" />
+  <meta property="og:image" content="https://joycreation2024-pixel.github.io/idol-x-panelofficial/idol-x-logo.jpg" />
+  <meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="IDOL X PANEL — Free Fire Gaming Panels & Updates" />
+  <meta name="twitter:description" content="Latest gaming panels, trending downloads and fresh updates." />
+  <meta name="twitter:image" content="https://joycreation2024-pixel.github.io/idol-x-panelofficial/idol-x-logo.jpg" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"IDOL X PANEL","url":"https://joycreation2024-pixel.github.io/idol-x-panelofficial/","description":"Latest Free Fire gaming panels, updates and downloads.","publisher":{"@type":"Organization","name":"IDOL X PANEL","logo":"https://joycreation2024-pixel.github.io/idol-x-panelofficial/icon-512.png","sameAs":["https://youtube.com/@idolxpanel","https://www.instagram.com/idol_x_panel","https://t.me/IDOLx_PANEL","https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q"]}}</script>
+  <title>IDOL X PANEL — Free Fire Gaming Panels, Updates & Downloads</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/idol-x-panel/idol-x-panel/idol-x-logo.jpg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/idol-x-panel/idol-x-panel/idol-x-logo.jpg" />
+  <link rel="manifest" href="/idol-x-panel/site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="/idol-x-panel/styles.css" />
   <!-- Google Analytics 4 -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-MDSBV1TXQD"></script>
   <script>
@@ -21,17 +43,22 @@
   </script>
 </head>
 <body>
+  <a class="skip-link" href="#panels">Skip to panels</a><div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="site-header">
-    <a class="brand" href="/">
-      <img src="/idol-x-logo.jpg" alt="IDOL X logo" />
+    <a class="brand" href="/idol-x-panel/">
+      <img src="/idol-x-panel/idol-x-logo.jpg" alt="IDOL X logo" />
       <span><b>IDOL X</b><small>PANEL</small></span>
     </a>
-    <nav class="nav-links">
-      <a href="#panels">Panels</a><a href="#about">About</a>
+    <nav class="nav-links" id="mainNav" aria-label="Main navigation">
+      <a href="/idol-x-panel/">Home</a><a href="#panels">Panels</a><a href="#trendingSection">Trending</a><a href="#about">About</a>
+      <a href="https://youtube.com/@idolxpanel" target="_blank" rel="noopener">YouTube</a>
       <a href="https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q" target="_blank" rel="noopener">WhatsApp</a>
+      <a href="https://www.instagram.com/idol_x_panel" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://t.me/IDOLx_PANEL" target="_blank" rel="noopener">Telegram</a>
     </nav>
     <div class="header-actions">
+      <button class="icon-btn nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mainNav">☰</button>
       <button class="icon-btn" id="soundToggle" aria-label="Toggle sound" title="Toggle sound">♫</button>
       <button class="google-btn" id="googleLogin"> <span>G</span> <b>Sign in</b></button>
       <button class="user-chip hidden" id="userChip"><img id="userPhoto" alt="" /><span id="userName">Account</span></button>
@@ -40,24 +67,41 @@
 
   <main id="publicMain">
     <section class="maintenance-screen hidden" id="maintenanceScreen"><div class="maintenance-panel"><div class="eyebrow"><i></i> SYSTEM UPDATE</div><h1 id="maintenancePublicTitle">We’ll be back soon</h1><p id="maintenancePublicMessage">IDOL X PANEL is currently being updated.</p><small id="maintenancePublicReturn"></small></div></section>
+    <section class="panel-detail-loading" id="panelDetailLoading" role="status"><span class="loader"></span> Loading panel…</section>
+    <section class="panel-detail hidden" id="panelDetail" aria-live="polite"></section>
     <section class="notification-center" id="notificationCenter"><div class="notification-head"><div><div class="eyebrow"><i></i> COMMUNITY UPDATES</div><h2>Latest <span>Announcements</span></h2></div><span id="notificationCount" class="count-pill">0</span></div><div id="notificationList" class="notification-list"><p class="muted">Loading updates...</p></div></section>
     <section class="hero">
-      <div class="hero-copy">
+      <div class="hero-art">
+        <div class="hero-card">
+          <div class="hero-card-head">
+            <img src="/idol-x-panel/idol-x-logo.jpg" alt="IDOL X emblem" width="76" height="76" fetchpriority="high" decoding="async" />
+            <div><b>IDOL X PANEL</b><small>Free Fire panels &amp; updates</small></div>
+            <span class="live-pill"><i></i>LIVE</span>
+          </div>
+          <div class="hero-stats">
+            <div><strong id="heroPanelCount">24+</strong><span>Panels live</span></div>
+            <div><strong>Daily</strong><span>Fresh updates</span></div>
+            <div><strong>100%</strong><span>Mobile friendly</span></div>
+          </div>
+          <div class="hero-socials" aria-label="Follow IDOL X PANEL">
+            <a href="https://youtube.com/@idolxpanel" target="_blank" rel="noopener">▶ YouTube</a>
+            <a href="https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q" target="_blank" rel="noopener">✆ WhatsApp</a>
+            <a href="https://www.instagram.com/idol_x_panel" target="_blank" rel="noopener">◎ Instagram</a>
+            <a href="https://t.me/IDOLx_PANEL" target="_blank" rel="noopener">✈ Telegram</a>
+          </div>
+          <a class="hero-card-cta" href="#panels">Browse latest panels <span>→</span></a>
+        </div>
+      </div>
+    <div class="hero-copy">
         <div class="eyebrow"><i></i> BANGLADESHI GAMING COMMUNITY</div>
         <h1>LEVEL UP YOUR<br/><span>GAME EXPERIENCE.</span></h1>
         <p>Your destination for the latest gaming panels, updates and downloads. Simple, fast and made for gamers.</p>
         <div class="hero-buttons">
           <a class="primary-btn" href="#panels">Explore panels <span>↗</span></a>
-          <a class="secondary-btn" href="https://youtube.com/@idolxpanel?si=-JsmEkEZqFEZB2ry" target="_blank" rel="noopener">▶ YouTube channel</a>
+          <a class="secondary-btn" href="https://youtube.com/@idolxpanel" target="_blank" rel="noopener">▶ YouTube channel</a>
         </div>
-        <div class="hero-proof"><span class="proof-dot"></span> Fresh updates · Easy downloads · Mobile friendly</div>
       </div>
-      <div class="hero-art">
-        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
-        <img src="/idol-x-logo.jpg" alt="IDOL X emblem" />
-        <div class="art-tag"><span>✦</span> IDOL X PANEL</div>
-      </div>
-    </section>
+      </section>
 
     <section class="ad-slot-wrap" aria-label="Sponsored advertisement"><div id="ad-home-top" class="ad-slot" data-ad-position="home_top"></div></section>
 
@@ -112,7 +156,7 @@
     <section class="panel-section" id="panels">
       <div class="section-heading">
         <div><div class="eyebrow"><i></i> DOWNLOAD CENTER</div><h2>Latest <span>Panels</span></h2><p>Find your panel and get the latest version.</p></div>
-        <div class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Search panels..." aria-label="Search panels" /></div>
+        <div class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Search panels...  ( / )" aria-label="Search panels" autocomplete="off" /><button type="button" id="searchClear" class="search-clear hidden" aria-label="Clear search">✕</button></div>
       </div>
       <div class="filter-row" id="filterRow">
         <button class="filter active" data-filter="all">All panels</button>
@@ -120,9 +164,10 @@
         <select id="categoryFilter" aria-label="Filter by category"><option value="all">All categories</option></select>
         <select id="sortFilter" aria-label="Sort panels"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="popular">Most downloaded</option><option value="rated">Highest rated</option></select>
       </div>
+      <p class="result-count" id="resultCount" aria-live="polite"></p>
       <div id="ad-home-middle" class="ad-slot" data-ad-position="home_middle"></div>
       <div class="panel-grid" id="panelGrid">
-        <div class="loading-card"><div class="loader"></div><span>Loading latest panels...</span></div>
+        <div class="skeleton-card" aria-hidden="true"><div class="sk sk-img"></div><div class="sk sk-line w70"></div><div class="sk sk-line"></div><div class="sk sk-btn"></div></div><div class="skeleton-card" aria-hidden="true"><div class="sk sk-img"></div><div class="sk sk-line w70"></div><div class="sk sk-line"></div><div class="sk sk-btn"></div></div><div class="skeleton-card" aria-hidden="true"><div class="sk sk-img"></div><div class="sk sk-line w70"></div><div class="sk sk-line"></div><div class="sk sk-btn"></div></div><div class="skeleton-card" aria-hidden="true"><div class="sk sk-img"></div><div class="sk sk-line w70"></div><div class="sk sk-line"></div><div class="sk sk-btn"></div></div><div class="skeleton-card" aria-hidden="true"><div class="sk sk-img"></div><div class="sk sk-line w70"></div><div class="sk sk-line"></div><div class="sk sk-btn"></div></div><div class="skeleton-card" aria-hidden="true"><div class="sk sk-img"></div><div class="sk sk-line w70"></div><div class="sk sk-line"></div><div class="sk sk-btn"></div></div><span class="sr-only" role="status">Loading latest panels...</span>
       </div>
       <p class="empty-state hidden" id="emptyState">No panels found. Please check back soon.</p>
       <div id="ad-download-bottom" class="ad-slot" data-ad-position="download_bottom"></div>
@@ -132,13 +177,30 @@
       <div class="community-mark">X</div>
       <div><div class="eyebrow"><i></i> STAY CONNECTED</div><h2>Be part of the <span>IDOL X</span> community.</h2><p>Follow our channels so you never miss a new upload or important update.</p></div>
       <div class="community-actions">
-        <a class="primary-btn" href="https://youtube.com/@idolxpanel?si=-JsmEkEZqFEZB2ry" target="_blank" rel="noopener">YouTube ↗</a>
+        <a class="primary-btn" href="https://youtube.com/@idolxpanel" target="_blank" rel="noopener">YouTube ↗</a>
         <a class="secondary-btn" href="https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q" target="_blank" rel="noopener">WhatsApp ↗</a>
+        <a class="secondary-btn" href="https://www.instagram.com/idol_x_panel" target="_blank" rel="noopener">Instagram ↗</a>
+        <a class="secondary-btn" href="https://t.me/IDOLx_PANEL" target="_blank" rel="noopener">Telegram ↗</a>
       </div>
     </section>
   </main>
   <div class="ad-slot-wrap"><div id="ad-footer" class="ad-slot" data-ad-position="footer"></div></div>
-  <footer><a class="brand footer-brand" href="/"><img src="/idol-x-logo.jpg" alt="" /><span><b>IDOL X</b><small>PANEL</small></span></a><span>© <span id="year"></span> IDOL X PANEL. All rights reserved.<br/><a href='/about'>About</a> · <a href='/contact'>Contact</a> · <a href='/privacy'>Privacy</a> · <a href='/terms'>Terms</a> · <a href='/disclaimer'>Disclaimer</a></span><span class="footer-note">BUILT FOR THE COMMUNITY <b>✦</b></span></footer>
+  <footer class="pro-footer">
+    <div class="footer-grid">
+      <div class="footer-col footer-about"><a class="brand footer-brand" href="/idol-x-panel/"><img src="/idol-x-panel/idol-x-logo.jpg" alt="IDOL X logo" width="32" height="32" loading="lazy" /><span><b>IDOL X</b><small>PANEL</small></span></a>
+      <p>Latest Free Fire gaming panels, updates and downloads — built for the community.</p>
+      <div class="social-row">
+        <a href="https://youtube.com/@idolxpanel" target="_blank" rel="noopener" aria-label="YouTube">▶</a>
+        <a href="https://www.instagram.com/idol_x_panel" target="_blank" rel="noopener" aria-label="Instagram">◎</a>
+        <a href="https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q" target="_blank" rel="noopener" aria-label="WhatsApp Channel">✆</a>
+        <a href="https://t.me/IDOLx_PANEL" target="_blank" rel="noopener" aria-label="Telegram">✈</a>
+      </div></div>
+      <nav class="footer-col" aria-label="Explore"><h3>Explore</h3><a href="#panels">Latest Panels</a><a href="#trendingSection">Trending</a><a href="#about">Community</a><a href="/idol-x-panel/about">About Us</a></nav>
+      <nav class="footer-col" aria-label="Support"><h3>Support</h3><a href="/idol-x-panel/contact">Contact</a><a href="https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q" target="_blank" rel="noopener">WhatsApp Channel</a><a href="https://youtube.com/@idolxpanel" target="_blank" rel="noopener">YouTube</a><a href="https://www.instagram.com/idol_x_panel" target="_blank" rel="noopener">Instagram</a><a href="https://t.me/IDOLx_PANEL" target="_blank" rel="noopener">Telegram</a></nav>
+      <nav class="footer-col" aria-label="Legal"><h3>Legal</h3><a href="/idol-x-panel/privacy">Privacy Policy</a><a href="/idol-x-panel/terms">Terms of Use</a><a href="/idol-x-panel/disclaimer">Disclaimer</a></nav>
+    </div>
+    <div class="footer-bottom"><span>© <span id="year"></span> IDOL X PANEL. All rights reserved.</span><span class="footer-note">BUILT FOR THE COMMUNITY <b>✦</b></span></div>
+  </footer>
   <div class="download-sponsor-overlay hidden" id="downloadSponsorDialog" role="dialog" aria-modal="true" aria-labelledby="downloadSponsorTitle">
     <div class="download-sponsor-dialog">
       <div class="eyebrow"><i></i> SPONSOR VISIT</div>
@@ -149,6 +211,8 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status"></div>
-  <script type="module" src="/user.js"></script>
+  <button id="backToTop" class="back-to-top" aria-label="Back to top">↑</button>
+  <script defer src="/idol-x-panel/pro.js"></script>
+  <script type="module" src="/idol-x-panel/user.js"></script>
 </body>
 </html>

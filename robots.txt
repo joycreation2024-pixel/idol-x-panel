@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Sitemap: https://joycreation2024-pixel.github.io/idol-x-panelofficial/sitemap.xml
