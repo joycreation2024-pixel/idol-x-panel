@@ -597,3 +597,20 @@ body.nav-open .nav-overlay{opacity:1;pointer-events:auto}
   .site-header:not(.admin-header) .nav-links a{min-height:48px;padding:12px 14px}
   .site-header:not(.admin-header) .nav-links a:nth-child(5){margin-top:8px}
 }
+
+/* v12 screen-record fix: no black blank sections while scrolling */
+.reveal{opacity:1!important;transform:none!important}
+@media(max-width:1023px){
+  .panel-card,.notification-card,.community,.stats-row{backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(145deg,rgba(48,30,76,.96),rgba(14,10,24,.98))}
+  .site-header,.nav-links{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .hero{padding-top:22px;padding-bottom:18px;gap:16px}
+  .notification-center{margin-top:14px}
+  .stats-row{margin-bottom:28px}
+  .panel-section{padding-bottom:36px}
+  .community{margin-bottom:28px}
+  .adsterra-banner-wrap{margin:10px auto 14px}
+  .third-party-ad-wrap{margin:0 auto 10px}
+  .brand b{white-space:nowrap}
+  .social-row a{color:#e9d5ff!important;border-color:rgba(216,180,254,.4)!important;background:rgba(168,85,247,.16)!important}
+}
+.ad-wrap-empty{display:none!important}
