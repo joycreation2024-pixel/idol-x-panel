@@ -1,1 +1,6 @@
-/panel/*  /index.html  200
+/idol-x-panel/panel/* /index.html 200
+/idol-x-panel/* /:splat 200
+/panel/* /index.html 200
+
+
+
