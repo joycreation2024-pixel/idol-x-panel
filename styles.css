@@ -527,3 +527,6 @@ main,section,header,footer,div{min-width:0}
 .notification-card.priority-urgent small{background:rgba(255,95,125,.18);color:#fda4af}
 .count-pill{background:linear-gradient(145deg,#a855f7,#6d28d9);color:#fff;font-weight:900;box-shadow:0 6px 18px rgba(168,85,247,.4)}
 @media(max-width:600px){.user-meta small{display:none}.user-chip{padding-right:8px}.google-btn{border-radius:999px}}
+.lang-select{height:40px;border:1px solid rgba(216,180,254,.35);border-radius:999px;background:#171222;color:#fff;padding:0 10px;font-size:12px;font-weight:700;cursor:pointer;max-width:112px}
+[dir=rtl] .site-header,[dir=rtl] .header-actions{direction:rtl}
+@media(max-width:600px){.lang-select{max-width:76px;padding:0 6px;font-size:11px}}
