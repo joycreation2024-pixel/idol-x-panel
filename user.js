@@ -64,7 +64,9 @@ onAuthStateChanged(auth, user => {
 function panelBaseSlug(p){return String(p.name||"panel").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"panel";}
 function panelSlug(p){return `${panelBaseSlug(p)}-${String(p.id).slice(0,6).toLowerCase()}`;}
 const SITE_BASE=new URL(document.baseURI).pathname.replace(/\/+$/,"");
-function panelUrl(p){return `${location.origin}${SITE_BASE}/panel/${encodeURIComponent(panelSlug(p))}`;}
+const SITE_ORIGIN="https://idolx.pages.dev";
+function panelPath(p){const base=location.hostname.endsWith(".pages.dev")?"":SITE_BASE;return `${base}/panel/${encodeURIComponent(panelSlug(p))}`;}
+function panelUrl(p){return `${SITE_ORIGIN}/panel/${encodeURIComponent(panelSlug(p))}`;}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}catch{const i=document.createElement("textarea");i.value=t;document.body.append(i);i.select();const ok=document.execCommand("copy");i.remove();return ok;}}
 async function sharePanel(p){const url=panelUrl(p);if(navigator.share){try{await navigator.share({title:p.name||"IDOL X PANEL",text:`${p.name||"Panel"} — IDOL X PANEL`,url});return;}catch(e){if(e.name==="AbortError")return;}}toast(await copyText(url)?"Panel link copied ✅":"Copy failed");}
 // --- Share-link detail view: /panel/<slug> opens ONLY that panel, like a YouTube video link ---
@@ -100,8 +102,8 @@ function setPanelMeta(p){
   }else{
     document.title=HOME_TITLE;
     set('meta[property="og:title"]',"IDOL X PANEL — Free Fire Gaming Panels & Updates");
-    set('meta[property="og:url"]',location.origin+SITE_BASE+"/");
-    const c=document.querySelector('link[rel="canonical"]');if(c)c.href=location.origin+SITE_BASE+"/";
+    set('meta[property="og:url"]',SITE_ORIGIN+"/");
+    const c=document.querySelector('link[rel="canonical"]');if(c)c.href=SITE_ORIGIN+"/";
   }
 }
 function enterDetailMode(){
@@ -155,7 +157,7 @@ function buildRating(p,label){
   rateForm.append(stars,comment,submit,hint);
   return {rateBtn,rateForm};
 }
-function openPanel(p,push=true){if(push)history.pushState({panel:p.id},"",panelUrl(p));showPanelDetail(p);}
+function openPanel(p,push=true){if(push)history.pushState({panel:p.id},"",panelPath(p));showPanelDetail(p);}
 function showPanelDetail(p){
   if(currentDetailId===p.id&&$("panelDetail")&&!$("panelDetail").classList.contains("hidden"))return;
   currentDetailId=p.id;
