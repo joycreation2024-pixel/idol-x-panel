@@ -20,7 +20,6 @@
     clear.addEventListener('click',function(){input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));clear.classList.add('hidden');input.focus();});}
   addEventListener('keydown',function(e){if(document.body.classList.contains('panel-detail-mode'))return;if(e.key==='/'&&input&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();input.focus();input.scrollIntoView({behavior:'smooth',block:'center'});}});
   function updateCount(){if(!grid)return;var n=grid.querySelectorAll('.panel-card').length;
-    if(count&&n)count.textContent='Showing '+n+' panel'+(n===1?'':'s');
     var badge=document.getElementById('panelCountBadge');if(badge&&n&&!input.value)badge.textContent=n;var hc=document.getElementById('heroPanelCount');if(hc&&n)hc.textContent=n;}
   if(grid)new MutationObserver(updateCount).observe(grid,{childList:true});
 

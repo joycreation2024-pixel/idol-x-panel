@@ -248,46 +248,136 @@ function renderSponsorShowcase() {
   track.style.setProperty("--sponsor-count", active.length);
 }
 
-function render() {
-  const search = $("searchInput").value.trim().toLowerCase();
-  let shown = panels.filter(p => {
-    const matches = `${p.name || ""} ${p.description || ""} ${p.category || ""} ${p.version || ""}`.toLowerCase().includes(search);
-    const latest = activeFilter !== "latest" || !!p.createdAt;
-    const category = $("categoryFilter")?.value || "all";
-    return matches && latest && (category === "all" || (p.category || "Other") === category);
+// --- Panel tabs: All / Latest / Trending genuinely change the list ---
+// All = every panel (sort dropdown applies) · Latest = newest 12, newest first
+// Trending = most downloaded first (rating breaks ties), rank badges shown.
+const LATEST_LIMIT = 12;
+let renderToken = 0;
+function panelTime(p){
+  const c=p.createdAt;
+  if(!c)return 0;
+  if(typeof c.toMillis==="function")return c.toMillis();
+  if(typeof c.seconds==="number")return c.seconds*1000;
+  const t=new Date(c).getTime();return Number.isFinite(t)?t:0;
+}
+function tabMeta(){
+  return {
+    all:{title:'All <span>Panels</span>',sub:"Every panel in one place — pick your favourite.",label:"all panels"},
+    latest:{title:'Latest <span>Panels</span>',sub:"Newest panels first — fresh updates on top.",label:"latest panels"},
+    trending:{title:'Trending <span>Panels</span>',sub:"Most downloaded panels first — community favourites.",label:"trending panels"}
+  }[activeFilter]||{title:'All <span>Panels</span>',sub:"Every panel in one place — pick your favourite.",label:"all panels"};
+}
+function syncTabUI(){
+  document.querySelectorAll(".filter[data-filter]").forEach(x=>{
+    const on=x.dataset.filter===activeFilter;
+    x.classList.toggle("active",on);x.setAttribute("aria-selected",String(on));
   });
-  const sortMode = $("sortFilter")?.value || "newest";
-  shown.sort((a,b) => sortMode === "popular" ? (downloadCounts[b.id]||0)-(downloadCounts[a.id]||0) : sortMode === "rated" ? (reviewStats[b.id]?.avg||0)-(reviewStats[a.id]?.avg||0) : sortMode === "oldest" ? ((a.createdAt?.toMillis?.()||0)-(b.createdAt?.toMillis?.()||0)) : ((b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)));
-  $("panelGrid").innerHTML = "";
-  $("emptyState").classList.toggle("hidden", shown.length !== 0);
-  if (!shown.length) return;
-  for (const p of shown) {
-    const card = document.createElement("article"); card.className = "panel-card";
-    const image = document.createElement("div"); image.className = "panel-image";
-    if (p.logoUrl) { const img = document.createElement("img"); img.src = p.logoUrl; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; image.append(img); }
-    else { const fallback = document.createElement("span"); fallback.className = "fallback-x"; fallback.textContent = "X"; image.append(fallback); }
-    const tag = document.createElement("span"); tag.className = "panel-tag"; tag.textContent = p.category || "PANEL"; image.append(tag);
-    const body = document.createElement("div"); body.className = "panel-card-body";
-    const title = document.createElement("h3"); title.textContent = p.name || "Untitled panel";
-    const desc = document.createElement("p"); desc.textContent = p.description || "Latest panel update from IDOL X PANEL.";
-    const meta = document.createElement("div"); meta.className = "panel-meta";
-    const version = document.createElement("span"); version.textContent = p.version ? `VERSION ${p.version}` : "LATEST UPDATE";
-    const date = document.createElement("span"); date.textContent = p.createdAt?.toDate ? p.createdAt.toDate().toLocaleDateString() : "NEW";
-    meta.append(version, date);
-    const link = document.createElement("a"); link.className = "download-btn"; link.href = safeUrl(p.downloadUrl); link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "Download panel  ↗";
-    wireDownload(link, p);
-    const metric = document.createElement("div"); metric.className="panel-rating-meta"; metric.textContent=`↓ ${downloadCounts[p.id]||0} downloads · ★ ${(reviewStats[p.id]?.avg||0).toFixed(1)} (${reviewStats[p.id]?.count||0})`;
-    const {rateBtn,rateForm}=buildRating(p);
-    const shareBtn=document.createElement("button");shareBtn.type="button";shareBtn.className="panel-share-btn";shareBtn.textContent="🔗 Copy / Share link";shareBtn.onclick=()=>sharePanel(p);image.style.cursor="pointer";title.style.cursor="pointer";image.onclick=()=>openPanel(p);title.onclick=()=>openPanel(p);card.id="panel-"+panelSlug(p);body.append(title,desc,meta,metric,link,shareBtn,rateBtn,rateForm); card.append(image, body); $("panelGrid").append(card);
+  const meta=tabMeta(),t=$("panelSectionTitle"),sub=$("panelSectionSub");
+  if(t)t.innerHTML=meta.title;
+  if(sub)sub.textContent=meta.sub;
+}
+function sortedPanels(){
+  const search=$("searchInput").value.trim().toLowerCase();
+  const category=$("categoryFilter")?.value||"all";
+  let shown=panels.filter(p=>{
+    const matches=`${p.name||""} ${p.description||""} ${p.category||""} ${p.version||""}`.toLowerCase().includes(search);
+    return matches&&(category==="all"||(p.category||"Other")===category);
+  });
+  const byNewest=(a,b)=>panelTime(b)-panelTime(a);
+  if(activeFilter==="latest"){
+    shown.sort(byNewest);
+    shown=shown.slice(0,LATEST_LIMIT);
+  }else if(activeFilter==="trending"){
+    shown.sort((a,b)=>((downloadCounts[b.id]||0)-(downloadCounts[a.id]||0))
+      ||((reviewStats[b.id]?.avg||0)-(reviewStats[a.id]?.avg||0))
+      ||((reviewStats[b.id]?.count||0)-(reviewStats[a.id]?.count||0))
+      ||byNewest(a,b));
+  }else{
+    const sortMode=$("sortFilter")?.value||"newest";
+    shown.sort((a,b)=>sortMode==="popular"?((downloadCounts[b.id]||0)-(downloadCounts[a.id]||0)||byNewest(a,b))
+      :sortMode==="rated"?((reviewStats[b.id]?.avg||0)-(reviewStats[a.id]?.avg||0)||byNewest(a,b))
+      :sortMode==="oldest"?(panelTime(a)-panelTime(b))
+      :byNewest(a,b));
+  }
+  return shown;
+}
+function buildPanelCard(p,index){
+  const card=document.createElement("article");card.className="panel-card card-enter";
+  card.style.setProperty("--i",String(Math.min(index,11)));
+  const image=document.createElement("div");image.className="panel-image";
+  if(p.logoUrl){const img=document.createElement("img");img.src=p.logoUrl;img.alt="";img.loading="lazy";img.decoding="async";image.append(img);}
+  else{const fallback=document.createElement("span");fallback.className="fallback-x";fallback.textContent="X";image.append(fallback);}
+  const tag=document.createElement("span");tag.className="panel-tag";tag.textContent=p.category||"PANEL";image.append(tag);
+  if(activeFilter==="trending"){
+    const rank=document.createElement("span");rank.className="panel-rank";
+    rank.textContent=`#${index+1} 🔥 ${downloadCounts[p.id]||0}`;image.append(rank);
+  }else if(activeFilter==="latest"&&index<3){
+    const rank=document.createElement("span");rank.className="panel-rank panel-rank-new";
+    rank.textContent=index===0?"🆕 NEWEST":"🆕 NEW";image.append(rank);
+  }
+  const body=document.createElement("div");body.className="panel-card-body";
+  const title=document.createElement("h3");title.textContent=p.name||"Untitled panel";
+  const desc=document.createElement("p");desc.textContent=p.description||"Latest panel update from IDOL X PANEL.";
+  const meta=document.createElement("div");meta.className="panel-meta";
+  const version=document.createElement("span");version.textContent=p.version?`VERSION ${p.version}`:"LATEST UPDATE";
+  const date=document.createElement("span");date.textContent=p.createdAt?.toDate?p.createdAt.toDate().toLocaleDateString():"NEW";
+  meta.append(version,date);
+  const link=document.createElement("a");link.className="download-btn";link.href=safeUrl(p.downloadUrl);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Download panel  ↗";
+  wireDownload(link,p);
+  const metric=document.createElement("div");metric.className="panel-rating-meta";metric.textContent=`↓ ${downloadCounts[p.id]||0} downloads · ★ ${(reviewStats[p.id]?.avg||0).toFixed(1)} (${reviewStats[p.id]?.count||0})`;
+  const {rateBtn,rateForm}=buildRating(p);
+  const shareBtn=document.createElement("button");shareBtn.type="button";shareBtn.className="panel-share-btn";shareBtn.textContent="🔗 Copy / Share link";shareBtn.onclick=()=>sharePanel(p);
+  image.style.cursor="pointer";title.style.cursor="pointer";image.onclick=()=>openPanel(p);title.onclick=()=>openPanel(p);
+  card.id="panel-"+panelSlug(p);
+  body.append(title,desc,meta,metric,link,shareBtn,rateBtn,rateForm);
+  card.append(image,body);
+  return card;
+}
+function render(animate=false){
+  const grid=$("panelGrid");if(!grid)return;
+  syncTabUI();
+  const shown=sortedPanels();
+  const meta=tabMeta(),count=$("resultCount");
+  if(count)count.textContent=panels.length
+    ?`Showing ${shown.length} of ${panels.length} panels · ${meta.label}`
+    :"";
+  $("emptyState").classList.toggle("hidden",shown.length!==0||panels.length===0);
+  const swap=()=>{
+    const frag=document.createDocumentFragment();
+    shown.forEach((p,i)=>frag.append(buildPanelCard(p,i)));
+    grid.replaceChildren(frag);
+  };
+  const token=++renderToken;
+  const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(animate&&!reduce&&grid.querySelector(".panel-card")){
+    // Keep old cards visible (never a black gap), gently dip, then swap + stagger in.
+    grid.style.minHeight=grid.offsetHeight+"px";
+    grid.classList.add("grid-switching");
+    setTimeout(()=>{
+      if(token!==renderToken)return;
+      swap();
+      requestAnimationFrame(()=>{grid.classList.remove("grid-switching");
+        setTimeout(()=>{if(token===renderToken)grid.style.minHeight="";},480);});
+    },150);
+  }else{
+    grid.classList.remove("grid-switching");grid.style.minHeight="";
+    swap();
   }
 }
-$("searchInput").addEventListener("input", render);
-$("categoryFilter")?.addEventListener("change",render);
-$("sortFilter")?.addEventListener("change",render);
-$("filterRow").addEventListener("click", e => {
-  const btn = e.target.closest("[data-filter]"); if (!btn) return;
-  activeFilter = btn.dataset.filter;
-  document.querySelectorAll(".filter").forEach(x => x.classList.toggle("active", x === btn)); render();
+$("searchInput").addEventListener("input",()=>render(false));
+$("categoryFilter")?.addEventListener("change",()=>render(true));
+$("sortFilter")?.addEventListener("change",()=>{
+  // Manual sort = back to the All view so tab + dropdown never contradict.
+  if(activeFilter!=="all"){activeFilter="all";}
+  render(true);
+});
+$("filterRow").addEventListener("click",e=>{
+  const btn=e.target.closest("[data-filter]");if(!btn)return;
+  if(btn.dataset.filter===activeFilter)return;
+  activeFilter=btn.dataset.filter;
+  const sort=$("sortFilter");
+  if(sort)sort.value=activeFilter==="trending"?"popular":"newest";
+  render(true);
 });
 function trackAdEvent(eventName, ad, position) {
   if (typeof window.gtag === "function") {
