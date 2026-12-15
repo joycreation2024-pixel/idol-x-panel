@@ -6,7 +6,7 @@
      like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=64c7345f-9852-4387-a16f-4ee8fe2a0c15
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. --><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex,nofollow" /><meta name="theme-color" content="#09070f" />
-  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="/idol-x-panel/idol-x-logo.jpg" /><link rel="stylesheet" href="/idol-x-panel/styles.css" />
+  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="/idol-x-panel/idol-x-logo.jpg" /><link rel="stylesheet" href="/idol-x-panel/styles.css?v=17" />
 </head>
 <body class="admin-body">
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -32,9 +32,11 @@
           <div class="card-title"><div><span class="eyebrow">CONTENT MANAGEMENT</span><h2 id="formTitle">Add new panel</h2></div><span class="plus-icon">＋</span></div>
           <form id="panelForm" class="form-stack">
             <input type="hidden" id="panelId" />
-            <label>Panel name<input id="panelName" maxlength="70" required placeholder="e.g. IDOL X Panel v2" /></label>
+            <label>Type<select id="panelType"><option value="panel">Panel</option><option value="app">App (Rare Apps section)</option></select></label>
+            <label>Name<input id="panelName" maxlength="70" required placeholder="e.g. IDOL X Panel v2" /></label>
             <label>Short description<textarea id="panelDescription" rows="3" maxlength="240" placeholder="Tell users what this panel includes..."></textarea></label>
             <div class="two-fields"><label>Category<input id="panelCategory" maxlength="30" placeholder="e.g. Utility" /></label><label>Version<input id="panelVersion" maxlength="24" placeholder="e.g. v2.0" /></label></div>
+            <label>App size (apps only, optional)<input id="panelSize" maxlength="20" placeholder="e.g. 45 MB" /></label>
             <label>Panel logo / image<input id="panelImage" type="file" accept="image/png,image/jpeg,image/webp" /><small class="field-hint">PNG, JPG or WEBP. Max 5 MB.</small></label>
             <div class="image-preview hidden" id="imagePreviewWrap"><img id="imagePreview" alt="Selected panel image preview" /></div>
             <label>Download link<input id="panelDownload" type="url" required placeholder="https://..." /></label>
@@ -158,6 +160,6 @@
     </section>
   </main>
   <div class="toast" id="toast" role="status"></div>
-  <script type="module" src="/idol-x-panel/admin.js"></script>
+  <script type="module" src="/idol-x-panel/admin.js?v=17"></script>
 </body>
 </html>

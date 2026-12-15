@@ -66,7 +66,7 @@ function renderManageList() {
     if(p.logoUrl){const im=document.createElement("img");im.src=p.logoUrl;im.alt="";thumb.append(im);}else thumb.textContent="X";
     const info=document.createElement("div"); info.className="manage-info";
     const name=document.createElement("b"); name.textContent=p.name||"Untitled";
-    const sub=document.createElement("small"); sub.textContent=[p.category,p.version].filter(Boolean).join(" · ")||"Panel";
+    const sub=document.createElement("small"); sub.textContent=[p.type==="app"?"📱 APP":"PANEL",p.category,p.version,p.size].filter(Boolean).join(" · ");
     info.append(name,sub);
     const actions=document.createElement("div"); actions.className="manage-actions";
     const edit=document.createElement("button");edit.className="mini-btn";edit.textContent="Edit";edit.addEventListener("click",()=>editPanel(p));
@@ -76,7 +76,7 @@ function renderManageList() {
 }
 function editPanel(p) {
   $("panelId").value=p.id; $("panelName").value=p.name||""; $("panelDescription").value=p.description||"";
-  $("panelCategory").value=p.category||""; $("panelVersion").value=p.version||""; $("panelDownload").value=p.downloadUrl||"";
+  $("panelCategory").value=p.category||""; $("panelVersion").value=p.version||""; $("panelDownload").value=p.downloadUrl||""; if($("panelType"))$("panelType").value=p.type==="app"?"app":"panel"; if($("panelSize"))$("panelSize").value=p.size||"";
   selectedImageUrl=p.logoUrl||""; $("imagePreviewWrap").classList.toggle("hidden",!selectedImageUrl);
   if(selectedImageUrl)$("imagePreview").src=selectedImageUrl;
   $("formTitle").textContent="Edit panel";$("savePanelBtn").textContent="Save changes ↗";
@@ -129,10 +129,10 @@ $("panelForm").addEventListener("submit",async e=>{
   $("savePanelBtn").disabled=true;message("panelMessage",file?"Compressing logo and publishing...":"Publishing panel...");
   try{
     const logoUrl=await compressLogo(file);
-    const data={name,description:$("panelDescription").value.trim(),category:$("panelCategory").value.trim(),version:$("panelVersion").value.trim(),downloadUrl,logoUrl,updatedAt:serverTimestamp()};
+    const data={name,description:$("panelDescription").value.trim(),category:$("panelCategory").value.trim(),version:$("panelVersion").value.trim(),type:$("panelType")?.value==="app"?"app":"panel",size:$("panelSize")?.value.trim()||"",downloadUrl,logoUrl,updatedAt:serverTimestamp()};
     const id=$("panelId").value;
     if(id){await updateDoc(doc(db,"panels",id),data);await logAdminAction("panel.update",id,"Updated panel: "+data.name);toast("Panel updated successfully.");}
-    else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("panel.create",created.id,"Created panel: "+data.name);toast("Panel published successfully.");}
+    else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("panel.create",created.id,"Created panel: "+data.name);toast(data.type==="app"?"App published successfully.":"Panel published successfully.");}
     resetForm();
   }catch(err){
     console.error(err);

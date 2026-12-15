@@ -187,7 +187,7 @@ html.panel-deep-link .sponsor-showcase,html.panel-deep-link .trending-section,ht
 html.panel-deep-link .community,
 body.panel-detail-mode .notification-center,body.panel-detail-mode .hero,body.panel-detail-mode .stats-row,
 body.panel-detail-mode .sponsor-showcase,body.panel-detail-mode .trending-section,body.panel-detail-mode .panel-section,
-body.panel-detail-mode .community{display:none!important}
+body.panel-detail-mode .community,body.panel-detail-mode .app-section{display:none!important}
 .panel-detail-loading{display:none;max-width:1100px;margin:24px auto;padding:44px 28px;border:1px solid rgba(168,85,247,.4);border-radius:28px;background:linear-gradient(145deg,rgba(88,28,135,.35),rgba(9,7,15,.92));color:var(--muted);font-size:13px;align-items:center;justify-content:center;gap:12px}
 html.panel-deep-link:not(.panel-detail-ready) .panel-detail-loading{display:flex}
 @media(max-width:760px){.panel-detail-loading{margin:14px}}
@@ -786,3 +786,7 @@ img{image-rendering:auto}
   .header-actions .lang-select,.header-actions .icon-btn,
   .header-actions .google-btn,.header-actions .user-chip{transition:none!important}
 }
+
+/* Apps section v17 — reuses panel cards, no blur/reveal (black-flash safe) */
+.app-section .panel-image img{object-fit:cover}
+.app-badge{position:absolute;right:12px;top:12px;border:1px solid rgba(245,197,66,.55);background:rgba(19,13,32,.85);color:#f5c542;padding:6px 9px;border-radius:20px;font-size:8px;letter-spacing:1px;font-weight:800}

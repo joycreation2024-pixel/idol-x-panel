@@ -65,20 +65,23 @@ function panelBaseSlug(p){return String(p.name||"panel").toLowerCase().replace(/
 function panelSlug(p){return `${panelBaseSlug(p)}-${String(p.id).slice(0,6).toLowerCase()}`;}
 const SITE_BASE=new URL(document.baseURI).pathname.replace(/\/+$/,"");
 const SITE_ORIGIN="https://idol-x-panelofficial.pages.dev";
-function panelPath(p){const base=location.hostname.endsWith(".pages.dev")?"":SITE_BASE;return `${base}/panel/${encodeURIComponent(panelSlug(p))}`;}
-function panelUrl(p){return `${SITE_ORIGIN}/panel/${encodeURIComponent(panelSlug(p))}`;}
+function isApp(p){return p&&p.type==="app";}
+function panelPath(p){const base=location.hostname.endsWith(".pages.dev")?"":SITE_BASE;return `${base}/${isApp(p)?"app":"panel"}/${encodeURIComponent(panelSlug(p))}`;}
+function panelUrl(p){return `${SITE_ORIGIN}/${isApp(p)?"app":"panel"}/${encodeURIComponent(panelSlug(p))}`;}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}catch{const i=document.createElement("textarea");i.value=t;document.body.append(i);i.select();const ok=document.execCommand("copy");i.remove();return ok;}}
-async function sharePanel(p){const url=panelUrl(p);if(navigator.share){try{await navigator.share({title:p.name||"IDOL X PANEL",text:`${p.name||"Panel"} — IDOL X PANEL`,url});return;}catch(e){if(e.name==="AbortError")return;}}toast(await copyText(url)?"Panel link copied ✅":"Copy failed");}
+async function sharePanel(p){const url=panelUrl(p);if(navigator.share){try{await navigator.share({title:p.name||"IDOL X PANEL",text:`${p.name||"Panel"} — IDOL X PANEL`,url});return;}catch(e){if(e.name==="AbortError")return;}}toast(await copyText(url)?(isApp(p)?"App link copied ✅":"Panel link copied ✅"):"Copy failed");}
 // --- Share-link detail view: /panel/<slug> opens ONLY that panel, like a YouTube video link ---
 let currentDetailId=null;
 const HOME_TITLE="IDOL X PANEL — Free Fire Gaming Panels, Updates & Downloads";
 function deepLinkQuery(){
-  const q=new URLSearchParams(location.search).get("panel");
+  const q=new URLSearchParams(location.search).get("panel")||new URLSearchParams(location.search).get("app");
   if(q)return q.trim().replace(/\/+$/,"").toLowerCase();
-  const _pi=location.pathname.indexOf("/panel/");
-  if(_pi>=0){
-    try{return decodeURIComponent(location.pathname.slice(_pi+7)).trim().replace(/\/+$/,"").toLowerCase();}
-    catch{return location.pathname.slice(_pi+7).trim().replace(/\/+$/,"").toLowerCase();}
+  for(const seg of ["/panel/","/app/"]){
+    const _pi=location.pathname.indexOf(seg);
+    if(_pi>=0){
+      try{return decodeURIComponent(location.pathname.slice(_pi+seg.length)).trim().replace(/\/+$/,"").toLowerCase();}
+      catch{return location.pathname.slice(_pi+seg.length).trim().replace(/\/+$/,"").toLowerCase();}
+    }
   }
   return "";
 }
@@ -165,24 +168,24 @@ function showPanelDetail(p){
   let d=$("panelDetail");
   if(!d){d=document.createElement("section");d.id="panelDetail";d.className="panel-detail";$("publicMain").prepend(d);}
   d.className="panel-detail";d.innerHTML="";
-  const back=document.createElement("button");back.type="button";back.className="secondary-btn detail-back";back.textContent="← All panels";
-  back.onclick=()=>{exitDetailMode(true);$("panels").scrollIntoView({behavior:"smooth"});};
+  const back=document.createElement("button");back.type="button";back.className="secondary-btn detail-back";back.textContent=isApp(p)?"← All apps":"← All panels";
+  back.onclick=()=>{exitDetailMode(true);$(isApp(p)?"apps":"panels").scrollIntoView({behavior:"smooth"});};
   const img=document.createElement("img");img.decoding="async";img.src=p.logoUrl||"/idol-x-panel/idol-x-logo.jpg";img.alt=p.name||"";
   img.onerror=()=>{img.onerror=null;img.src="/idol-x-panel/idol-x-logo.jpg";};
   const eyebrow=document.createElement("div");eyebrow.className="eyebrow detail-eyebrow";
-  eyebrow.innerHTML="<i></i> PANEL DETAILS";
+  eyebrow.innerHTML=isApp(p)?"<i></i> APP DETAILS":"<i></i> PANEL DETAILS";
   const h=document.createElement("h1");h.textContent=p.name||"Untitled panel";
   const desc=document.createElement("p");desc.className="detail-desc";
-  desc.textContent=p.description||"Latest panel update from IDOL X PANEL.";
+  desc.textContent=p.description||(isApp(p)?"Rare app from IDOL X PANEL.":"Latest panel update from IDOL X PANEL.");
   const meta=document.createElement("p");meta.className="panel-meta";
   const rating=reviewStats[p.id];
-  meta.textContent=`${p.category||"PANEL"} · ${p.version?"VERSION "+p.version:"LATEST UPDATE"} · ↓ ${downloadCounts[p.id]||0} downloads${rating?.count?` · ★ ${rating.avg.toFixed(1)} (${rating.count})`:""}`;
+  meta.textContent=`${p.category||(isApp(p)?"APP":"PANEL")} · ${p.version?"VERSION "+p.version:"LATEST UPDATE"}${p.size?" · "+p.size:""} · ↓ ${downloadCounts[p.id]||0} downloads${rating?.count?` · ★ ${rating.avg.toFixed(1)} (${rating.count})`:""}`;
   const row=document.createElement("div");row.className="detail-actions";
-  const dl=document.createElement("a");dl.className="download-btn";dl.textContent="Download panel ↗";
+  const dl=document.createElement("a");dl.className="download-btn";dl.textContent=isApp(p)?"Download app ↗":"Download panel ↗";
   dl.href=safeUrl(p.downloadUrl);dl.target="_blank";dl.rel="noopener noreferrer";wireDownload(dl,p);
   const share=document.createElement("button");share.type="button";share.className="secondary-btn detail-share";share.textContent="🔗 Copy / Share";
   share.onclick=()=>sharePanel(p);
-  const {rateBtn,rateForm}=buildRating(p,"Rating panel");
+  const {rateBtn,rateForm}=buildRating(p,isApp(p)?"Rating app":"Rating panel");
   rateBtn.classList.add("detail-rate");
   row.append(dl,share,rateBtn,rateForm);
   const socials=document.createElement("div");socials.className="detail-socials social-row";socials.setAttribute("aria-label","IDOL X PANEL social channels");
@@ -279,7 +282,7 @@ function syncTabUI(){
 function sortedPanels(){
   const search=$("searchInput").value.trim().toLowerCase();
   const category=$("categoryFilter")?.value||"all";
-  let shown=panels.filter(p=>{
+  let shown=panels.filter(p=>!isApp(p)).filter(p=>{
     const matches=`${p.name||""} ${p.description||""} ${p.category||""} ${p.version||""}`.toLowerCase().includes(search);
     return matches&&(category==="all"||(p.category||"Other")===category);
   });
@@ -287,7 +290,7 @@ function sortedPanels(){
   if(activeFilter==="latest"){
     shown.sort(byNewest);
     shown=shown.slice(0,LATEST_LIMIT);
-  }else if(activeFilter==="trending"){
+  }else if(activeFilter==="trending"&&!isApp(p)){
     shown.sort((a,b)=>((downloadCounts[b.id]||0)-(downloadCounts[a.id]||0))
       ||((reviewStats[b.id]?.avg||0)-(reviewStats[a.id]?.avg||0))
       ||((reviewStats[b.id]?.count||0)-(reviewStats[a.id]?.count||0))
@@ -307,22 +310,23 @@ function buildPanelCard(p,index){
   const image=document.createElement("div");image.className="panel-image";
   if(p.logoUrl){const img=document.createElement("img");img.src=p.logoUrl;img.alt="";img.loading="lazy";img.decoding="async";image.append(img);}
   else{const fallback=document.createElement("span");fallback.className="fallback-x";fallback.textContent="X";image.append(fallback);}
-  const tag=document.createElement("span");tag.className="panel-tag";tag.textContent=p.category||"PANEL";image.append(tag);
-  if(activeFilter==="trending"){
+  const tag=document.createElement("span");tag.className="panel-tag";tag.textContent=p.category||(isApp(p)?"APP":"PANEL");image.append(tag);
+  if(isApp(p)){const b=document.createElement("span");b.className="app-badge";b.textContent="📱 APP";image.append(b);}
+  if(activeFilter==="trending"&&!isApp(p)){
     const rank=document.createElement("span");rank.className="panel-rank";
     rank.textContent=`#${index+1} 🔥 ${downloadCounts[p.id]||0}`;image.append(rank);
-  }else if(activeFilter==="latest"&&index<3){
+  }else if(activeFilter==="latest"&&index<3&&!isApp(p)){
     const rank=document.createElement("span");rank.className="panel-rank panel-rank-new";
     rank.textContent=index===0?"🆕 NEWEST":"🆕 NEW";image.append(rank);
   }
   const body=document.createElement("div");body.className="panel-card-body";
-  const title=document.createElement("h3");title.textContent=p.name||"Untitled panel";
-  const desc=document.createElement("p");desc.textContent=p.description||"Latest panel update from IDOL X PANEL.";
+  const title=document.createElement("h3");title.textContent=p.name||(isApp(p)?"Untitled app":"Untitled panel");
+  const desc=document.createElement("p");desc.textContent=p.description||(isApp(p)?"Rare app from IDOL X PANEL.":"Latest panel update from IDOL X PANEL.");
   const meta=document.createElement("div");meta.className="panel-meta";
-  const version=document.createElement("span");version.textContent=p.version?`VERSION ${p.version}`:"LATEST UPDATE";
+  const version=document.createElement("span");version.textContent=(p.version?`VERSION ${p.version}`:"LATEST UPDATE")+(p.size?` · ${p.size}`:"");
   const date=document.createElement("span");date.textContent=p.createdAt?.toDate?p.createdAt.toDate().toLocaleDateString():"NEW";
   meta.append(version,date);
-  const link=document.createElement("a");link.className="download-btn";link.href=safeUrl(p.downloadUrl);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Download panel  ↗";
+  const link=document.createElement("a");link.className="download-btn";link.href=safeUrl(p.downloadUrl);link.target="_blank";link.rel="noopener noreferrer";link.textContent=isApp(p)?"Download app  ↗":"Download panel  ↗";
   wireDownload(link,p);
   const metric=document.createElement("div");metric.className="panel-rating-meta";metric.textContent=`↓ ${downloadCounts[p.id]||0} downloads · ★ ${(reviewStats[p.id]?.avg||0).toFixed(1)} (${reviewStats[p.id]?.count||0})`;
   const {rateBtn,rateForm}=buildRating(p);
@@ -339,9 +343,9 @@ function render(animate=false){
   const shown=sortedPanels();
   const meta=tabMeta(),count=$("resultCount");
   if(count)count.textContent=panels.length
-    ?`Showing ${shown.length} of ${panels.length} panels · ${meta.label}`
+    ?`Showing ${shown.length} of ${panels.filter(p=>!isApp(p)).length} panels · ${meta.label}`
     :"";
-  $("emptyState").classList.toggle("hidden",shown.length!==0||panels.length===0);
+  $("emptyState").classList.toggle("hidden",shown.length!==0||panels.filter(p=>!isApp(p)).length===0);
   const swap=()=>{
     const frag=document.createDocumentFragment();
     shown.forEach((p,i)=>frag.append(buildPanelCard(p,i)));
@@ -481,7 +485,7 @@ function renderTrending(){
   if(!section||!grid)return;
   grid.replaceChildren();
   const top=[...panels]
-    .filter(p=>(downloadCounts[p.id]||0)>0)
+    .filter(p=>!isApp(p)&&(downloadCounts[p.id]||0)>0)
     .sort((a,b)=>(downloadCounts[b.id]||0)-(downloadCounts[a.id]||0))
     .slice(0,6);
 
@@ -542,11 +546,34 @@ onSnapshot(adsQuery, snapshot => {
   renderAdvertisements();
 }, error => { console.warn("Advertisement list unavailable:", error); });
 
+
+// --- Rare Apps section: same Firestore "panels" collection, type==="app" ---
+function renderApps(){
+  const grid=$("appGrid");if(!grid)return;
+  const apps=panels.filter(isApp);
+  const cats=[...new Set(apps.map(p=>p.category||"Other"))].sort();
+  const select=$("appCategoryFilter");
+  if(select){const old=select.value;select.innerHTML='<option value="all">All categories</option>';cats.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;select.append(o);});select.value=cats.includes(old)?old:"all";}
+  const search=($("appSearchInput")?.value||"").trim().toLowerCase();
+  const category=select?.value||"all";
+  const shown=apps.filter(p=>`${p.name||""} ${p.description||""} ${p.category||""} ${p.version||""}`.toLowerCase().includes(search)&&(category==="all"||(p.category||"Other")===category))
+    .sort((a,b)=>panelTime(b)-panelTime(a));
+  const count=$("appResultCount");
+  if(count)count.textContent=apps.length?`Showing ${shown.length} of ${apps.length} apps`:"";
+  $("appEmptyState")?.classList.toggle("hidden",shown.length!==0);
+  const frag=document.createDocumentFragment();
+  shown.forEach((p,i)=>frag.append(buildPanelCard(p,i)));
+  grid.replaceChildren(frag);
+}
+$("appSearchInput")?.addEventListener("input",()=>renderApps());
+$("appCategoryFilter")?.addEventListener("change",()=>renderApps());
+
 const panelsQuery = query(collection(db, "panels"), orderBy("createdAt", "desc"));
 onSnapshot(panelsQuery, snapshot => {
   panels = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-  const cats=[...new Set(panels.map(p=>p.category||"Other"))].sort();const select=$("categoryFilter");if(select){const old=select.value;select.innerHTML='<option value="all">All categories</option>';cats.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;select.append(o);});select.value=cats.includes(old)?old:"all";}
+  const cats=[...new Set(panels.filter(p=>!isApp(p)).map(p=>p.category||"Other"))].sort();const select=$("categoryFilter");if(select){const old=select.value;select.innerHTML='<option value="all">All categories</option>';cats.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;select.append(o);});select.value=cats.includes(old)?old:"all";}
   render();
+  renderApps();
   renderTrending();
   handleDeepLink();
 }, error => {
