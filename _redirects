@@ -1,9 +1,5 @@
-/idol-x-panel/panels /index.html 200
-/idol-x-panel/apps /index.html 200
 /idol-x-panel/panel/* /index.html 200
 /idol-x-panel/app/* /index.html 200
 /idol-x-panel/* /:splat 200
-/panels /index.html 200
-/apps /index.html 200
 /panel/* /index.html 200
 /app/* /index.html 200
