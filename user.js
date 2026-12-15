@@ -272,9 +272,9 @@ function panelTime(p){
 }
 function tabMeta(){
   return {
-    all:{title:'All <span>Panels</span>',sub:"Every panel in one place — pick your favourite.",label:"all panels"},
-    latest:{title:'Latest <span>Panels</span>',sub:"Newest panels first — fresh updates on top.",label:"latest panels"},
-    trending:{title:'Trending <span>Panels</span>',sub:"Most downloaded panels first — community favourites.",label:"trending panels"}
+    all:{title:'🎮 Free Fire <span>Panels</span>',sub:"Only Free Fire panels here — headshot, guild glory & latest updates.",label:"all panels"},
+    latest:{title:'🎮 Latest <span>Panels</span>',sub:"Newest panels first — fresh updates on top.",label:"latest panels"},
+    trending:{title:'🎮 Trending <span>Panels</span>',sub:"Most downloaded panels first — community favourites.",label:"trending panels"}
   }[activeFilter]||{title:'All <span>Panels</span>',sub:"Every panel in one place — pick your favourite.",label:"all panels"};
 }
 function syncTabUI(){
@@ -297,7 +297,7 @@ function sortedPanels(){
   if(activeFilter==="latest"){
     shown.sort(byNewest);
     shown=shown.slice(0,LATEST_LIMIT);
-  }else if(activeFilter==="trending"&&!isApp(p)){
+  }else if(activeFilter==="trending"){
     shown.sort((a,b)=>((downloadCounts[b.id]||0)-(downloadCounts[a.id]||0))
       ||((reviewStats[b.id]?.avg||0)-(reviewStats[a.id]?.avg||0))
       ||((reviewStats[b.id]?.count||0)-(reviewStats[a.id]?.count||0))
@@ -576,10 +576,51 @@ function renderApps(){
 $("appSearchInput")?.addEventListener("input",()=>renderApps());
 $("appCategoryFilter")?.addEventListener("change",()=>renderApps());
 
+
+// --- Global header search: panels + apps, labeled ---
+(function(){
+  const input=$("globalSearchInput"),box=$("globalSearchResults");
+  if(!input||!box)return;
+  const hide=()=>box.classList.add("hidden");
+  function run(){
+    const q=input.value.trim().toLowerCase();
+    box.replaceChildren();
+    if(q.length<2){hide();return;}
+    const hits=panels.filter(p=>`${p.name||""} ${p.description||""} ${p.category||""} ${p.version||""}`.toLowerCase().includes(q)).slice(0,9);
+    if(!hits.length){
+      const e=document.createElement("p");e.className="gs-empty";e.textContent="No panel or app found for \u201C"+input.value.trim()+"\u201D";
+      box.append(e);box.classList.remove("hidden");return;
+    }
+    hits.forEach(p=>{
+      const b=document.createElement("button");b.type="button";b.className="gs-item";b.setAttribute("role","option");
+      const badge=document.createElement("span");badge.className="gs-badge "+(isApp(p)?"gs-badge-app":"gs-badge-panel");
+      badge.textContent=isApp(p)?"\uD83D\uDCF1 APP":"\uD83C\uDFAE PANEL";
+      const txt=document.createElement("span");txt.className="gs-text";
+      const t=document.createElement("b");t.textContent=p.name||"Untitled";
+      const m=document.createElement("small");m.textContent=(p.category||"")+(p.version?" \u00B7 "+p.version:"")+(p.size?" \u00B7 "+p.size:"");
+      txt.append(t,m);b.append(badge,txt);
+      b.onclick=()=>{hide();input.blur();openPanel(p);};
+      box.append(b);
+    });
+    box.classList.remove("hidden");
+  }
+  input.addEventListener("input",run);
+  input.addEventListener("focus",run);
+  input.addEventListener("keydown",e=>{
+    if(e.key==="Escape"){hide();input.blur();}
+    if(e.key==="Enter"){e.preventDefault();const first=box.querySelector(".gs-item");if(first)first.click();}
+  });
+  document.addEventListener("click",e=>{if(!$("globalSearch")?.contains(e.target))hide();});
+})();
+
 const panelsQuery = query(collection(db, "panels"), orderBy("createdAt", "desc"));
 onSnapshot(panelsQuery, snapshot => {
   panels = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
   const cats=[...new Set(panels.filter(p=>!isApp(p)).map(p=>p.category||"Other"))].sort();const select=$("categoryFilter");if(select){const old=select.value;select.innerHTML='<option value="all">All categories</option>';cats.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;select.append(o);});select.value=cats.includes(old)?old:"all";}
+  const pc=panels.filter(p=>!isApp(p)).length,ac=panels.filter(isApp).length;
+  const set=(id,t)=>{const e=$(id);if(e)e.textContent=t;};
+  set("heroPanelCount",pc+"+");set("heroAppCount",ac?ac+"+":"New");
+  set("catPanelCount",pc+" panels →");set("catAppCount",ac?ac+" apps →":"Coming soon →");
   render();
   renderApps();
   renderTrending();
