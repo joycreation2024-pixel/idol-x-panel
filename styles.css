@@ -924,3 +924,13 @@ html.panel-deep-link .cat-picker,html.panel-deep-link .cat-sticky{display:none!i
   .global-search:hover,.global-search:focus-within,.gs-item:hover,.filter:hover,.select-pill:hover,.panel-card:hover{transform:none!important}
   .panel-card:hover .panel-image img{transform:none!important}
 }
+
+/* ===== v29: separate views — / home chooser, /panels only panels, /apps only apps ===== */
+html[data-view="home"] #panels,html[data-view="home"] #apps,html[data-view="home"] .trending-section,html[data-view="home"] .cat-sticky{display:none!important}
+html[data-view="panels"] .hero,html[data-view="panels"] .cat-picker,html[data-view="panels"] #apps,html[data-view="panels"] .stats-row,html[data-view="panels"] .sponsor-showcase,html[data-view="panels"] .community,html[data-view="panels"] .notification-center{display:none!important}
+html[data-view="apps"] .hero,html[data-view="apps"] .cat-picker,html[data-view="apps"] #panels,html[data-view="apps"] .trending-section,html[data-view="apps"] .stats-row,html[data-view="apps"] .sponsor-showcase,html[data-view="apps"] .community,html[data-view="apps"] .notification-center{display:none!important}
+html[data-view="panels"] .cat-sticky,html[data-view="apps"] .cat-sticky{margin-top:26px}
+html[data-view="panels"] #panels,html[data-view="apps"] #apps{animation:ixFadeUp .5s cubic-bezier(.22,1,.36,1) both}
+html[data-view="panels"] .nav-cat-panels,html[data-view="apps"] .nav-cat-apps{box-shadow:0 0 0 2px rgba(245,197,66,.55),0 10px 26px rgba(0,0,0,.35)}
+html[data-view="panels"] .cat-tab-apps,html[data-view="apps"] .cat-tab-panels{filter:saturate(.55) brightness(.75)}
+@media(prefers-reduced-motion:reduce){html[data-view="panels"] #panels,html[data-view="apps"] #apps{animation:none!important}}

@@ -113,13 +113,14 @@ function enterDetailMode(){
   document.body.classList.add("panel-detail-mode");
   document.documentElement.classList.add("panel-deep-link","panel-detail-ready");
 }
-function exitDetailMode(pushHome=true){
+function exitDetailMode(pushHome=true,view="home"){
   currentDetailId=null;
   document.body.classList.remove("panel-detail-mode");
   document.documentElement.classList.remove("panel-deep-link","panel-detail-ready");
   const d=$("panelDetail");if(d){d.classList.add("hidden");d.innerHTML="";}
   setPanelMeta(null);
-  if(pushHome)history.pushState({},"",SITE_BASE+"/");
+  document.documentElement.dataset.view=view;
+  if(pushHome){const base=location.hostname.endsWith(".pages.dev")?"":SITE_BASE;history.pushState({},"",base+(view==="home"?"/":"/"+view));}
 }
 function playDownloadFill(link){link.classList.remove("is-filling");void link.offsetWidth;link.classList.add("is-filling");setTimeout(()=>link.classList.remove("is-filling"),950);}
 function wireDownload(link,p){
@@ -169,7 +170,7 @@ function showPanelDetail(p){
   if(!d){d=document.createElement("section");d.id="panelDetail";d.className="panel-detail";$("publicMain").prepend(d);}
   d.className="panel-detail";d.innerHTML="";
   const back=document.createElement("button");back.type="button";back.className="secondary-btn detail-back";back.textContent=isApp(p)?"← All apps":"← All panels";
-  back.onclick=()=>{exitDetailMode(true);$(isApp(p)?"apps":"panels").scrollIntoView({behavior:"smooth"});};
+  back.onclick=()=>{exitDetailMode(true,isApp(p)?"apps":"panels");window.scrollTo({top:0,behavior:"smooth"});};
   const img=document.createElement("img");img.decoding="async";img.src=p.logoUrl||"/idol-x-panel/idol-x-logo.jpg";img.alt=p.name||"";
   img.onerror=()=>{img.onerror=null;img.src="/idol-x-panel/idol-x-logo.jpg";};
   const eyebrow=document.createElement("div");eyebrow.className="eyebrow detail-eyebrow";
@@ -214,7 +215,7 @@ function showPanelNotFound(){
   const desc=document.createElement("p");desc.className="detail-desc";
   desc.textContent="This panel link may be old or the panel was removed. Browse the latest panels instead.";
   const back=document.createElement("button");back.className="primary-btn";back.textContent="← See all panels";
-  back.onclick=()=>{exitDetailMode(true);$("panels").scrollIntoView({behavior:"smooth"});};
+  back.onclick=()=>{exitDetailMode(true,"panels");window.scrollTo({top:0,behavior:"smooth"});};
   d.append(h,desc,back);
   window.scrollTo({top:0,behavior:"auto"});
 }
