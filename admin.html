@@ -55,7 +55,6 @@
             <label>Download link<input id="panelDownload" type="url" required placeholder="https://..." /></label>
             <label>🔐 Download password (optional)<input id="panelPassword" type="text" maxlength="24" autocomplete="off" placeholder="e.g. 5454 — blank = no password / keep old" /><small class="field-hint">4-digit dile user OTP box-e password diye download korbe. Video-te password dekhiye dio.</small></label>
             <label class="check-label"><input id="panelPasswordClear" type="checkbox" /> Remove download password</label>
-            <label>🕘 Version history (optional)<textarea id="panelVersionHistory" rows="3" maxlength="1000" placeholder="Ek line-e ek version, e.g.&#10;v2.0 — OB56 support&#10;v1.0 — First release"></textarea><small class="field-hint">User detail page-e Version History hishebe dekhabe.</small></label>
             <div class="form-buttons"><button class="primary-btn" type="submit" id="savePanelBtn">Publish panel ↗</button><button class="secondary-btn hidden" type="button" id="cancelEditBtn">Cancel edit</button></div>
             <p class="form-message" id="panelMessage"></p>
           </form>
@@ -82,7 +81,6 @@
             <label>Download link<input id="appDownload" type="url" required placeholder="https://..." /></label>
             <label>🔐 Download password (optional)<input id="appPassword" type="text" maxlength="24" autocomplete="off" placeholder="e.g. 5454 — blank = no password / keep old" /><small class="field-hint">4-digit dile user OTP box-e password diye download korbe. Video-te password dekhiye dio.</small></label>
             <label class="check-label"><input id="appPasswordClear" type="checkbox" /> Remove download password</label>
-            <label>🕘 Version history (optional)<textarea id="appVersionHistory" rows="3" maxlength="1000" placeholder="Ek line-e ek version, e.g.&#10;v2.1 — Bug fix&#10;v2.0 — New features"></textarea><small class="field-hint">User detail page-e Version History hishebe dekhabe.</small></label>
             <label>⬆ Latest update link<input id="appLatestUrl" type="url" placeholder="https://... latest version download" /></label>
             <label>📦 Original APK link<input id="appOriginalUrl" type="url" placeholder="https://... original APK" /></label>
             <label>Latest post / update info<textarea id="appUpdateInfo" rows="2" maxlength="500" placeholder="e.g. v2.1 update: new features, bug fix..."></textarea></label>
@@ -99,7 +97,7 @@
       <!-- Panels-tab-only tools: sponsor/ad/platform (hidden in Apps tab) -->
       <div id="panelsOnlyTools">
       <section class="card-surface ad-manager-card" id="adManager" style="margin-top:20px">
-        <div class="card-title"><div><span class="eyebrow">MONETIZATION</span><h2>Banner / Advertisement Management</h2><p class="muted">Homepage banner &amp; direct sponsor banners manage koro — placement, priority, date sob ekhane.</p></div><span class="plus-icon">✦</span></div>
+        <div class="card-title"><div><span class="eyebrow">MONETIZATION</span><h2>Advertisement Manager</h2><p class="muted">Manage direct sponsor banners shown on your website.</p></div><span class="plus-icon">✦</span></div>
         <div class="ad-manager-grid">
           <form id="adForm" class="form-stack">
             <input type="hidden" id="adId" />

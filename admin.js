@@ -113,7 +113,7 @@ function renderManageList() {
 function editPanel(p) {
   switchAdminTab("panels");
   $("panelId").value=p.id; $("panelName").value=p.name||""; $("panelDescription").value=p.description||"";
-  $("panelPassword").value="";$("panelPasswordClear").checked=false;$("panelPassword").placeholder=p.downloadPasswordHash?"🔐 Password set ache — notun likhle change hobe":"e.g. 5454 — blank = no password";$("panelVersionHistory").value=p.versionHistory||"";$("panelCategory").value=p.category||""; $("panelVersion").value=p.version||""; $("panelDownload").value=p.downloadUrl||"";
+  $("panelPassword").value="";$("panelPasswordClear").checked=false;$("panelPassword").placeholder=p.downloadPasswordHash?"🔐 Password set ache — notun likhle change hobe":"e.g. 5454 — blank = no password";$("panelCategory").value=p.category||""; $("panelVersion").value=p.version||""; $("panelDownload").value=p.downloadUrl||"";
   selectedImageUrl=p.logoUrl||""; $("imagePreviewWrap").classList.toggle("hidden",!selectedImageUrl);
   if(selectedImageUrl)$("imagePreview").src=selectedImageUrl;
   $("formTitle").textContent="Edit panel";$("savePanelBtn").textContent="Save changes ↗";
@@ -144,7 +144,7 @@ function editApp(p) {
   $("appId").value=p.id; $("appName").value=p.name||""; $("appDescription").value=p.description||"";
   $("appPassword").value="";$("appPasswordClear").checked=false;$("appPassword").placeholder=p.downloadPasswordHash?"🔐 Password set ache — notun likhle change hobe":"e.g. 5454 — blank = no password";setAppCategory(p.category||""); $("appVersion").value=p.version||""; $("appSize").value=p.size||"";
   $("appDownload").value=p.downloadUrl||""; $("appLatestUrl").value=p.latestUpdateUrl||"";
-  $("appVersionHistory").value=p.versionHistory||"";$("appOriginalUrl").value=p.originalApkUrl||""; $("appUpdateInfo").value=p.updateInfo||"";
+  $("appOriginalUrl").value=p.originalApkUrl||""; $("appUpdateInfo").value=p.updateInfo||"";
   selectedAppImageUrl=p.logoUrl||""; $("appLogoUrl").value=/^https?:/.test(p.logoUrl||"")?p.logoUrl:"";
   $("appImagePreviewWrap").classList.toggle("hidden",!selectedAppImageUrl);
   if(selectedAppImageUrl)$("appImagePreview").src=selectedAppImageUrl;
@@ -230,7 +230,7 @@ $("panelForm").addEventListener("submit",async e=>{
   $("savePanelBtn").disabled=true;message("panelMessage",file?"Compressing logo and publishing...":"Publishing panel...");
   try{
     const logoUrl=await compressLogo(file,selectedImageUrl);
-    const data={downloadPasswordHash:await passwordField("panelPassword","panelPasswordClear",$("panelId").value),name,description:$("panelDescription").value.trim(),category:$("panelCategory").value.trim(),version:$("panelVersion").value.trim(),type:"panel",versionHistory:$("panelVersionHistory").value.trim(),downloadUrl,logoUrl,updatedAt:serverTimestamp()};
+    const data={downloadPasswordHash:await passwordField("panelPassword","panelPasswordClear",$("panelId").value),name,description:$("panelDescription").value.trim(),category:$("panelCategory").value.trim(),version:$("panelVersion").value.trim(),type:"panel",downloadUrl,logoUrl,updatedAt:serverTimestamp()};
     const id=$("panelId").value;
     if(id){await updateDoc(doc(db,"panels",id),data);await logAdminAction("panel.update",id,"Updated panel: "+data.name);toast("Panel updated successfully.");}
     else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("panel.create",created.id,"Created panel: "+data.name);toast("Panel published successfully.");}
@@ -254,7 +254,7 @@ $("appForm")?.addEventListener("submit",async e=>{
     let logoUrl=(file&&processedAppLogo&&processedAppLogo.file===file)?processedAppLogo.dataUrl:await compressLogo(file,selectedAppImageUrl,true);
     const logoUrlField=$("appLogoUrl")?.value.trim();
     if(!file&&logoUrlField){if(!validHttpUrl(logoUrlField)){message("appMessage","Icon/logo URL must be a valid http or https link.",true);return;} logoUrl=logoUrlField;}
-    const data={downloadPasswordHash:await passwordField("appPassword","appPasswordClear",$("appId").value),name,description:$("appDescription").value.trim(),category,version:$("appVersion").value.trim(),type:"app",size:$("appSize").value.trim(),latestUpdateUrl:$("appLatestUrl").value.trim(),originalApkUrl:$("appOriginalUrl").value.trim(),updateInfo:$("appUpdateInfo").value.trim(),versionHistory:$("appVersionHistory").value.trim(),downloadUrl,logoUrl,updatedAt:serverTimestamp()};
+    const data={downloadPasswordHash:await passwordField("appPassword","appPasswordClear",$("appId").value),name,description:$("appDescription").value.trim(),category,version:$("appVersion").value.trim(),type:"app",size:$("appSize").value.trim(),latestUpdateUrl:$("appLatestUrl").value.trim(),originalApkUrl:$("appOriginalUrl").value.trim(),updateInfo:$("appUpdateInfo").value.trim(),downloadUrl,logoUrl,updatedAt:serverTimestamp()};
     const id=$("appId").value;
     if(id){await updateDoc(doc(db,"panels",id),data);await logAdminAction("app.update",id,"Updated app: "+data.name);toast("App updated successfully.");}
     else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("app.create",created.id,"Created app: "+data.name);toast("App published successfully.");}
