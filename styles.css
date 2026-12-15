@@ -794,3 +794,7 @@ img{image-rendering:auto}
 .app-extra-actions{margin-top:10px;flex-wrap:wrap}
 .app-latest-btn{background:linear-gradient(110deg,#059669,#0d9488);border-color:rgba(52,211,153,.6);color:#fff}
 .app-update-info{color:#a7f3d0!important;font-size:12px;line-height:1.6}
+
+/* App icon v19: square icon look */
+.app-section .panel-image{background:radial-gradient(circle at 50% 40%,rgba(168,85,247,.35),#14101f 72%)}
+.app-section .panel-image img{object-fit:contain;padding:18px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.5))}

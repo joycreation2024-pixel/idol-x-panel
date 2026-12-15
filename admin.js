@@ -77,7 +77,7 @@ function renderManageList() {
 function editPanel(p) {
   $("panelId").value=p.id; $("panelName").value=p.name||""; $("panelDescription").value=p.description||"";
   $("panelCategory").value=p.category||""; $("panelVersion").value=p.version||""; $("panelDownload").value=p.downloadUrl||""; if($("panelType"))$("panelType").value=p.type==="app"?"app":"panel"; if($("panelSize"))$("panelSize").value=p.size||""; if($("appLatestUrl"))$("appLatestUrl").value=p.latestUpdateUrl||""; if($("appOriginalUrl"))$("appOriginalUrl").value=p.originalApkUrl||""; if($("appUpdateInfo"))$("appUpdateInfo").value=p.updateInfo||"";
-  selectedImageUrl=p.logoUrl||""; $("imagePreviewWrap").classList.toggle("hidden",!selectedImageUrl);
+  selectedImageUrl=p.logoUrl||""; if($("panelLogoUrl"))$("panelLogoUrl").value=/^https?:/.test(p.logoUrl||"")?p.logoUrl:""; $("imagePreviewWrap").classList.toggle("hidden",!selectedImageUrl);
   if(selectedImageUrl)$("imagePreview").src=selectedImageUrl;
   $("formTitle").textContent="Edit panel";$("savePanelBtn").textContent="Save changes ↗";
   $("cancelEditBtn").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});
@@ -88,6 +88,7 @@ function resetForm() {
   $("savePanelBtn").textContent="Publish panel ↗";$("cancelEditBtn").classList.add("hidden");message("panelMessage","");
 }
 $("cancelEditBtn").addEventListener("click",resetForm);
+$("panelLogoUrl")?.addEventListener("input",()=>{const v=$("panelLogoUrl").value.trim();if(validHttpUrl(v)){$("imagePreview").src=v;$("imagePreviewWrap").classList.remove("hidden");}});
 $("panelImage").addEventListener("change",()=>{
   const file=$("panelImage").files[0];if(!file)return;
   if(file.size>5*1024*1024){message("panelMessage","Original image must be 5 MB or smaller.",true);$("panelImage").value="";return;}
@@ -129,7 +130,7 @@ $("panelForm").addEventListener("submit",async e=>{
   const file=$("panelImage").files[0];
   $("savePanelBtn").disabled=true;message("panelMessage",file?"Compressing logo and publishing...":"Publishing panel...");
   try{
-    const logoUrl=await compressLogo(file);
+    let logoUrl=await compressLogo(file); const logoUrlField=$("panelLogoUrl")?.value.trim(); if(!file&&logoUrlField){if(!validHttpUrl(logoUrlField)){message("panelMessage","Icon/logo URL must be a valid http or https link.",true);return;} logoUrl=logoUrlField;}
     const data={name,description:$("panelDescription").value.trim(),category:$("panelCategory").value.trim(),version:$("panelVersion").value.trim(),type:$("panelType")?.value==="app"?"app":"panel",size:$("panelSize")?.value.trim()||"",latestUpdateUrl:$("appLatestUrl")?.value.trim()||"",originalApkUrl:$("appOriginalUrl")?.value.trim()||"",updateInfo:$("appUpdateInfo")?.value.trim()||"",downloadUrl,logoUrl,updatedAt:serverTimestamp()};
     const id=$("panelId").value;
     if(id){await updateDoc(doc(db,"panels",id),data);await logAdminAction("panel.update",id,"Updated panel: "+data.name);toast("Panel updated successfully.");}
