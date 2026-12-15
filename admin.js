@@ -8,12 +8,17 @@ function message(id, text, error=false) { const el=$(id); el.textContent=text; e
 async function pwHash(pw){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("idolx:"+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 async function passwordField(inputId,clearId,existingId){if($(clearId)?.checked)return "";const v=$(inputId)?.value.trim();if(v)return pwHash(v);if(existingId){try{const s=await getDoc(doc(db,"panels",existingId));return s.data()?.downloadPasswordHash||"";}catch(_){return "";}}return "";}
 function toast(text) { const el=$("toast"); el.textContent=text; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2800); }
+// Lamp gate first (15 Dec 2026): even with a saved Firebase session, the
+// dark lamp room shows first. Dashboard/login reveal only after chain pull.
+let lampOn = $("loginPanel").classList.contains("lamp-on");
 function setAdminView(user) {
   const allowed = !!user && ADMIN_UIDS.includes(user.uid);
-  $("loginPanel").classList.toggle("hidden", allowed);
-  $("dashboard").classList.toggle("hidden", !allowed);
+  const reveal = allowed && lampOn;
+  $("loginPanel").classList.toggle("hidden", reveal);
+  $("dashboard").classList.toggle("hidden", !reveal);
   if (user && !allowed) { message("loginMessage", "This account is not authorized as an administrator.", true); signOut(auth); }
 }
+window.addEventListener("lamp-toggle", e => { lampOn = !!e.detail?.on; setAdminView(currentUser); });
 onAuthStateChanged(auth, user => { currentUser=user; setAdminView(user); if (ADMIN_UIDS.includes(user.uid)) { subscribePanels(); subscribeAds(); subscribeSponsors(); loadSponsorSettings(); initProfessionalTools(); } });
 
 
