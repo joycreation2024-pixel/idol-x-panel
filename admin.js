@@ -56,6 +56,7 @@ function switchAdminTab(tab){
   const apps=tab==="apps";
   $("panelsSection")?.classList.toggle("hidden",apps);
   $("appsSection")?.classList.toggle("hidden",!apps);
+  $("panelsOnlyTools")?.classList.toggle("hidden",apps); // Sponsor/Ad/platform tools: Panels tab only, Apps = apps only
   $("tabPanelsBtn")?.classList.toggle("active",!apps);
   $("tabAppsBtn")?.classList.toggle("active",apps);
   $("tabPanelsBtn")?.setAttribute("aria-selected",String(!apps));

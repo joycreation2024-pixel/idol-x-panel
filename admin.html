@@ -6,7 +6,7 @@
      like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=64c7345f-9852-4387-a16f-4ee8fe2a0c15
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. --><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex,nofollow" /><meta name="theme-color" content="#09070f" />
-  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="/idol-x-panel/idol-x-logo.jpg" /><link rel="stylesheet" href="/idol-x-panel/styles.css?v=22" />
+  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="/idol-x-panel/idol-x-logo.jpg" /><link rel="stylesheet" href="/idol-x-panel/styles.css?v=23" />
 </head>
 <body class="admin-body">
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -80,6 +80,8 @@
         </section>
       </div>
       </section>
+      <!-- Panels-tab-only tools: sponsor/ad/platform (hidden in Apps tab) -->
+      <div id="panelsOnlyTools">
       <section class="card-surface ad-manager-card" id="adManager" style="margin-top:20px">
         <div class="card-title"><div><span class="eyebrow">MONETIZATION</span><h2>Advertisement Manager</h2><p class="muted">Manage direct sponsor banners shown on your website.</p></div><span class="plus-icon">✦</span></div>
         <div class="ad-manager-grid">
@@ -188,9 +190,10 @@
         <p class="form-message" id="backupMessage"></p>
         <p class="field-hint">This backup covers supported Firestore app collections only. It does not include Firebase Authentication users, Storage files, project settings or secrets.</p>
       </section>
+      </div>
     </section>
   </main>
   <div class="toast" id="toast" role="status"></div>
-  <script type="module" src="/idol-x-panel/admin.js?v=21"></script>
+  <script type="module" src="/idol-x-panel/admin.js?v=23"></script>
 </body>
 </html>
