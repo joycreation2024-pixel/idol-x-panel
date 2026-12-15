@@ -954,3 +954,24 @@ html[data-view="home"] .view-all-row{display:block}
 .view-all-apps{background:linear-gradient(110deg,#7c3aed,#b45309);box-shadow:0 12px 32px rgba(245,197,66,.22)}
 .view-all-btn:hover{transform:translateY(-2px);filter:brightness(1.12)}
 @media(prefers-reduced-motion:reduce){.view-all-btn{transition:none!important}.view-all-btn:hover{transform:none!important}}
+
+
+/* Download password gate OTP style (15 Dec 2026) */
+.pw-overlay{position:fixed;inset:0;z-index:999;background:#05030acc;backdrop-filter:blur(6px);display:grid;place-items:center;padding:18px;animation:pwFade .25s}
+@keyframes pwFade{from{opacity:0}}
+.pw-card{position:relative;width:min(380px,100%);text-align:center;padding:34px 26px 26px;border-radius:24px;border:1px solid #a855f755;background:linear-gradient(160deg,#221638,#0e0a18);box-shadow:0 30px 80px #000c,0 0 50px #9333ea33;animation:pwUp .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pwUp{from{opacity:0;transform:translateY(26px) scale(.96)}}
+.pw-card h2{margin:8px 0 6px;font-size:22px}.pw-card p{color:#b8a9cc;font-size:12px;line-height:1.7}.pw-icon{font-size:34px}
+.pw-close{position:absolute;top:12px;right:14px;background:none;border:0;color:#c9a3ff;font-size:16px;cursor:pointer}
+.pw-boxes{display:flex;gap:12px;justify-content:center;margin:22px 0 6px}
+.pw-boxes input{width:56px;height:64px;text-align:center;font-size:26px;font-weight:900;color:#fff;background:#120c1f;border:1.5px solid #ffffff22;border-radius:14px;outline:none;transition:.2s}
+.pw-boxes input:focus{border-color:#e879f9;box-shadow:0 0 0 3px #e879f933,0 0 22px #a855f755;transform:translateY(-2px)}
+.pw-text{width:100%;padding:14px;margin:18px 0 6px;text-align:center;font-size:16px;color:#fff;background:#120c1f;border:1.5px solid #a855f766;border-radius:12px;outline:none}
+.pw-msg{min-height:18px;font-size:12px;font-weight:700}
+.pw-verify{background:linear-gradient(110deg,#9333ea,#c026d3 55%,#d99a16);padding:15px}
+.pw-toggle{background:none;border:0;color:#c9a3ff;font-size:11px;margin-top:12px;cursor:pointer;text-decoration:underline}
+.pw-card small{display:block;color:#8d829a;margin-top:10px;font-size:10px}
+.pw-shake{animation:pwShake .45s}@keyframes pwShake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.pw-ok .pw-boxes input{border-color:#4ade80;box-shadow:0 0 22px #4ade8066;animation:pwPop .5s}
+@keyframes pwPop{50%{transform:translateY(-8px) rotate(-4deg)}}
+@media(max-width:420px){.pw-boxes input{width:50px;height:58px}}

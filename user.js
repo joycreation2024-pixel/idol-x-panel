@@ -123,28 +123,69 @@ function exitDetailMode(pushHome=true,view="home"){
   if(pushHome){const base=location.hostname.endsWith(".pages.dev")?"":SITE_BASE;history.pushState({},"",base+(view==="home"?"/":"/"+view));}
 }
 function playDownloadFill(link){link.classList.remove("is-filling");void link.offsetWidth;link.classList.add("is-filling");setTimeout(()=>link.classList.remove("is-filling"),950);}
-function wireDownload(link,p){
+
+// ---- Download password gate (OTP style, 15 Dec 2026) ----
+async function pwHash(pw){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("idolx:"+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+function openPasswordGate(p,onOk){
+  document.querySelector(".pw-overlay")?.remove();
+  const ov=document.createElement("div");ov.className="pw-overlay";
+  ov.innerHTML=`<div class="pw-card" role="dialog" aria-modal="true"><button class="pw-close" aria-label="Close">✕</button><div class="pw-icon">🔐</div><h2>Enter download password</h2><p>Watch the video — password is shown inside it.<br><b>${(p.name||"").replace(/</g,"&lt;")}</b></p><div class="pw-boxes">${"<input inputmode='numeric' maxlength='1' aria-label='Password digit'>".repeat(4)}</div><input class="pw-text hidden" placeholder="Password" autocomplete="off"><p class="pw-msg"></p><button class="primary-btn full-btn pw-verify">Verify & Download ↗</button><small>Password na janle video-ta dekho 👀</small></div>`;
+  document.body.append(ov);
+  const boxes=[...ov.querySelectorAll(".pw-boxes input")],text=ov.querySelector(".pw-text"),msg=ov.querySelector(".pw-msg"),card=ov.querySelector(".pw-card");
+  let useText=false;
+  boxes.forEach((b,i)=>{b.addEventListener("input",()=>{b.value=b.value.replace(/[^0-9]/g,"");if(b.value&&i<3)boxes[i+1].focus();if(boxes.every(x=>x.value))verify();});
+    b.addEventListener("keydown",e=>{if(e.key==="Backspace"&&!b.value&&i>0)boxes[i-1].focus();if(e.key==="Enter")verify();});});
+  ov.querySelector(".pw-close").onclick=()=>ov.remove();
+  ov.addEventListener("click",e=>{if(e.target===ov)ov.remove();});
+  // long-press / toggle for non-4-digit passwords
+  const toggle=document.createElement("button");toggle.className="pw-toggle";toggle.textContent="Password 4-digit na? Ekhane likho";toggle.onclick=()=>{useText=!useText;ov.querySelector(".pw-boxes").classList.toggle("hidden",useText);text.classList.toggle("hidden",!useText);if(useText)text.focus();};
+  card.append(toggle);
+  async function verify(){
+    const pw=useText?text.value.trim():boxes.map(b=>b.value).join("");
+    if(!pw){msg.textContent="Password dao";return;}
+    if(await pwHash(pw)===p.downloadPasswordHash){
+      card.classList.add("pw-ok");msg.innerHTML="✅ Verified & Secured";msg.style.color="#4ade80";
+      setTimeout(()=>{ov.remove();onOk();},650);
+    }else{
+      card.classList.remove("pw-shake");void card.offsetWidth;card.classList.add("pw-shake");
+      msg.textContent="❌ Wrong password — video-te dekho";msg.style.color="#fda4af";
+      boxes.forEach(b=>b.value="");text.value="";(useText?text:boxes[0]).focus();
+    }
+  }
+  ov.querySelector(".pw-verify").onclick=verify;
+  text.addEventListener("keydown",e=>{if(e.key==="Enter")verify();});
+  setTimeout(()=>boxes[0].focus(),80);
+}
+function wireDownload(link,p,url){
   link.addEventListener("click",()=>playDownloadFill(link));
-  if(link.href.endsWith("#")||safeUrl(p.downloadUrl)==="#"){
+  const targetUrl=safeUrl(url||p.downloadUrl);
+  if(link.href.endsWith("#")||targetUrl==="#"){
     link.removeAttribute("target");
     link.addEventListener("click",e=>{e.preventDefault();toast("Download link is not available.");});
     return;
   }
   const assignedSponsor=sponsors.find(item=>item.status==="active"&&Array.isArray(item.panelIds)&&item.panelIds.includes(p.id));
   const fallbackEnabled=downloadSponsorSettings.enabled&&safeUrl(downloadSponsorSettings.url)!=="#";
+  const proceed=()=>{
   if(assignedSponsor||fallbackEnabled){
-    link.addEventListener("click",e=>{
-      e.preventDefault();
+    {
       const sponsorUrl=assignedSponsor?safeUrl(assignedSponsor.targetUrl):safeUrl(downloadSponsorSettings.url);
       if(sponsorUrl!=="#"){
         const sponsorWindow=window.open(sponsorUrl,"_blank","noopener,noreferrer");
         if(sponsorWindow){try{sponsorWindow.opener=null;}catch(_){}}
       }
-      pendingDownloadUrl=safeUrl(p.downloadUrl);pendingDownloadPanel=p;
+      pendingDownloadUrl=targetUrl;pendingDownloadPanel=p;
       startSponsorCountdown(assignedSponsor?.delaySeconds||downloadSponsorSettings.delaySeconds||4,assignedSponsor?.name||"Sponsor");
-    });
+    }
   }else{
-    link.addEventListener("click",()=>recordDownloadEvent(p));
+    recordDownloadEvent(p);window.open(targetUrl,"_blank","noopener,noreferrer");
+  }
+  };
+  if(p.downloadPasswordHash){
+    link.addEventListener("click",e=>{e.preventDefault();openPasswordGate(p,proceed);});
+  }else if(assignedSponsor||fallbackEnabled){
+    // sponsor flow already wired below via proceed click
+    link.addEventListener("click",e=>{e.preventDefault();proceed();});
   }
 }
 function buildRating(p,label){
@@ -191,8 +232,8 @@ function showPanelDetail(p){
   row.append(dl,share,rateBtn,rateForm);
   if(isApp(p)&&(safeUrl(p.latestUpdateUrl)!=="#"||safeUrl(p.originalApkUrl)!=="#"||p.updateInfo)){
     const extra=document.createElement("div");extra.className="detail-actions app-extra-actions";
-    if(safeUrl(p.latestUpdateUrl)!=="#"){const a=document.createElement("a");a.className="download-btn app-latest-btn";a.textContent=`⬆ Latest Update${p.version?" "+p.version:""} ↗`;a.href=safeUrl(p.latestUpdateUrl);a.target="_blank";a.rel="noopener noreferrer";wireDownload(a,p);extra.append(a);}
-    if(safeUrl(p.originalApkUrl)!=="#"){const a=document.createElement("a");a.className="secondary-btn app-original-btn";a.textContent="📦 Original APK ↗";a.href=safeUrl(p.originalApkUrl);a.target="_blank";a.rel="noopener noreferrer";wireDownload(a,p);extra.append(a);}
+    if(safeUrl(p.latestUpdateUrl)!=="#"){const a=document.createElement("a");a.className="download-btn app-latest-btn";a.textContent=`⬆ Latest Update${p.version?" "+p.version:""} ↗`;a.href=safeUrl(p.latestUpdateUrl);a.target="_blank";a.rel="noopener noreferrer";wireDownload(a,p,p.latestUpdateUrl);extra.append(a);}
+    if(safeUrl(p.originalApkUrl)!=="#"){const a=document.createElement("a");a.className="secondary-btn app-original-btn";a.textContent="📦 Original APK ↗";a.href=safeUrl(p.originalApkUrl);a.target="_blank";a.rel="noopener noreferrer";wireDownload(a,p,p.originalApkUrl);extra.append(a);}
     row.after(extra);
     if(p.updateInfo){const info=document.createElement("p");info.className="detail-desc app-update-info";info.textContent="🆕 "+p.updateInfo;extra.after(info);}
   }

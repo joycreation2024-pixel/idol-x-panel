@@ -5,6 +5,8 @@ import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, orderB
 const $ = id => document.getElementById(id);
 let currentUser = null, currentPanels = [], currentAds = [], currentSponsors = [], selectedImageUrl = "", selectedAppImageUrl = "", processedAppLogo = null;
 function message(id, text, error=false) { const el=$(id); el.textContent=text; el.classList.toggle("error",error); }
+async function pwHash(pw){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("idolx:"+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+async function passwordField(inputId,clearId,existingId){if($(clearId)?.checked)return "";const v=$(inputId)?.value.trim();if(v)return pwHash(v);if(existingId){try{const s=await getDoc(doc(db,"panels",existingId));return s.data()?.downloadPasswordHash||"";}catch(_){return "";}}return "";}
 function toast(text) { const el=$("toast"); el.textContent=text; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2800); }
 function setAdminView(user) {
   const allowed = !!user && ADMIN_UIDS.includes(user.uid);
@@ -14,24 +16,12 @@ function setAdminView(user) {
 }
 onAuthStateChanged(auth, user => { currentUser=user; setAdminView(user); if (ADMIN_UIDS.includes(user.uid)) { subscribePanels(); subscribeAds(); subscribeSponsors(); loadSponsorSettings(); initProfessionalTools(); } });
 
+
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault(); message("loginMessage", "Signing in...");
   try { await signInWithEmailAndPassword(auth, $("adminEmail").value.trim(), $("adminPassword").value); }
-  catch (err) {
-    const details = {
-      "auth/invalid-credential": "Email/password is incorrect, or this account has no password login enabled.",
-      "auth/invalid-login-credentials": "Email/password is incorrect, or this account has no password login enabled.",
-      "auth/user-not-found": "No Firebase account exists for this email.",
-      "auth/wrong-password": "Incorrect password. Reset the password and try again.",
-      "auth/too-many-requests": "Too many attempts. Wait a while and try again.",
-      "auth/operation-not-allowed": "Email/Password sign-in is not enabled in Firebase.",
-      "auth/unauthorized-domain": "This Netlify domain is not authorized in Firebase Authentication."
-    };
-    message("loginMessage", (details[err.code] || `Login failed: ${err.code || err.message || "Unknown error"}`), true);
-    console.error("Admin email login error:", err);
-  }
+  catch (err) { message("loginMessage", "Login failed: " + (err.code || err.message || "Unknown error"), true); }
 });
-
 $("googleAdminLoginBtn").addEventListener("click", async () => {
   message("loginMessage", "Opening Google sign-in...");
   try {
@@ -103,7 +93,7 @@ function renderManageList() {
 function editPanel(p) {
   switchAdminTab("panels");
   $("panelId").value=p.id; $("panelName").value=p.name||""; $("panelDescription").value=p.description||"";
-  $("panelCategory").value=p.category||""; $("panelVersion").value=p.version||""; $("panelDownload").value=p.downloadUrl||"";
+  $("panelPassword").value="";$("panelPasswordClear").checked=false;$("panelPassword").placeholder=p.downloadPasswordHash?"🔐 Password set ache — notun likhle change hobe":"e.g. 5454 — blank = no password";$("panelCategory").value=p.category||""; $("panelVersion").value=p.version||""; $("panelDownload").value=p.downloadUrl||"";
   selectedImageUrl=p.logoUrl||""; $("imagePreviewWrap").classList.toggle("hidden",!selectedImageUrl);
   if(selectedImageUrl)$("imagePreview").src=selectedImageUrl;
   $("formTitle").textContent="Edit panel";$("savePanelBtn").textContent="Save changes ↗";
@@ -132,7 +122,7 @@ $("appCategorySelect")?.addEventListener("change",()=>{const cus=$("appCategoryC
 function editApp(p) {
   switchAdminTab("apps");
   $("appId").value=p.id; $("appName").value=p.name||""; $("appDescription").value=p.description||"";
-  setAppCategory(p.category||""); $("appVersion").value=p.version||""; $("appSize").value=p.size||"";
+  $("appPassword").value="";$("appPasswordClear").checked=false;$("appPassword").placeholder=p.downloadPasswordHash?"🔐 Password set ache — notun likhle change hobe":"e.g. 5454 — blank = no password";setAppCategory(p.category||""); $("appVersion").value=p.version||""; $("appSize").value=p.size||"";
   $("appDownload").value=p.downloadUrl||""; $("appLatestUrl").value=p.latestUpdateUrl||"";
   $("appOriginalUrl").value=p.originalApkUrl||""; $("appUpdateInfo").value=p.updateInfo||"";
   selectedAppImageUrl=p.logoUrl||""; $("appLogoUrl").value=/^https?:/.test(p.logoUrl||"")?p.logoUrl:"";
@@ -220,7 +210,7 @@ $("panelForm").addEventListener("submit",async e=>{
   $("savePanelBtn").disabled=true;message("panelMessage",file?"Compressing logo and publishing...":"Publishing panel...");
   try{
     const logoUrl=await compressLogo(file,selectedImageUrl);
-    const data={name,description:$("panelDescription").value.trim(),category:$("panelCategory").value.trim(),version:$("panelVersion").value.trim(),type:"panel",downloadUrl,logoUrl,updatedAt:serverTimestamp()};
+    const data={downloadPasswordHash:await passwordField("panelPassword","panelPasswordClear",$("panelId").value),name,description:$("panelDescription").value.trim(),category:$("panelCategory").value.trim(),version:$("panelVersion").value.trim(),type:"panel",downloadUrl,logoUrl,updatedAt:serverTimestamp()};
     const id=$("panelId").value;
     if(id){await updateDoc(doc(db,"panels",id),data);await logAdminAction("panel.update",id,"Updated panel: "+data.name);toast("Panel updated successfully.");}
     else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("panel.create",created.id,"Created panel: "+data.name);toast("Panel published successfully.");}
@@ -244,7 +234,7 @@ $("appForm")?.addEventListener("submit",async e=>{
     let logoUrl=(file&&processedAppLogo&&processedAppLogo.file===file)?processedAppLogo.dataUrl:await compressLogo(file,selectedAppImageUrl,true);
     const logoUrlField=$("appLogoUrl")?.value.trim();
     if(!file&&logoUrlField){if(!validHttpUrl(logoUrlField)){message("appMessage","Icon/logo URL must be a valid http or https link.",true);return;} logoUrl=logoUrlField;}
-    const data={name,description:$("appDescription").value.trim(),category,version:$("appVersion").value.trim(),type:"app",size:$("appSize").value.trim(),latestUpdateUrl:$("appLatestUrl").value.trim(),originalApkUrl:$("appOriginalUrl").value.trim(),updateInfo:$("appUpdateInfo").value.trim(),downloadUrl,logoUrl,updatedAt:serverTimestamp()};
+    const data={downloadPasswordHash:await passwordField("appPassword","appPasswordClear",$("appId").value),name,description:$("appDescription").value.trim(),category,version:$("appVersion").value.trim(),type:"app",size:$("appSize").value.trim(),latestUpdateUrl:$("appLatestUrl").value.trim(),originalApkUrl:$("appOriginalUrl").value.trim(),updateInfo:$("appUpdateInfo").value.trim(),downloadUrl,logoUrl,updatedAt:serverTimestamp()};
     const id=$("appId").value;
     if(id){await updateDoc(doc(db,"panels",id),data);await logAdminAction("app.update",id,"Updated app: "+data.name);toast("App updated successfully.");}
     else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("app.create",created.id,"Created app: "+data.name);toast("App published successfully.");}
@@ -530,3 +520,4 @@ function decodeBackupValue(v){if(Array.isArray(v))return v.map(decodeBackupValue
 async function exportBackup(){const btn=$("exportBackupBtn");btn.disabled=true;message("backupMessage","Preparing backup...");try{const collections={};for(const name of BACKUP_COLLECTIONS){if(name==="siteSettings"){const settings=[];for(const id of ["downloadSponsor","maintenance"]){const one=await getDoc(doc(db,"siteSettings",id));if(one.exists())settings.push({id,data:encodeBackupValue(one.data())});}collections[name]=settings;}else{const snap=await getDocs(collection(db,name));collections[name]=snap.docs.map(d=>({id:d.id,data:encodeBackupValue(d.data())}));}}const backup={format:"idol-x-panel-firestore-backup",version:1,projectId:"idol-x-panel",exportedAt:new Date().toISOString(),collections};const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`idol-x-panel-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);await logAdminAction("backup.export","application-data","Exported Firestore application backup",{collections:BACKUP_COLLECTIONS});message("backupMessage","Backup exported successfully.");}catch(e){console.error(e);message("backupMessage",e.code==="permission-denied"?"Permission denied while exporting. Check admin Rules.":e.message,true);}finally{btn.disabled=false;}}
 async function previewBackup(e){const file=e.target.files?.[0];pendingRestore=null;$("confirmRestoreBtn").classList.add("hidden");$("restorePreview").classList.add("hidden");if(!file)return;if(file.size>15*1024*1024){message("backupMessage","Backup file is larger than 15 MB.",true);return;}try{const parsed=JSON.parse(await file.text());if(parsed.format!=="idol-x-panel-firestore-backup"||parsed.version!==1||parsed.projectId!=="idol-x-panel"||!parsed.collections||typeof parsed.collections!=="object")throw new Error("This is not a supported IDOL X PANEL backup.");const allowed=BACKUP_COLLECTIONS;const summary=Object.entries(parsed.collections).filter(([k,v])=>allowed.includes(k)&&Array.isArray(v)).map(([k,v])=>`${k}: ${v.length} records`);if(!summary.length)throw new Error("No supported collections found.");pendingRestore=parsed;$("restorePreview").textContent=`Backup from ${parsed.exportedAt||"unknown date"}\n${summary.join("\n")}\n\nRestore mode: SAFE MERGE (existing documents not in this backup will remain untouched).`;$("restorePreview").classList.remove("hidden");$("confirmRestoreBtn").classList.remove("hidden");message("backupMessage","Backup validated. Review the preview before confirming.");}catch(err){message("backupMessage",err.message||"Invalid backup file.",true);}}
 async function confirmRestore(){if(!pendingRestore||!currentUser||!ADMIN_UIDS.includes(currentUser.uid))return;if(!confirm("Restore this backup using safe merge? Existing records not included in the backup will NOT be deleted. Continue?"))return;const btn=$("confirmRestoreBtn");btn.disabled=true;let total=0;try{for(const [name,records] of Object.entries(pendingRestore.collections)){if(!BACKUP_COLLECTIONS.includes(name)||!Array.isArray(records))continue;for(let i=0;i<records.length;i+=400){const batch=writeBatch(db);for(const rec of records.slice(i,i+400)){if(!rec||typeof rec.id!=="string"||!rec.id||!rec.data||typeof rec.data!=="object")continue;if(name==="siteSettings"&&!(["downloadSponsor","maintenance"].includes(rec.id)))continue;batch.set(doc(db,name,rec.id),decodeBackupValue(rec.data),{merge:true});total++;}await batch.commit();}}await logAdminAction("backup.restore","application-data","Restored application backup using merge",{records:total});message("backupMessage",`Restore complete. ${total} documents merged. No unrelated documents were deleted.`);toast("Backup restored safely.");pendingRestore=null;$("confirmRestoreBtn").classList.add("hidden");$("restorePreview").classList.add("hidden");}catch(e){console.error(e);message("backupMessage",`Restore stopped after ${total} documents. ${e.message||"Check Firestore Rules."}`,true);}finally{btn.disabled=false;}}
+

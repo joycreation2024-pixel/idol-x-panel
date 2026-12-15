@@ -6,7 +6,7 @@
      like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=64c7345f-9852-4387-a16f-4ee8fe2a0c15
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. --><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex,nofollow" /><meta name="theme-color" content="#09070f" />
-  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="/idol-x-panel/idol-x-logo.jpg" /><link rel="stylesheet" href="/idol-x-panel/styles.css?v=31" />
+  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="/idol-x-panel/idol-x-logo.jpg" /><link rel="stylesheet" href="/idol-x-panel/styles.css?v=32" />
 </head>
 <body class="admin-body">
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -43,6 +43,8 @@
             <label>Panel image / logo<input id="panelImage" type="file" accept="image/png,image/jpeg,image/webp" /><small class="field-hint">PNG, JPG or WEBP. Max 5 MB.</small></label>
             <div class="image-preview hidden" id="imagePreviewWrap"><img id="imagePreview" alt="Selected panel image preview" /></div>
             <label>Download link<input id="panelDownload" type="url" required placeholder="https://..." /></label>
+            <label>🔐 Download password (optional)<input id="panelPassword" type="text" maxlength="24" autocomplete="off" placeholder="e.g. 5454 — blank = no password / keep old" /><small class="field-hint">4-digit dile user OTP box-e password diye download korbe. Video-te password dekhiye dio.</small></label>
+            <label class="check-label"><input id="panelPasswordClear" type="checkbox" /> Remove download password</label>
             <div class="form-buttons"><button class="primary-btn" type="submit" id="savePanelBtn">Publish panel ↗</button><button class="secondary-btn hidden" type="button" id="cancelEditBtn">Cancel edit</button></div>
             <p class="form-message" id="panelMessage"></p>
           </form>
@@ -67,6 +69,8 @@
             <label>…or app icon / logo URL<input id="appLogoUrl" type="url" placeholder="https://.../icon.png (optional, upload wins)" /></label>
             <div class="image-preview app-logo-preview hidden" id="appImagePreviewWrap"><img id="appImagePreview" alt="Selected app logo preview" /></div>
             <label>Download link<input id="appDownload" type="url" required placeholder="https://..." /></label>
+            <label>🔐 Download password (optional)<input id="appPassword" type="text" maxlength="24" autocomplete="off" placeholder="e.g. 5454 — blank = no password / keep old" /><small class="field-hint">4-digit dile user OTP box-e password diye download korbe. Video-te password dekhiye dio.</small></label>
+            <label class="check-label"><input id="appPasswordClear" type="checkbox" /> Remove download password</label>
             <label>⬆ Latest update link<input id="appLatestUrl" type="url" placeholder="https://... latest version download" /></label>
             <label>📦 Original APK link<input id="appOriginalUrl" type="url" placeholder="https://... original APK" /></label>
             <label>Latest post / update info<textarea id="appUpdateInfo" rows="2" maxlength="500" placeholder="e.g. v2.1 update: new features, bug fix..."></textarea></label>
@@ -194,6 +198,6 @@
     </section>
   </main>
   <div class="toast" id="toast" role="status"></div>
-  <script type="module" src="/idol-x-panel/admin.js?v=24"></script>
+  <script type="module" src="/idol-x-panel/admin.js?v=25"></script>
 </body>
 </html>
