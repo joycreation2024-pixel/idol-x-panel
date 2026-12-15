@@ -3,7 +3,7 @@ import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOu
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, Timestamp, writeBatch, limit } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
-let currentUser = null, currentPanels = [], currentAds = [], currentSponsors = [], selectedImageUrl = "";
+let currentUser = null, currentPanels = [], currentAds = [], currentSponsors = [], selectedImageUrl = "", selectedAppImageUrl = "";
 function message(id, text, error=false) { const el=$(id); el.textContent=text; el.classList.toggle("error",error); }
 function toast(text) { const el=$("toast"); el.textContent=text; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2800); }
 function setAdminView(user) {
@@ -51,36 +51,62 @@ $("googleAdminLoginBtn").addEventListener("click", async () => {
 
 $("logoutBtn").addEventListener("click", () => signOut(auth));
 
+// ---- Separate admin sections: Panels tab / Apps tab (15 Dec 2026) ----
+function switchAdminTab(tab){
+  const apps=tab==="apps";
+  $("panelsSection")?.classList.toggle("hidden",apps);
+  $("appsSection")?.classList.toggle("hidden",!apps);
+  $("tabPanelsBtn")?.classList.toggle("active",!apps);
+  $("tabAppsBtn")?.classList.toggle("active",apps);
+  $("tabPanelsBtn")?.setAttribute("aria-selected",String(!apps));
+  $("tabAppsBtn")?.setAttribute("aria-selected",String(apps));
+  try{history.replaceState(null,"",apps?"#apps":"#panels");}catch(e){}
+}
+$("tabPanelsBtn")?.addEventListener("click",()=>switchAdminTab("panels"));
+$("tabAppsBtn")?.addEventListener("click",()=>switchAdminTab("apps"));
+if(location.hash==="#apps")switchAdminTab("apps");
+
 function subscribePanels() {
   const q=query(collection(db,"panels"),orderBy("createdAt","desc"));
-  onSnapshot(q, snap => { currentPanels=snap.docs.map(d=>({id:d.id,...d.data()})); renderManageList(); renderSponsorPanelChoices(); if($("analyticsPanelCount"))$("analyticsPanelCount").textContent=currentPanels.length; },
-    err => { $("manageList").textContent="Could not load panels. Check Firestore rules."; console.error(err); });
+  onSnapshot(q, snap => { currentPanels=snap.docs.map(d=>({id:d.id,...d.data()})); renderManageList(); renderSponsorPanelChoices(); if($("analyticsPanelCount"))$("analyticsPanelCount").textContent=currentPanels.filter(p=>p.type!=="app").length; },
+    err => { $("manageList").textContent="Could not load panels. Check Firestore rules."; if($("appManageList"))$("appManageList").textContent="Could not load apps. Check Firestore rules."; console.error(err); });
+}
+function makeManageRow(p, editFn){
+  const row=document.createElement("div"); row.className="manage-item";
+  const thumb=document.createElement("div"); thumb.className="manage-thumb";
+  if(p.logoUrl){const im=document.createElement("img");im.src=p.logoUrl;im.alt="";thumb.append(im);}else thumb.textContent="X";
+  const info=document.createElement("div"); info.className="manage-info";
+  const name=document.createElement("b"); name.textContent=p.name||"Untitled";
+  const sub=document.createElement("small"); sub.textContent=[p.category,p.version,p.size].filter(Boolean).join(" · ");
+  info.append(name,sub);
+  const actions=document.createElement("div"); actions.className="manage-actions";
+  const edit=document.createElement("button");edit.className="mini-btn";edit.textContent="Edit";edit.addEventListener("click",()=>editFn(p));
+  const del=document.createElement("button");del.className="mini-btn danger-btn";del.textContent="Delete";del.addEventListener("click",()=>removePanel(p));
+  actions.append(edit,del);row.append(thumb,info,actions);return row;
 }
 function renderManageList() {
-  $("panelCount").textContent=currentPanels.length;
+  const panels=currentPanels.filter(p=>p.type!=="app");
+  const apps=currentPanels.filter(p=>p.type==="app");
+  $("panelCount").textContent=panels.length;
   $("manageList").innerHTML="";
-  if (!currentPanels.length) { $("manageList").innerHTML='<p class="muted">No panels published yet. Add your first panel.</p>'; return; }
-  currentPanels.forEach(p => {
-    const row=document.createElement("div"); row.className="manage-item";
-    const thumb=document.createElement("div"); thumb.className="manage-thumb";
-    if(p.logoUrl){const im=document.createElement("img");im.src=p.logoUrl;im.alt="";thumb.append(im);}else thumb.textContent="X";
-    const info=document.createElement("div"); info.className="manage-info";
-    const name=document.createElement("b"); name.textContent=p.name||"Untitled";
-    const sub=document.createElement("small"); sub.textContent=[p.type==="app"?"📱 APP":"PANEL",p.category,p.version,p.size].filter(Boolean).join(" · ");
-    info.append(name,sub);
-    const actions=document.createElement("div"); actions.className="manage-actions";
-    const edit=document.createElement("button");edit.className="mini-btn";edit.textContent="Edit";edit.addEventListener("click",()=>editPanel(p));
-    const del=document.createElement("button");del.className="mini-btn danger-btn";del.textContent="Delete";del.addEventListener("click",()=>removePanel(p));
-    actions.append(edit,del);row.append(thumb,info,actions);$("manageList").append(row);
-  });
+  if (!panels.length) $("manageList").innerHTML='<p class="muted">No panels published yet. Add your first panel.</p>';
+  else panels.forEach(p=>$("manageList").append(makeManageRow(p,editPanel)));
+  if($("appCount"))$("appCount").textContent=apps.length;
+  if($("appManageList")){
+    $("appManageList").innerHTML="";
+    if(!apps.length)$("appManageList").innerHTML='<p class="muted">No apps published yet. Add your first app.</p>';
+    else apps.forEach(p=>$("appManageList").append(makeManageRow(p,editApp)));
+  }
 }
+// ---- Panels section (previous settings, unchanged) ----
 function editPanel(p) {
+  switchAdminTab("panels");
   $("panelId").value=p.id; $("panelName").value=p.name||""; $("panelDescription").value=p.description||"";
-  $("panelCategory").value=p.category||"";$("panelCategory").dispatchEvent(new Event("input")); $("panelVersion").value=p.version||""; $("panelDownload").value=p.downloadUrl||""; if($("panelType"))$("panelType").value=p.type==="app"?"app":"panel"; if($("panelSize"))$("panelSize").value=p.size||""; if($("appLatestUrl"))$("appLatestUrl").value=p.latestUpdateUrl||""; if($("appOriginalUrl"))$("appOriginalUrl").value=p.originalApkUrl||""; if($("appUpdateInfo"))$("appUpdateInfo").value=p.updateInfo||"";
-  selectedImageUrl=p.logoUrl||""; if($("panelLogoUrl"))$("panelLogoUrl").value=/^https?:/.test(p.logoUrl||"")?p.logoUrl:""; $("imagePreviewWrap").classList.toggle("hidden",!selectedImageUrl);
+  $("panelCategory").value=p.category||""; $("panelVersion").value=p.version||""; $("panelDownload").value=p.downloadUrl||"";
+  selectedImageUrl=p.logoUrl||""; $("imagePreviewWrap").classList.toggle("hidden",!selectedImageUrl);
   if(selectedImageUrl)$("imagePreview").src=selectedImageUrl;
-  $("formTitle").textContent=p.type==="app"?"📱 Edit app — version & links update koro":"Edit panel";$("savePanelBtn").textContent=p.type==="app"?"💾 Save app update ↗":"Save changes ↗";$("panelType")?.dispatchEvent(new Event("change"));
-  $("cancelEditBtn").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});
+  $("formTitle").textContent="Edit panel";$("savePanelBtn").textContent="Save changes ↗";
+  $("cancelEditBtn").classList.remove("hidden");$("panelsSection")?.scrollIntoView({behavior:"smooth"});
 }
 function resetForm() {
   $("panelForm").reset();$("panelId").value="";selectedImageUrl="";
@@ -88,25 +114,56 @@ function resetForm() {
   $("savePanelBtn").textContent="Publish panel ↗";$("cancelEditBtn").classList.add("hidden");message("panelMessage","");
 }
 $("cancelEditBtn").addEventListener("click",resetForm);
-// App category dropdown <-> category field sync (15 Dec)
-function syncAppCategory(){const sel=$("appCategorySelect"),cus=$("appCategoryCustom");if(!sel)return;const custom=sel.value==="__custom";if(cus)cus.style.display=custom?"block":"none";const v=custom?(cus?.value.trim()||""):sel.value;if(v)$("panelCategory").value=v;}
-$("appCategorySelect")?.addEventListener("change",syncAppCategory);
-$("appCategoryCustom")?.addEventListener("input",syncAppCategory);
-$("panelCategory")?.addEventListener("input",()=>{const sel=$("appCategorySelect");if(!sel)return;const v=$("panelCategory").value.trim();const opts=[...sel.options].map(o=>o.value);if(opts.includes(v)){sel.value=v;$("appCategoryCustom").style.display="none";}else if(v){sel.value="__custom";$("appCategoryCustom").value=v;$("appCategoryCustom").style.display="block";}});
-$("panelType")?.addEventListener("change",()=>{const app=$("panelType").value==="app";const w=$("appCategoryWrap");if(w)w.style.outline=app?"3px solid #f5c542":"none";if(!$("panelId").value){$("formTitle").textContent=app?"📱 Add new app":"Add new panel";$("savePanelBtn").textContent=app?"📱 Publish app ↗":"Publish panel ↗";}});
-$("panelLogoUrl")?.addEventListener("input",()=>{const v=$("panelLogoUrl").value.trim();if(validHttpUrl(v)){$("imagePreview").src=v;$("imagePreviewWrap").classList.remove("hidden");}});
-$("panelImage").addEventListener("change",()=>{
-  const file=$("panelImage").files[0];if(!file)return;
-  if(file.size>5*1024*1024){message("panelMessage","Original image must be 5 MB or smaller.",true);$("panelImage").value="";return;}
-  if(!file.type.startsWith("image/")){message("panelMessage","Please select an image file.",true);return;}
-  $("imagePreview").src=URL.createObjectURL(file);$("imagePreviewWrap").classList.remove("hidden");
-});
+// ---- Apps section (own form/list) ----
+function appCategoryValue(){
+  const sel=$("appCategorySelect"),cus=$("appCategoryCustom");
+  if(!sel)return "";
+  return sel.value==="__custom"?(cus?.value.trim()||""):sel.value;
+}
+function setAppCategory(v){
+  const sel=$("appCategorySelect"),cus=$("appCategoryCustom");if(!sel)return;
+  const opts=[...sel.options].map(o=>o.value);
+  if(opts.includes(v)){sel.value=v;if(cus){cus.value="";cus.style.display="none";}}
+  else if(v){sel.value="__custom";if(cus){cus.value=v;cus.style.display="block";}}
+  else{sel.value="";if(cus){cus.value="";cus.style.display="none";}}
+}
+$("appCategorySelect")?.addEventListener("change",()=>{const cus=$("appCategoryCustom");if(cus)cus.style.display=$("appCategorySelect").value==="__custom"?"block":"none";});
+function editApp(p) {
+  switchAdminTab("apps");
+  $("appId").value=p.id; $("appName").value=p.name||""; $("appDescription").value=p.description||"";
+  setAppCategory(p.category||""); $("appVersion").value=p.version||""; $("appSize").value=p.size||"";
+  $("appDownload").value=p.downloadUrl||""; $("appLatestUrl").value=p.latestUpdateUrl||"";
+  $("appOriginalUrl").value=p.originalApkUrl||""; $("appUpdateInfo").value=p.updateInfo||"";
+  selectedAppImageUrl=p.logoUrl||""; $("appLogoUrl").value=/^https?:/.test(p.logoUrl||"")?p.logoUrl:"";
+  $("appImagePreviewWrap").classList.toggle("hidden",!selectedAppImageUrl);
+  if(selectedAppImageUrl)$("appImagePreview").src=selectedAppImageUrl;
+  $("appFormTitle").textContent="📱 Edit app — version & links update koro";
+  $("saveAppBtn").textContent="💾 Save app update ↗";
+  $("cancelAppEditBtn").classList.remove("hidden");$("appsSection")?.scrollIntoView({behavior:"smooth"});
+}
+function resetAppForm() {
+  $("appForm").reset();$("appId").value="";selectedAppImageUrl="";setAppCategory("");
+  $("appImagePreviewWrap").classList.add("hidden");$("appFormTitle").textContent="Add new app";
+  $("saveAppBtn").textContent="📱 Publish app ↗";$("cancelAppEditBtn").classList.add("hidden");message("appMessage","");
+}
+$("cancelAppEditBtn")?.addEventListener("click",resetAppForm);
+$("appLogoUrl")?.addEventListener("input",()=>{const v=$("appLogoUrl").value.trim();if(validHttpUrl(v)){$("appImagePreview").src=v;$("appImagePreviewWrap").classList.remove("hidden");}});
+function bindImagePreview(inputId,msgId,previewId,wrapId){
+  $(inputId)?.addEventListener("change",()=>{
+    const file=$(inputId).files[0];if(!file)return;
+    if(file.size>5*1024*1024){message(msgId,"Original image must be 5 MB or smaller.",true);$(inputId).value="";return;}
+    if(!file.type.startsWith("image/")){message(msgId,"Please select an image file.",true);return;}
+    $(previewId).src=URL.createObjectURL(file);$(wrapId).classList.remove("hidden");
+  });
+}
+bindImagePreview("panelImage","panelMessage","imagePreview","imagePreviewWrap");
+bindImagePreview("appImage","appMessage","appImagePreview","appImagePreviewWrap");
 function validHttpUrl(value) { try { const u=new URL(value);return ["https:","http:"].includes(u.protocol); } catch{return false;} }
 
 // Compress the selected logo in the browser and store a small WebP data URL
 // in Firestore. This avoids requiring Firebase Cloud Storage / Blaze billing.
-async function compressLogo(file) {
-  if (!file) return selectedImageUrl;
+async function compressLogo(file, existingUrl="") {
+  if (!file) return existingUrl;
   if (!("createImageBitmap" in window)) throw new Error("Your browser cannot process this image. Try Chrome.");
   const bitmap = await createImageBitmap(file);
   const maxSide = 480;
@@ -126,36 +183,61 @@ async function compressLogo(file) {
   if (dataUrl.length > 650000) throw new Error("Logo is too detailed/large after compression. Choose a smaller image.");
   return dataUrl;
 }
+function publishErrorText(err){
+  return err?.code === "permission-denied" ? "Firestore permission denied. Check Admin UID and Firestore Rules." :
+    err?.code === "resource-exhausted" ? "Firestore document size limit reached. Use a smaller logo." :
+    (err?.message || "Unknown error");
+}
 
 $("panelForm").addEventListener("submit",async e=>{
   e.preventDefault();
   if(!currentUser||!ADMIN_UIDS.includes(currentUser.uid)){message("panelMessage","Admin access required.",true);return;}
   const name=$("panelName").value.trim(), downloadUrl=$("panelDownload").value.trim();
   if(!validHttpUrl(downloadUrl)){message("panelMessage","Enter a valid http or https download link.",true);return;}
-  for(const id of ["appLatestUrl","appOriginalUrl"]){const v=$(id)?.value.trim();if(v&&!validHttpUrl(v)){message("panelMessage","Latest/Original link must be a valid http or https link.",true);return;}}
   const file=$("panelImage").files[0];
   $("savePanelBtn").disabled=true;message("panelMessage",file?"Compressing logo and publishing...":"Publishing panel...");
   try{
-    let logoUrl=await compressLogo(file); const logoUrlField=$("panelLogoUrl")?.value.trim(); if(!file&&logoUrlField){if(!validHttpUrl(logoUrlField)){message("panelMessage","Icon/logo URL must be a valid http or https link.",true);return;} logoUrl=logoUrlField;}
-    const data={name,description:$("panelDescription").value.trim(),category:$("panelCategory").value.trim(),version:$("panelVersion").value.trim(),type:$("panelType")?.value==="app"?"app":"panel",size:$("panelSize")?.value.trim()||"",latestUpdateUrl:$("appLatestUrl")?.value.trim()||"",originalApkUrl:$("appOriginalUrl")?.value.trim()||"",updateInfo:$("appUpdateInfo")?.value.trim()||"",downloadUrl,logoUrl,updatedAt:serverTimestamp()};
+    const logoUrl=await compressLogo(file,selectedImageUrl);
+    const data={name,description:$("panelDescription").value.trim(),category:$("panelCategory").value.trim(),version:$("panelVersion").value.trim(),type:"panel",downloadUrl,logoUrl,updatedAt:serverTimestamp()};
     const id=$("panelId").value;
     if(id){await updateDoc(doc(db,"panels",id),data);await logAdminAction("panel.update",id,"Updated panel: "+data.name);toast("Panel updated successfully.");}
-    else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("panel.create",created.id,"Created panel: "+data.name);toast(data.type==="app"?"App published successfully.":"Panel published successfully.");}
+    else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("panel.create",created.id,"Created panel: "+data.name);toast("Panel published successfully.");}
     resetForm();
   }catch(err){
     console.error(err);
-    const detail = err?.code === "permission-denied" ? "Firestore permission denied. Check Admin UID and Firestore Rules." :
-      err?.code === "resource-exhausted" ? "Firestore document size limit reached. Use a smaller logo." :
-      (err?.message || "Unknown error");
-    message("panelMessage","Publish failed: "+detail,true);
+    message("panelMessage","Publish failed: "+publishErrorText(err),true);
   }finally{$("savePanelBtn").disabled=false;}
 });
+
+$("appForm")?.addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!currentUser||!ADMIN_UIDS.includes(currentUser.uid)){message("appMessage","Admin access required.",true);return;}
+  const name=$("appName").value.trim(), downloadUrl=$("appDownload").value.trim(), category=appCategoryValue();
+  if(!category){message("appMessage","App category select koro.",true);return;}
+  if(!validHttpUrl(downloadUrl)){message("appMessage","Enter a valid http or https download link.",true);return;}
+  for(const id of ["appLatestUrl","appOriginalUrl"]){const v=$(id)?.value.trim();if(v&&!validHttpUrl(v)){message("appMessage","Latest/Original link must be a valid http or https link.",true);return;}}
+  const file=$("appImage").files[0];
+  $("saveAppBtn").disabled=true;message("appMessage",file?"Compressing logo and publishing...":"Publishing app...");
+  try{
+    let logoUrl=await compressLogo(file,selectedAppImageUrl);
+    const logoUrlField=$("appLogoUrl")?.value.trim();
+    if(!file&&logoUrlField){if(!validHttpUrl(logoUrlField)){message("appMessage","Icon/logo URL must be a valid http or https link.",true);return;} logoUrl=logoUrlField;}
+    const data={name,description:$("appDescription").value.trim(),category,version:$("appVersion").value.trim(),type:"app",size:$("appSize").value.trim(),latestUpdateUrl:$("appLatestUrl").value.trim(),originalApkUrl:$("appOriginalUrl").value.trim(),updateInfo:$("appUpdateInfo").value.trim(),downloadUrl,logoUrl,updatedAt:serverTimestamp()};
+    const id=$("appId").value;
+    if(id){await updateDoc(doc(db,"panels",id),data);await logAdminAction("app.update",id,"Updated app: "+data.name);toast("App updated successfully.");}
+    else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("app.create",created.id,"Created app: "+data.name);toast("App published successfully.");}
+    resetAppForm();
+  }catch(err){
+    console.error(err);
+    message("appMessage","Publish failed: "+publishErrorText(err),true);
+  }finally{$("saveAppBtn").disabled=false;}
+});
 async function removePanel(p){
+  const kind=p.type==="app"?"app":"panel";
   if(!confirm(`Delete "${p.name}"? This cannot be undone.`))return;
-  try{await deleteDoc(doc(db,"panels",p.id));await logAdminAction("panel.delete",p.id,"Deleted panel: "+p.name);toast("Panel deleted.");}
+  try{await deleteDoc(doc(db,"panels",p.id));await logAdminAction(kind+".delete",p.id,"Deleted "+kind+": "+p.name);toast(kind==="app"?"App deleted.":"Panel deleted.");}
   catch(e){console.error(e);toast("Delete failed. Check admin permissions.");}
 }
-
 
 // Direct advertisement management (separate collection; existing panel records remain untouched).
 function subscribeAds() {
@@ -233,8 +315,9 @@ function assignedSponsorForPanel(panelId, exceptId="") {
 function renderSponsorPanelChoices(selectedIds=[]) {
   const wrap = $("sponsorPanelChoices"); if (!wrap) return;
   wrap.replaceChildren();
-  if (!currentPanels.length) { wrap.innerHTML = '<p class="muted">Publish a panel first, then assign sponsors here.</p>'; return; }
-  currentPanels.forEach(panel => {
+  const sponsorPanels=currentPanels.filter(p=>p.type!=="app");
+  if (!sponsorPanels.length) { wrap.innerHTML = '<p class="muted">Publish a panel first, then assign sponsors here.</p>'; return; }
+  sponsorPanels.forEach(panel => {
     const owner = assignedSponsorForPanel(panel.id, $("sponsorId")?.value || "");
     const label = document.createElement("label"); label.className = "sponsor-panel-option";
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.value = panel.id; cb.checked = selectedIds.includes(panel.id);
@@ -385,7 +468,7 @@ function subscribeProfessionalLists() {
   },e=>{console.warn("Activity logs unavailable",e);$("activityList").textContent="Activity logs unavailable. Publish merged Firestore Rules.";});
 }
 async function refreshAnalytics() {
-  $("analyticsPanelCount").textContent=currentPanels.length;
+  $("analyticsPanelCount").textContent=currentPanels.filter(p=>p.type!=="app").length;
   try {
     const [events, notices, reviews] = await Promise.all([
       getDocs(query(collection(db,"downloadEvents"),limit(500))),

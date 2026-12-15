@@ -798,3 +798,14 @@ img{image-rendering:auto}
 /* App icon v19: square icon look */
 .app-section .panel-image{background:radial-gradient(circle at 50% 40%,rgba(168,85,247,.35),#14101f 72%)}
 .app-section .panel-image img{object-fit:contain;padding:18px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.5))}
+
+/* Admin separate Panels / Apps tabs (15 Dec 2026) */
+.admin-tabs{display:flex;gap:10px;margin:0 0 20px;flex-wrap:wrap}
+.admin-tab{flex:1;min-width:140px;transition:all .25s ease;border:1px solid var(--line);background:#15111f;color:#cdbfe0;border-radius:14px;padding:15px 18px;font-size:16px;font-weight:900;cursor:pointer;transition:.2s}
+.admin-tab:hover{border-color:#b56bf1;color:#fff}
+.admin-tab.active{background:linear-gradient(110deg,#9333ea,#c026d3);color:#fff;border-color:#e879f9;box-shadow:0 10px 30px #a21caf44}
+.form-stack select{width:100%;border:1px solid #ffffff18;border-radius:9px;background:#0c0a12;color:white;padding:12px;font-size:11px;outline:none}
+.form-stack select:focus{border-color:#a855f7}
+
+#panelsSection,#appsSection{animation:adminFade .3s ease}
+@keyframes adminFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
