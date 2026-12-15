@@ -188,6 +188,13 @@ function showPanelDetail(p){
   const {rateBtn,rateForm}=buildRating(p,isApp(p)?"Rating app":"Rating panel");
   rateBtn.classList.add("detail-rate");
   row.append(dl,share,rateBtn,rateForm);
+  if(isApp(p)&&(safeUrl(p.latestUpdateUrl)!=="#"||safeUrl(p.originalApkUrl)!=="#"||p.updateInfo)){
+    const extra=document.createElement("div");extra.className="detail-actions app-extra-actions";
+    if(safeUrl(p.latestUpdateUrl)!=="#"){const a=document.createElement("a");a.className="download-btn app-latest-btn";a.textContent=`⬆ Latest Update${p.version?" "+p.version:""} ↗`;a.href=safeUrl(p.latestUpdateUrl);a.target="_blank";a.rel="noopener noreferrer";wireDownload(a,p);extra.append(a);}
+    if(safeUrl(p.originalApkUrl)!=="#"){const a=document.createElement("a");a.className="secondary-btn app-original-btn";a.textContent="📦 Original APK ↗";a.href=safeUrl(p.originalApkUrl);a.target="_blank";a.rel="noopener noreferrer";wireDownload(a,p);extra.append(a);}
+    row.after(extra);
+    if(p.updateInfo){const info=document.createElement("p");info.className="detail-desc app-update-info";info.textContent="🆕 "+p.updateInfo;extra.after(info);}
+  }
   const socials=document.createElement("div");socials.className="detail-socials social-row";socials.setAttribute("aria-label","IDOL X PANEL social channels");
   [["YouTube","▶","https://youtube.com/@idolxpanel"],["WhatsApp Channel","✆","https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q"],["Instagram","◎","https://www.instagram.com/idol_x_panel"],["Telegram","✈","https://t.me/IDOLx_PANEL"]].forEach(([label,icon,href])=>{const a=document.createElement("a");a.href=href;a.target="_blank";a.rel="noopener";a.setAttribute("aria-label",label);a.title=label;a.textContent=icon;socials.append(a);});
   const follow=document.createElement("p");follow.className="detail-follow";follow.textContent="Follow IDOL X PANEL for new panels & updates:";
@@ -333,7 +340,8 @@ function buildPanelCard(p,index){
   const shareBtn=document.createElement("button");shareBtn.type="button";shareBtn.className="panel-share-btn";shareBtn.textContent="🔗 Copy / Share link";shareBtn.onclick=()=>sharePanel(p);
   image.style.cursor="pointer";title.style.cursor="pointer";image.onclick=()=>openPanel(p);title.onclick=()=>openPanel(p);
   card.id="panel-"+panelSlug(p);
-  body.append(title,desc,meta,metric,link,shareBtn,rateBtn,rateForm);
+  if(isApp(p)&&p.updateInfo){const u=document.createElement("p");u.className="app-update-info";u.textContent="🆕 "+p.updateInfo;body.append(title,desc,u,meta,metric,link,shareBtn,rateBtn,rateForm);}
+  else body.append(title,desc,meta,metric,link,shareBtn,rateBtn,rateForm);
   card.append(image,body);
   return card;
 }

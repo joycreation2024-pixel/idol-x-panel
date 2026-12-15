@@ -790,3 +790,7 @@ img{image-rendering:auto}
 /* Apps section v17 — reuses panel cards, no blur/reveal (black-flash safe) */
 .app-section .panel-image img{object-fit:cover}
 .app-badge{position:absolute;right:12px;top:12px;border:1px solid rgba(245,197,66,.55);background:rgba(19,13,32,.85);color:#f5c542;padding:6px 9px;border-radius:20px;font-size:8px;letter-spacing:1px;font-weight:800}
+
+.app-extra-actions{margin-top:10px;flex-wrap:wrap}
+.app-latest-btn{background:linear-gradient(110deg,#059669,#0d9488);border-color:rgba(52,211,153,.6);color:#fff}
+.app-update-info{color:#a7f3d0!important;font-size:12px;line-height:1.6}
