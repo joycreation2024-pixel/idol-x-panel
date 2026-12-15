@@ -975,3 +975,60 @@ html[data-view="home"] .view-all-row{display:block}
 .pw-ok .pw-boxes input{border-color:#4ade80;box-shadow:0 0 22px #4ade8066;animation:pwPop .5s}
 @keyframes pwPop{50%{transform:translateY(-8px) rotate(-4deg)}}
 @media(max-width:420px){.pw-boxes input{width:50px;height:58px}}
+
+/* OTP exact video animation + Lamp login (15 Dec 2026) */
+.pw-overlay{background:#000d}
+.pw-card{width:min(360px,100%);min-height:430px;padding:44px 28px 24px;border-radius:30px;border:1px solid #ffffff14;background:linear-gradient(165deg,#1c1c22,#121218 60%,#17131f);box-shadow:0 34px 90px #000e}
+.pw-notch{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:44px;height:4px;border-radius:99px;background:#ffffff2b}
+.pw-card h2{font-size:21px;letter-spacing:-.02em;margin:4px 0 8px}
+.pw-sub{color:#9a9aa5!important;font-size:11.5px!important}
+.pw-stage{position:relative;height:168px;display:grid;place-items:center}
+.pw-boxes{margin:0;gap:11px}
+.pw-boxes input{width:54px;height:54px;font-size:20px;font-weight:600;background:#1e1e26;border:1px solid #ffffff1f;border-radius:12px;transition:transform .85s cubic-bezier(.34,1.3,.4,1),border-color .25s,box-shadow .25s,opacity .4s}
+.pw-boxes input:focus{border-color:#ff4d6d;box-shadow:0 0 0 1px #ff4d6d88,0 0 18px #ff4d6d55;transform:none}
+.pw-orbit .pw-boxes input{border-color:#ff4d6d99;box-shadow:0 0 14px #ff4d6d33}
+.pw-orbit .pw-boxes input:nth-child(1){transform:translate(97px,-52px) rotate(38deg)}
+.pw-orbit .pw-boxes input:nth-child(2){transform:translate(33px,52px) rotate(-32deg)}
+.pw-orbit .pw-boxes input:nth-child(3){transform:translate(-33px,-52px) rotate(-38deg)}
+.pw-orbit .pw-boxes input:nth-child(4){transform:translate(-97px,52px) rotate(32deg)}
+.pw-merge .pw-boxes input{transition-duration:.6s;opacity:.0}
+.pw-merge .pw-boxes input:nth-child(1){transform:translate(97px,0) rotate(180deg) scale(.35)}
+.pw-merge .pw-boxes input:nth-child(2){transform:translate(32px,0) rotate(-180deg) scale(.35)}
+.pw-merge .pw-boxes input:nth-child(3){transform:translate(-32px,0) rotate(180deg) scale(.35)}
+.pw-merge .pw-boxes input:nth-child(4){transform:translate(-97px,0) rotate(-180deg) scale(.35)}
+.pw-success{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;opacity:0;pointer-events:none}
+.pw-ring{position:absolute;top:50%;left:50%;width:120px;height:120px;border:1.5px solid #22c55e;border-radius:50%;transform:translate(-50%,-62%) scale(.3);opacity:0}
+.pw-check{width:42px;height:42px;display:grid;place-items:center;border:1.5px solid #22c55e;border-radius:11px;color:#4ade80;font-size:22px;background:#22c55e14;transform:scale(.4);opacity:0}
+.pw-success b{color:#4ade80;font-size:12px;opacity:0}
+.pw-done{background:radial-gradient(circle at 50% 62%,#14532d66,#121218 62%)}
+.pw-done .pw-success{opacity:1}
+.pw-done .pw-ring{animation:pwRing 1s ease-out forwards}
+.pw-done .pw-check{animation:pwCheck .55s .25s cubic-bezier(.2,1.4,.4,1) forwards}
+.pw-done .pw-success b{animation:pwFade .5s .45s forwards}
+@keyframes pwRing{0%{opacity:0;transform:translate(-50%,-62%) scale(.3)}35%{opacity:1}100%{opacity:.25;transform:translate(-50%,-62%) scale(1.55)}}
+@keyframes pwCheck{to{opacity:1;transform:scale(1)}}
+/* Lamp login */
+#loginPanel{max-width:880px;margin-inline:auto;padding:0;overflow:hidden;background:#070708}
+.lamp-room{display:grid;grid-template-columns:1fr 1.15fr;min-height:520px}
+.lamp-scene{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 38%,#ffffff08,#000 65%)}
+.lamp-cone{position:absolute;left:50%;top:118px;width:300px;height:330px;transform:translateX(-50%);background:linear-gradient(#ffe9a8e8,#f5c54255 45%,transparent 78%);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);opacity:0;transition:opacity .7s;filter:blur(1px)}
+.lamp-shade{position:absolute;left:50%;top:88px;width:104px;height:34px;transform:translateX(-50%);background:linear-gradient(#3a3a40,#101014);border-radius:52px 52px 10px 10px;box-shadow:inset 0 -6px 10px #000}
+.lamp-bulb{position:absolute;left:50%;top:116px;width:54px;height:10px;transform:translateX(-50%);border-radius:50%;background:#222;transition:.5s}
+.lamp-pole{position:absolute;left:50%;top:122px;width:5px;height:300px;transform:translateX(-50%);background:linear-gradient(90deg,#08080a,#33333a,#08080a)}
+.lamp-base{position:absolute;left:50%;bottom:64px;width:92px;height:12px;transform:translateX(-50%);border-radius:50%;background:#17171c}
+.lamp-chain{position:absolute;left:calc(50% + 42px);top:118px;width:28px;height:118px;background:none;border:0;cursor:pointer;z-index:3}
+.lamp-chain:before{content:"";position:absolute;left:13px;top:0;width:2px;height:92px;background:repeating-linear-gradient(#8a8a92 0 4px,transparent 4px 8px)}
+.lamp-chain i{position:absolute;left:8px;top:92px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7cc,#d99a16);box-shadow:0 0 12px #f5c54288;animation:chainPulse 1.6s infinite}
+@keyframes chainPulse{50%{transform:translateY(5px)}}
+.lamp-chain.pulling i{animation:chainPull .45s}
+@keyframes chainPull{40%{transform:translateY(26px)}}
+.lamp-hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);color:#f5c542;font-size:12px;font-weight:800;white-space:nowrap;animation:pwFade 1s infinite alternate}
+.lamp-fireflies i{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffe27a;box-shadow:0 0 10px #f5c542;opacity:0}
+.lamp-login{padding:38px 34px;opacity:.08;filter:blur(5px);transform:translateX(18px);pointer-events:none;transition:.8s cubic-bezier(.22,1,.36,1);background:linear-gradient(160deg,#1b1b20,#101014)}
+.lamp-on .lamp-cone{opacity:1}.lamp-on .lamp-bulb{background:#fff3b0;box-shadow:0 0 34px 14px #f5c542aa}
+.lamp-on .lamp-login{opacity:1;filter:none;transform:none;pointer-events:auto}
+.lamp-on .lamp-hint{opacity:.45}.lamp-on .lamp-fireflies i{animation:firefly 4s infinite}
+@keyframes firefly{0%{opacity:0;transform:translateY(8px)}30%,70%{opacity:.9}100%{opacity:0;transform:translateY(-22px) translateX(10px)}}
+.lamp-login #googleAdminLoginBtn{background:linear-gradient(110deg,#f5c542,#ffe27a);color:#171106;border:0;font-weight:900}
+@media(max-width:700px){.lamp-room{grid-template-columns:1fr;min-height:0}.lamp-scene{height:330px}.lamp-cone{top:96px;height:230px}.lamp-shade{top:66px}.lamp-bulb{top:94px}.lamp-pole{top:100px;height:190px}.lamp-base{bottom:34px}.lamp-chain{top:96px}.lamp-hint{bottom:8px}.lamp-login{padding:28px 22px;transform:translateY(18px)}}
+@media(prefers-reduced-motion:reduce){.pw-boxes input,.lamp-login,.lamp-cone{transition-duration:.01s!important}.lamp-chain i,.lamp-fireflies i{animation:none!important}}

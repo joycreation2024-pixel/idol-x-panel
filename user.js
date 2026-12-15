@@ -129,7 +129,7 @@ async function pwHash(pw){const b=await crypto.subtle.digest("SHA-256",new TextE
 function openPasswordGate(p,onOk){
   document.querySelector(".pw-overlay")?.remove();
   const ov=document.createElement("div");ov.className="pw-overlay";
-  ov.innerHTML=`<div class="pw-card" role="dialog" aria-modal="true"><button class="pw-close" aria-label="Close">✕</button><div class="pw-icon">🔐</div><h2>Enter download password</h2><p>Watch the video — password is shown inside it.<br><b>${(p.name||"").replace(/</g,"&lt;")}</b></p><div class="pw-boxes">${"<input inputmode='numeric' maxlength='1' aria-label='Password digit'>".repeat(4)}</div><input class="pw-text hidden" placeholder="Password" autocomplete="off"><p class="pw-msg"></p><button class="primary-btn full-btn pw-verify">Verify & Download ↗</button><small>Password na janle video-ta dekho 👀</small></div>`;
+  ov.innerHTML=`<div class="pw-card" role="dialog" aria-modal="true"><span class="pw-notch"></span><button class="pw-close" aria-label="Close">✕</button><h2 class="pw-title">Let's verify your download</h2><p class="pw-sub">Video-te deya 4-digit password-ta dao.<br>It'll auto-verify once entered.<br><b>${(p.name||"").replace(/</g,"&lt;")}</b></p><div class="pw-stage"><div class="pw-boxes">${"<input inputmode='numeric' maxlength='1' aria-label='Password digit'>".repeat(4)}</div><div class="pw-success"><span class="pw-ring"></span><span class="pw-check">✓</span><b>Verified &amp; Secured 🛡️</b></div></div><input class="pw-text hidden" placeholder="Password" autocomplete="off"><p class="pw-msg"></p><button class="primary-btn full-btn pw-verify hidden">Verify & Download ↗</button><small>Password na janle video-ta dekho 👀</small></div>`;
   document.body.append(ov);
   const boxes=[...ov.querySelectorAll(".pw-boxes input")],text=ov.querySelector(".pw-text"),msg=ov.querySelector(".pw-msg"),card=ov.querySelector(".pw-card");
   let useText=false;
@@ -138,14 +138,17 @@ function openPasswordGate(p,onOk){
   ov.querySelector(".pw-close").onclick=()=>ov.remove();
   ov.addEventListener("click",e=>{if(e.target===ov)ov.remove();});
   // long-press / toggle for non-4-digit passwords
-  const toggle=document.createElement("button");toggle.className="pw-toggle";toggle.textContent="Password 4-digit na? Ekhane likho";toggle.onclick=()=>{useText=!useText;ov.querySelector(".pw-boxes").classList.toggle("hidden",useText);text.classList.toggle("hidden",!useText);if(useText)text.focus();};
+  const toggle=document.createElement("button");toggle.className="pw-toggle";toggle.textContent="Password 4-digit na? Ekhane likho";toggle.onclick=()=>{useText=!useText;ov.querySelector(".pw-stage").classList.toggle("hidden",useText);text.classList.toggle("hidden",!useText);ov.querySelector(".pw-verify").classList.toggle("hidden",!useText);if(useText)text.focus();};
   card.append(toggle);
   async function verify(){
     const pw=useText?text.value.trim():boxes.map(b=>b.value).join("");
     if(!pw){msg.textContent="Password dao";return;}
     if(await pwHash(pw)===p.downloadPasswordHash){
-      card.classList.add("pw-ok");msg.innerHTML="✅ Verified & Secured";msg.style.color="#4ade80";
-      setTimeout(()=>{ov.remove();onOk();},650);
+      boxes.forEach(b=>b.blur());
+      card.classList.add("pw-orbit");msg.textContent="";
+      setTimeout(()=>card.classList.add("pw-merge"),950);
+      setTimeout(()=>{card.classList.add("pw-done");ov.querySelector(".pw-title").textContent="Verified successfully";ov.querySelector(".pw-sub").innerHTML="Your download has been verified.";},1550);
+      setTimeout(()=>{ov.remove();onOk();},2450);
     }else{
       card.classList.remove("pw-shake");void card.offsetWidth;card.classList.add("pw-shake");
       msg.textContent="❌ Wrong password — video-te dekho";msg.style.color="#fda4af";

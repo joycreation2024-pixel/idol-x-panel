@@ -6,16 +6,24 @@
      like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=64c7345f-9852-4387-a16f-4ee8fe2a0c15
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. --><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex,nofollow" /><meta name="theme-color" content="#09070f" />
-  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="/idol-x-panel/idol-x-logo.jpg" /><link rel="stylesheet" href="/idol-x-panel/styles.css?v=32" />
+  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="/idol-x-panel/idol-x-logo.jpg" /><link rel="stylesheet" href="/idol-x-panel/styles.css?v=33" />
 </head>
 <body class="admin-body">
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="site-header admin-header"><a class="brand" href="/idol-x-panel/"><img src="/idol-x-panel/idol-x-logo.jpg" alt="" /><span><b>IDOL X</b><small>ADMIN</small></span></a><a class="secondary-btn small-btn" href="/idol-x-panel/">← View website</a></header>
   <main class="admin-main">
     <section class="admin-login card-surface" id="loginPanel">
+     <div class="lamp-room">
+      <div class="lamp-scene" aria-label="Lamp login animation">
+        <div class="lamp-cone"></div><div class="lamp-shade"></div><div class="lamp-bulb"></div><div class="lamp-pole"></div><div class="lamp-base"></div>
+        <button class="lamp-chain" id="lampChain" type="button" aria-label="Pull the lamp chain to turn login light on or off" aria-pressed="false"><i></i></button>
+        <div class="lamp-fireflies" aria-hidden="true"></div>
+        <div class="lamp-hint">💡 Chain-ta tano — light jalao</div>
+      </div>
+      <div class="lamp-login">
       <div class="admin-logo"><img src="/idol-x-panel/idol-x-logo.jpg" alt="IDOL X" /></div>
-      <div class="eyebrow"><i></i> PRIVATE ACCESS</div><h1>Admin <span>Login</span></h1>
-      <p>Sign in with your authorized administrator account.</p>
+      <div class="eyebrow"><i></i> PRIVATE ACCESS</div><h1>Welcome <span>Back</span></h1>
+      <p>Admin login — sign in with your authorized Google account.</p>
       <form id="loginForm" class="form-stack">
         <label>Email address<input id="adminEmail" type="email" autocomplete="username" required placeholder="Admin email" /></label>
         <label>Password<input id="adminPassword" type="password" autocomplete="current-password" required placeholder="Password" /></label>
@@ -23,6 +31,8 @@
         <button class="secondary-btn full-btn" type="button" id="googleAdminLoginBtn">Continue with Google</button>
         <p class="form-message" id="loginMessage"></p>
       </form>
+      </div>
+     </div>
     </section>
 
     <section class="dashboard hidden" id="dashboard">
@@ -198,6 +208,7 @@
     </section>
   </main>
   <div class="toast" id="toast" role="status"></div>
-  <script type="module" src="/idol-x-panel/admin.js?v=25"></script>
+  <script>(()=>{const panel=document.getElementById("loginPanel"),chain=document.getElementById("lampChain"),ff=panel.querySelector(".lamp-fireflies");for(let i=0;i<22;i++){const d=document.createElement("i");d.style.left=(8+Math.random()*84)+"%";d.style.top=(18+Math.random()*68)+"%";d.style.animationDelay=(Math.random()*4)+"s";ff.append(d);}chain.onclick=()=>{chain.classList.remove("pulling");void chain.offsetWidth;chain.classList.add("pulling");setTimeout(()=>{const on=panel.classList.toggle("lamp-on");chain.setAttribute("aria-pressed",on);panel.querySelector(".lamp-hint").textContent=on?"💡 Abar tanle light off hobe":"💡 Chain-ta tano — light jalao";},180);};})();</script>
+  <script type="module" src="/idol-x-panel/admin.js?v=26"></script>
 </body>
 </html>
