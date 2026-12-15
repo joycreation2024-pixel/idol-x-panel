@@ -941,3 +941,16 @@ html[data-view="panels"] .cat-tab-apps,html[data-view="apps"] .cat-tab-panels{fi
 .hero-copy .eyebrow{justify-content:center}
 .hero-copy>p{margin-left:auto;margin-right:auto}
 @media(max-width:600px){.hero{padding:44px 20px 26px}}
+
+/* ===== v32: home shows content previews; full lists on /panels and /apps ===== */
+html[data-view="home"] #panels,html[data-view="home"] #apps,html[data-view="home"] .trending-section{display:block!important}
+html[data-view="home"] .cat-sticky{display:none!important}
+html[data-view="home"] #panels .filter-row,html[data-view="home"] #apps .filter-row,html[data-view="home"] .result-count{display:none!important}
+html[data-view="home"] #panelGrid .panel-card:nth-child(n+7),html[data-view="home"] #appGrid .panel-card:nth-child(n+7){display:none!important}
+.view-all-row{display:none;text-align:center;margin-top:26px}
+html[data-view="home"] .view-all-row{display:block}
+.view-all-btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:13px 24px;border-radius:999px;font-weight:900;font-size:14px;color:#fff;transition:transform .25s cubic-bezier(.22,1,.36,1),filter .25s ease,box-shadow .25s ease}
+.view-all-panels{background:linear-gradient(110deg,#9333ea,#c026d3);box-shadow:0 12px 32px rgba(147,51,234,.32)}
+.view-all-apps{background:linear-gradient(110deg,#7c3aed,#b45309);box-shadow:0 12px 32px rgba(245,197,66,.22)}
+.view-all-btn:hover{transform:translateY(-2px);filter:brightness(1.12)}
+@media(prefers-reduced-motion:reduce){.view-all-btn{transition:none!important}.view-all-btn:hover{transform:none!important}}
