@@ -934,3 +934,10 @@ html[data-view="panels"] #panels,html[data-view="apps"] #apps{animation:ixFadeUp
 html[data-view="panels"] .nav-cat-panels,html[data-view="apps"] .nav-cat-apps{box-shadow:0 0 0 2px rgba(245,197,66,.55),0 10px 26px rgba(0,0,0,.35)}
 html[data-view="panels"] .cat-tab-apps,html[data-view="apps"] .cat-tab-panels{filter:saturate(.55) brightness(.75)}
 @media(prefers-reduced-motion:reduce){html[data-view="panels"] #panels,html[data-view="apps"] #apps{animation:none!important}}
+
+/* ===== v30: hero stats card removed, category picker is the hero focus ===== */
+.hero{grid-template-columns:1fr;min-height:0;padding:64px 26px 34px;text-align:center;justify-items:center}
+.hero-copy{display:flex;flex-direction:column;align-items:center}
+.hero-copy .eyebrow{justify-content:center}
+.hero-copy>p{margin-left:auto;margin-right:auto}
+@media(max-width:600px){.hero{padding:44px 20px 26px}}
