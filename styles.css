@@ -888,3 +888,39 @@ html.panel-deep-link .cat-picker,html.panel-deep-link .cat-sticky{display:none!i
  .global-search{position:absolute;left:12px;right:12px;bottom:10px;width:auto;height:46px}
  .gs-results{left:0;right:0;width:100%}
 }
+
+/* ===== v28: one top global search + smooth light motion (Idol X purple/gold) ===== */
+@keyframes ixFadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ixFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes ixPopIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.global-search{transition:border-color .25s ease,box-shadow .25s ease,transform .25s cubic-bezier(.22,1,.36,1)}
+.global-search:hover{transform:translateY(-1px);border-color:rgba(245,197,66,.8)}
+.global-search:focus-within{transform:translateY(-1px)}
+.gs-icon{transition:transform .3s cubic-bezier(.22,1,.36,1)}
+.global-search:focus-within .gs-icon{transform:scale(1.15) rotate(-8deg)}
+.gs-results:not(.hidden){animation:ixPopIn .28s cubic-bezier(.22,1,.36,1) both;transform-origin:top right}
+.gs-item{transition:background .2s ease,transform .2s cubic-bezier(.22,1,.36,1)}
+.gs-item:hover,.gs-item:focus-visible{transform:translateX(3px)}
+.hero-copy{animation:ixFadeUp .6s cubic-bezier(.22,1,.36,1) both}
+.hero-art{animation:ixFadeIn .7s ease .08s both}
+.cat-picker-head,.section-heading{animation:ixFadeUp .55s cubic-bezier(.22,1,.36,1) both}
+.cat-card{animation:ixFadeUp .55s cubic-bezier(.22,1,.36,1) both;transition:transform .3s cubic-bezier(.22,1,.36,1),box-shadow .3s ease,border-color .3s ease}
+.cat-grid .cat-card:nth-child(2){animation-delay:.08s}
+.cat-emoji{transition:transform .3s cubic-bezier(.22,1,.36,1)}
+.cat-card:hover .cat-emoji{transform:translateY(-2px) scale(1.06)}
+.cat-tab,.nav-cat,.filter,.select-pill,.download-btn,.primary-btn,.secondary-btn{transition:transform .25s cubic-bezier(.22,1,.36,1),filter .25s ease,box-shadow .25s ease,border-color .25s ease,background .25s ease}
+.filter:hover,.select-pill:hover{transform:translateY(-1px);border-color:rgba(245,197,66,.55)}
+.filter:active,.cat-tab:active,.download-btn:active,.primary-btn:active,.secondary-btn:active{transform:translateY(0) scale(.98)}
+.panel-card{transition:transform .3s cubic-bezier(.22,1,.36,1),box-shadow .3s ease,border-color .3s ease}
+.panel-image img{transition:transform .45s cubic-bezier(.22,1,.36,1)}
+@media(hover:hover) and (pointer:fine){
+  .panel-card:hover{transform:translateY(-4px)}
+  .panel-card:hover .panel-image img{transform:scale(1.035)}
+  .download-btn:hover{transform:translateY(-1px);box-shadow:0 10px 26px rgba(147,51,234,.28)}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-copy,.hero-art,.cat-picker-head,.section-heading,.cat-card,.gs-results:not(.hidden){animation:none!important}
+  .global-search,.gs-icon,.gs-item,.cat-card,.cat-emoji,.cat-tab,.nav-cat,.filter,.select-pill,.download-btn,.primary-btn,.secondary-btn,.panel-card,.panel-image img{transition:none!important}
+  .global-search:hover,.global-search:focus-within,.gs-item:hover,.filter:hover,.select-pill:hover,.panel-card:hover{transform:none!important}
+  .panel-card:hover .panel-image img{transform:none!important}
+}

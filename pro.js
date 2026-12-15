@@ -14,13 +14,11 @@
     if(bar)bar.style.width=(h>0?(y/h*100):0)+'%';}
   var ticking=false;addEventListener('scroll',function(){if(!ticking){ticking=true;requestAnimationFrame(function(){onScroll();ticking=false;});}},{passive:true});onScroll();
   if(top)top.addEventListener('click',function(){scrollTo({top:0,behavior:'smooth'});});
-  // search: clear button + "/" shortcut + live result count
-  var input=document.getElementById('searchInput'),clear=document.getElementById('searchClear'),count=document.getElementById('resultCount'),grid=document.getElementById('panelGrid');
-  if(input&&clear){input.addEventListener('input',function(){clear.classList.toggle('hidden',!input.value);});
-    clear.addEventListener('click',function(){input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));clear.classList.add('hidden');input.focus();});}
-  addEventListener('keydown',function(e){if(document.body.classList.contains('panel-detail-mode'))return;if(e.key==='/'&&input&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();input.focus();input.scrollIntoView({behavior:'smooth',block:'center'});}});
+  // global search (top header only): "/" shortcut focuses it; live result count
+  var input=document.getElementById('globalSearchInput'),grid=document.getElementById('panelGrid');
+  addEventListener('keydown',function(e){if(document.body.classList.contains('panel-detail-mode'))return;if(e.key==='/'&&input&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();input.scrollIntoView({behavior:'smooth',block:'center'});input.focus({preventScroll:true});}});
   function updateCount(){if(!grid)return;var n=grid.querySelectorAll('.panel-card').length;
-    var badge=document.getElementById('panelCountBadge');if(badge&&n&&!input.value)badge.textContent=n;var hc=document.getElementById('heroPanelCount');if(hc&&n)hc.textContent=n;}
+    var badge=document.getElementById('panelCountBadge');if(badge&&n)badge.textContent=n;var hc=document.getElementById('heroPanelCount');if(hc&&n)hc.textContent=n;}
   if(grid)new MutationObserver(updateCount).observe(grid,{childList:true});
 
   // v12: collapse empty ad containers (black gaps) + clean home URL on pages.dev

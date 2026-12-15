@@ -287,11 +287,9 @@ function syncTabUI(){
   if(sub)sub.textContent=meta.sub;
 }
 function sortedPanels(){
-  const search=$("searchInput").value.trim().toLowerCase();
   const category=$("categoryFilter")?.value||"all";
   let shown=panels.filter(p=>!isApp(p)).filter(p=>{
-    const matches=`${p.name||""} ${p.description||""} ${p.category||""} ${p.version||""}`.toLowerCase().includes(search);
-    return matches&&(category==="all"||(p.category||"Other")===category);
+    return category==="all"||(p.category||"Other")===category;
   });
   const byNewest=(a,b)=>panelTime(b)-panelTime(a);
   if(activeFilter==="latest"){
@@ -376,7 +374,6 @@ function render(animate=false){
     swap();
   }
 }
-$("searchInput").addEventListener("input",()=>render(false));
 $("categoryFilter")?.addEventListener("change",()=>render(true));
 $("sortFilter")?.addEventListener("change",()=>{
   // Manual sort = back to the All view so tab + dropdown never contradict.
@@ -562,9 +559,8 @@ function renderApps(){
   const cats=[...new Set(apps.map(p=>p.category||"Other"))].sort();
   const select=$("appCategoryFilter");
   if(select){const old=select.value;select.innerHTML='<option value="all">All categories</option>';cats.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;select.append(o);});select.value=cats.includes(old)?old:"all";}
-  const search=($("appSearchInput")?.value||"").trim().toLowerCase();
   const category=select?.value||"all";
-  const shown=apps.filter(p=>`${p.name||""} ${p.description||""} ${p.category||""} ${p.version||""}`.toLowerCase().includes(search)&&(category==="all"||(p.category||"Other")===category))
+  const shown=apps.filter(p=>category==="all"||(p.category||"Other")===category)
     .sort((a,b)=>panelTime(b)-panelTime(a));
   const count=$("appResultCount");
   if(count)count.textContent=apps.length?`Showing ${shown.length} of ${apps.length} apps`:"";
@@ -573,7 +569,6 @@ function renderApps(){
   shown.forEach((p,i)=>frag.append(buildPanelCard(p,i)));
   grid.replaceChildren(frag);
 }
-$("appSearchInput")?.addEventListener("input",()=>renderApps());
 $("appCategoryFilter")?.addEventListener("change",()=>renderApps());
 
 
