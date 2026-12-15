@@ -809,3 +809,9 @@ img{image-rendering:auto}
 
 #panelsSection,#appsSection{animation:adminFade .3s ease}
 @keyframes adminFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Admin sticky header: fully opaque, no text bleed-through on scroll (15 Dec 2026) */
+html{scroll-behavior:smooth}
+.admin-header{position:sticky;top:0;z-index:1000;isolation:isolate;max-width:none;margin:0;padding-left:max(18px,calc((100vw - 1100px)/2 + 24px));padding-right:max(18px,calc((100vw - 1100px)/2 + 24px));background:linear-gradient(180deg,#1c1230 0%,#120c20 100%);border-bottom:1px solid rgba(168,85,247,.28);box-shadow:0 14px 38px rgba(0,0,0,.55);backdrop-filter:none;-webkit-backdrop-filter:none}
+.admin-header .brand,.admin-header .secondary-btn{position:relative;z-index:1}
+@media(max-width:600px){.admin-header{height:70px;padding-left:16px;padding-right:16px}}
