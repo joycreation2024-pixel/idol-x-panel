@@ -76,10 +76,10 @@ function renderManageList() {
 }
 function editPanel(p) {
   $("panelId").value=p.id; $("panelName").value=p.name||""; $("panelDescription").value=p.description||"";
-  $("panelCategory").value=p.category||""; $("panelVersion").value=p.version||""; $("panelDownload").value=p.downloadUrl||""; if($("panelType"))$("panelType").value=p.type==="app"?"app":"panel"; if($("panelSize"))$("panelSize").value=p.size||""; if($("appLatestUrl"))$("appLatestUrl").value=p.latestUpdateUrl||""; if($("appOriginalUrl"))$("appOriginalUrl").value=p.originalApkUrl||""; if($("appUpdateInfo"))$("appUpdateInfo").value=p.updateInfo||"";
+  $("panelCategory").value=p.category||"";$("panelCategory").dispatchEvent(new Event("input")); $("panelVersion").value=p.version||""; $("panelDownload").value=p.downloadUrl||""; if($("panelType"))$("panelType").value=p.type==="app"?"app":"panel"; if($("panelSize"))$("panelSize").value=p.size||""; if($("appLatestUrl"))$("appLatestUrl").value=p.latestUpdateUrl||""; if($("appOriginalUrl"))$("appOriginalUrl").value=p.originalApkUrl||""; if($("appUpdateInfo"))$("appUpdateInfo").value=p.updateInfo||"";
   selectedImageUrl=p.logoUrl||""; if($("panelLogoUrl"))$("panelLogoUrl").value=/^https?:/.test(p.logoUrl||"")?p.logoUrl:""; $("imagePreviewWrap").classList.toggle("hidden",!selectedImageUrl);
   if(selectedImageUrl)$("imagePreview").src=selectedImageUrl;
-  $("formTitle").textContent="Edit panel";$("savePanelBtn").textContent="Save changes ↗";
+  $("formTitle").textContent=p.type==="app"?"📱 Edit app — version & links update koro":"Edit panel";$("savePanelBtn").textContent=p.type==="app"?"💾 Save app update ↗":"Save changes ↗";$("panelType")?.dispatchEvent(new Event("change"));
   $("cancelEditBtn").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});
 }
 function resetForm() {
@@ -88,6 +88,12 @@ function resetForm() {
   $("savePanelBtn").textContent="Publish panel ↗";$("cancelEditBtn").classList.add("hidden");message("panelMessage","");
 }
 $("cancelEditBtn").addEventListener("click",resetForm);
+// App category dropdown <-> category field sync (15 Dec)
+function syncAppCategory(){const sel=$("appCategorySelect"),cus=$("appCategoryCustom");if(!sel)return;const custom=sel.value==="__custom";if(cus)cus.style.display=custom?"block":"none";const v=custom?(cus?.value.trim()||""):sel.value;if(v)$("panelCategory").value=v;}
+$("appCategorySelect")?.addEventListener("change",syncAppCategory);
+$("appCategoryCustom")?.addEventListener("input",syncAppCategory);
+$("panelCategory")?.addEventListener("input",()=>{const sel=$("appCategorySelect");if(!sel)return;const v=$("panelCategory").value.trim();const opts=[...sel.options].map(o=>o.value);if(opts.includes(v)){sel.value=v;$("appCategoryCustom").style.display="none";}else if(v){sel.value="__custom";$("appCategoryCustom").value=v;$("appCategoryCustom").style.display="block";}});
+$("panelType")?.addEventListener("change",()=>{const app=$("panelType").value==="app";const w=$("appCategoryWrap");if(w)w.style.outline=app?"3px solid #f5c542":"none";if(!$("panelId").value){$("formTitle").textContent=app?"📱 Add new app":"Add new panel";$("savePanelBtn").textContent=app?"📱 Publish app ↗":"Publish panel ↗";}});
 $("panelLogoUrl")?.addEventListener("input",()=>{const v=$("panelLogoUrl").value.trim();if(validHttpUrl(v)){$("imagePreview").src=v;$("imagePreviewWrap").classList.remove("hidden");}});
 $("panelImage").addEventListener("change",()=>{
   const file=$("panelImage").files[0];if(!file)return;

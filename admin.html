@@ -6,7 +6,7 @@
      like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=64c7345f-9852-4387-a16f-4ee8fe2a0c15
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. --><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex,nofollow" /><meta name="theme-color" content="#09070f" />
-  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="/idol-x-panel/idol-x-logo.jpg" /><link rel="stylesheet" href="/idol-x-panel/styles.css?v=19" />
+  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="/idol-x-panel/idol-x-logo.jpg" /><link rel="stylesheet" href="/idol-x-panel/styles.css?v=20" />
 </head>
 <body class="admin-body">
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -32,7 +32,8 @@
           <div class="card-title"><div><span class="eyebrow">CONTENT MANAGEMENT</span><h2 id="formTitle">Add new panel</h2></div><span class="plus-icon">＋</span></div>
           <form id="panelForm" class="form-stack">
             <input type="hidden" id="panelId" />
-            <label>Type<select id="panelType"><option value="panel">Panel</option><option value="app">App (Rare Apps section)</option></select></label>
+            <label style="border:2px solid #f5c542;border-radius:14px;padding:12px;background:rgba(245,197,66,.08)">📱 Type — Panel or App?<select id="panelType" style="font-size:17px;font-weight:700"><option value="panel">🎮 Panel</option><option value="app">📱 App (Rare Apps section)</option></select><small class="field-hint">App publish korte ekhane <b>📱 App</b> select koro.</small></label>
+            <label id="appCategoryWrap" style="border:2px solid #a855f7;border-radius:14px;padding:12px;background:rgba(168,85,247,.10)">🗂️ App Category<select id="appCategorySelect" style="font-size:17px;font-weight:700"><option value="">— App category select koro —</option><option>Utility</option><option>Tools</option><option>VPN / Proxy</option><option>Gaming</option><option>Mod APK</option><option>Editor</option><option>Social</option><option>Entertainment</option><option>Productivity</option><option>Other</option><option value="__custom">✏️ Custom category likhbo</option></select><input id="appCategoryCustom" maxlength="30" placeholder="Custom app category name" style="display:none;margin-top:8px" /><small class="field-hint">Ei category-i website-er Rare Apps section-e filter hishebe dekhabe.</small></label>
             <label>Name<input id="panelName" maxlength="70" required placeholder="e.g. IDOL X Panel v2" /></label>
             <label>Short description<textarea id="panelDescription" rows="3" maxlength="240" placeholder="Tell users what this panel includes..."></textarea></label>
             <div class="two-fields"><label>Category<input id="panelCategory" maxlength="30" placeholder="e.g. Utility" /></label><label>Version<input id="panelVersion" maxlength="24" placeholder="e.g. v2.0" /></label></div>
@@ -164,6 +165,6 @@
     </section>
   </main>
   <div class="toast" id="toast" role="status"></div>
-  <script type="module" src="/idol-x-panel/admin.js?v=19"></script>
+  <script type="module" src="/idol-x-panel/admin.js?v=20"></script>
 </body>
 </html>
