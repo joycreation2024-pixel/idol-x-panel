@@ -146,25 +146,29 @@ function openPasswordGate(p,onOk){
     if(await pwHash(pw)===p.downloadPasswordHash){
       boxes.forEach(b=>b.blur());
       card.classList.add("pw-orbit");msg.textContent="Verifying…";msg.style.color="#4ade80";
-      // Web Animations API: spins visibly even if phone has
-      // prefers-reduced-motion / animations-off (CSS transitions were killed).
-      const orbit=[[97,-52],[33,52],[-33,-52],[-97,52]];
+      // Exact video orbit: boxes gather to a diamond around the centre,
+      // rotate together as one group a full turn, then merge into the
+      // centre where the green check appears. No side split, no early vanish.
+      const stage=ov.querySelector(".pw-stage").getBoundingClientRect();
+      const cx=stage.left+stage.width/2, cy=stage.top+stage.height/2, R=54;
       boxes.forEach((b,i)=>{
-        const [x,y]=orbit[i];
-        b.animate([
-          {transform:"translate(0,0) rotate(0deg)"},
-          {transform:`translate(${x*.6}px,${y-46}px) rotate(${i%2?-220:220}deg)`,offset:.55},
-          {transform:`translate(${x}px,${y}px) rotate(${i%2?-360:360}deg)`}
-        ],{duration:1100,delay:i*90,easing:"cubic-bezier(.34,1.3,.4,1)",fill:"forwards"});
+        const r=b.getBoundingClientRect();
+        const sx=(r.left+r.width/2)-cx, sy=(r.top+r.height/2)-cy; // start offset from centre
+        const a0=-Math.PI/2+i*Math.PI/2; // top, right, bottom, left
+        const frames=[{transform:"translate(0px,0px) rotate(0deg) scale(1)",opacity:1,offset:0}];
+        // gather into diamond (0 -> .18)
+        frames.push({transform:`translate(${Math.cos(a0)*R-sx}px,${Math.sin(a0)*R-sy}px) rotate(0deg) scale(.92)`,opacity:1,offset:.18});
+        // group orbit: full 360deg turn, boxes tilt with the group (.18 -> .78)
+        for(let k=1;k<=12;k++){
+          const a=a0+k*Math.PI/6;
+          frames.push({transform:`translate(${Math.cos(a)*R-sx}px,${Math.sin(a)*R-sy}px) rotate(${k*30}deg) scale(.92)`,opacity:1,offset:.18+.6*k/12});
+        }
+        // merge into centre (.78 -> 1), fade only at the very end under the check
+        frames.push({transform:`translate(${-sx}px,${-sy}px) rotate(360deg) scale(.8)`,opacity:1,offset:.93});
+        frames.push({transform:`translate(${-sx}px,${-sy}px) rotate(360deg) scale(.75)`,opacity:0,offset:1});
+        b.animate(frames,{duration:2300,easing:"cubic-bezier(.45,.05,.35,1)",fill:"forwards"});
       });
-      setTimeout(()=>{card.classList.add("pw-merge");
-        boxes.forEach((b,i)=>{const [x,y]=orbit[i];
-          b.animate([
-            {transform:`translate(${x}px,${y}px) rotate(0deg) scale(1)`,opacity:1},
-            {transform:`translate(${x}px,0) rotate(${i%2?-540:540}deg) scale(.3)`,opacity:0}
-          ],{duration:650,easing:"ease-in",fill:"forwards"});});
-      },1250);
-      setTimeout(()=>{card.classList.add("pw-done");ov.querySelector(".pw-title").textContent="Verified successfully";ov.querySelector(".pw-sub").innerHTML="Your download has been verified.";msg.textContent="";},1950);
+      setTimeout(()=>{card.classList.add("pw-done");ov.querySelector(".pw-title").textContent="Verified successfully";ov.querySelector(".pw-sub").innerHTML="Your download has been verified.";msg.textContent="";},2150);
       setTimeout(()=>{ov.remove();onOk();},2900);
     }else{
       card.classList.remove("pw-shake");void card.offsetWidth;card.classList.add("pw-shake");

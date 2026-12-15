@@ -987,15 +987,6 @@ html[data-view="home"] .view-all-row{display:block}
 .pw-boxes input{width:54px;height:54px;font-size:20px;font-weight:600;background:#1e1e26;border:1px solid #ffffff1f;border-radius:12px;transition:transform .85s cubic-bezier(.34,1.3,.4,1),border-color .25s,box-shadow .25s,opacity .4s}
 .pw-boxes input:focus{border-color:#ff4d6d;box-shadow:0 0 0 1px #ff4d6d88,0 0 18px #ff4d6d55;transform:none}
 .pw-orbit .pw-boxes input{border-color:#ff4d6d99;box-shadow:0 0 14px #ff4d6d33}
-.pw-orbit .pw-boxes input:nth-child(1){transform:translate(97px,-52px) rotate(38deg)}
-.pw-orbit .pw-boxes input:nth-child(2){transform:translate(33px,52px) rotate(-32deg)}
-.pw-orbit .pw-boxes input:nth-child(3){transform:translate(-33px,-52px) rotate(-38deg)}
-.pw-orbit .pw-boxes input:nth-child(4){transform:translate(-97px,52px) rotate(32deg)}
-.pw-merge .pw-boxes input{transition-duration:.6s;opacity:.0}
-.pw-merge .pw-boxes input:nth-child(1){transform:translate(97px,0) rotate(180deg) scale(.35)}
-.pw-merge .pw-boxes input:nth-child(2){transform:translate(32px,0) rotate(-180deg) scale(.35)}
-.pw-merge .pw-boxes input:nth-child(3){transform:translate(-32px,0) rotate(180deg) scale(.35)}
-.pw-merge .pw-boxes input:nth-child(4){transform:translate(-97px,0) rotate(-180deg) scale(.35)}
 .pw-success{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;opacity:0;pointer-events:none}
 .pw-ring{position:absolute;top:50%;left:50%;width:120px;height:120px;border:1.5px solid #22c55e;border-radius:50%;transform:translate(-50%,-62%) scale(.3);opacity:0}
 .pw-check{width:42px;height:42px;display:grid;place-items:center;border:1.5px solid #22c55e;border-radius:11px;color:#4ade80;font-size:22px;background:#22c55e14;transform:scale(.4);opacity:0}
@@ -1036,4 +1027,4 @@ html[data-view="home"] .view-all-row{display:block}
 .lamp-on .lamp-cone{opacity:1!important;background:linear-gradient(#fff3b0f2,#f5c542aa 45%,transparent 82%);filter:blur(0) drop-shadow(0 0 26px #f5c542)}
 .lamp-on .lamp-bulb{background:#fffbe6!important;box-shadow:0 0 44px 22px #f5c542cc,0 0 90px 40px #f5c54266!important}
 .lamp-on .lamp-shade{box-shadow:inset 0 -8px 14px #f5c54288,0 0 24px #f5c54255}
-.pw-orbit .pw-boxes input{will-change:transform}
+.pw-orbit .pw-boxes input{will-change:transform;transition:none}
