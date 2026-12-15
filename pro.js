@@ -53,7 +53,7 @@
     var view=null,scroll='top';
     if(path==='/panels'||path.endsWith('/panels')){view='panels';if(url.hash==='#trendingSection')scroll='trendingSection';}
     else if(path==='/apps'||path.endsWith('/apps'))view='apps';
-    else if(path==='/'||path==='/idol-x-panel'){view='home';if(url.hash==='#about')scroll='about';}
+    else if(path==='/'||path==='/idol-x-panel'){view='home';if(['#about','#tools','#news','#my','#popular'].includes(url.hash))scroll=url.hash.slice(1);}
     else return;
     e.preventDefault();
     if(document.body.classList.contains('panel-detail-mode')){
@@ -65,6 +65,6 @@
     setView(view,scroll);
   });
   addEventListener('popstate',function(){setView(viewFromLocation(),'top');});
-  addEventListener('hashchange',function(){var v=viewFromLocation();if(v!=='detail')setView(v,location.hash==='#trendingSection'?'trendingSection':location.hash==='#about'?'about':'top');});
-  setView(viewFromLocation(),location.hash==='#trendingSection'?'trendingSection':location.hash==='#about'?'about':null);
+  addEventListener('hashchange',function(){var v=viewFromLocation();if(v!=='detail')setView(v,location.hash==='#trendingSection'?'trendingSection':['#about','#tools','#news','#my','#popular'].includes(location.hash)?location.hash.slice(1):'top');});
+  setView(viewFromLocation(),location.hash==='#trendingSection'?'trendingSection':['#about','#tools','#news','#my','#popular'].includes(location.hash)?location.hash.slice(1):null);
 })();
