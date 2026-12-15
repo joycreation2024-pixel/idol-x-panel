@@ -815,3 +815,4 @@ html{scroll-behavior:smooth}
 .admin-header{position:sticky;top:0;z-index:1000;isolation:isolate;max-width:none;margin:0;padding-left:max(18px,calc((100vw - 1100px)/2 + 24px));padding-right:max(18px,calc((100vw - 1100px)/2 + 24px));background:linear-gradient(180deg,#1c1230 0%,#120c20 100%);border-bottom:1px solid rgba(168,85,247,.28);box-shadow:0 14px 38px rgba(0,0,0,.55);backdrop-filter:none;-webkit-backdrop-filter:none}
 .admin-header .brand,.admin-header .secondary-btn{position:relative;z-index:1}
 @media(max-width:600px){.admin-header{height:70px;padding-left:16px;padding-right:16px}}
+.app-logo-preview{text-align:center}.app-logo-preview img{width:128px;height:128px;aspect-ratio:1/1;object-fit:cover;border-radius:22px}

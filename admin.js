@@ -3,7 +3,7 @@ import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOu
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, Timestamp, writeBatch, limit } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
-let currentUser = null, currentPanels = [], currentAds = [], currentSponsors = [], selectedImageUrl = "", selectedAppImageUrl = "";
+let currentUser = null, currentPanels = [], currentAds = [], currentSponsors = [], selectedImageUrl = "", selectedAppImageUrl = "", processedAppLogo = null;
 function message(id, text, error=false) { const el=$(id); el.textContent=text; el.classList.toggle("error",error); }
 function toast(text) { const el=$("toast"); el.textContent=text; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2800); }
 function setAdminView(user) {
@@ -143,7 +143,7 @@ function editApp(p) {
   $("cancelAppEditBtn").classList.remove("hidden");$("appsSection")?.scrollIntoView({behavior:"smooth"});
 }
 function resetAppForm() {
-  $("appForm").reset();$("appId").value="";selectedAppImageUrl="";setAppCategory("");
+  $("appForm").reset();$("appId").value="";selectedAppImageUrl="";processedAppLogo=null;setAppCategory("");
   $("appImagePreviewWrap").classList.add("hidden");$("appFormTitle").textContent="Add new app";
   $("saveAppBtn").textContent="📱 Publish app ↗";$("cancelAppEditBtn").classList.add("hidden");message("appMessage","");
 }
@@ -158,22 +158,43 @@ function bindImagePreview(inputId,msgId,previewId,wrapId){
   });
 }
 bindImagePreview("panelImage","panelMessage","imagePreview","imagePreviewWrap");
-bindImagePreview("appImage","appMessage","appImagePreview","appImagePreviewWrap");
+$("appImage")?.addEventListener("change",async()=>{
+  const file=$("appImage").files[0];processedAppLogo=null;if(!file)return;
+  if(file.size>5*1024*1024){message("appMessage","Original image must be 5 MB or smaller.",true);$("appImage").value="";return;}
+  if(!file.type.startsWith("image/")){message("appMessage","Please select an image file.",true);$("appImage").value="";return;}
+  try{
+    message("appMessage","Logo 512×512 (1:1) kore nicchi...");
+    const dataUrl=await compressLogo(file,"",true);
+    processedAppLogo={file,dataUrl};
+    $("appImagePreview").src=dataUrl;$("appImagePreviewWrap").classList.remove("hidden");
+    message("appMessage","Logo ready: 512×512 ✓");
+  }catch(err){console.error(err);message("appMessage",err?.message||"Logo process kora jayni.",true);$("appImage").value="";}
+});
 function validHttpUrl(value) { try { const u=new URL(value);return ["https:","http:"].includes(u.protocol); } catch{return false;} }
 
 // Compress the selected logo in the browser and store a small WebP data URL
 // in Firestore. This avoids requiring Firebase Cloud Storage / Blaze billing.
-async function compressLogo(file, existingUrl="") {
+async function compressLogo(file, existingUrl="", square512=false) {
   if (!file) return existingUrl;
   if (!("createImageBitmap" in window)) throw new Error("Your browser cannot process this image. Try Chrome.");
   const bitmap = await createImageBitmap(file);
-  const maxSide = 480;
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   const ctx = canvas.getContext("2d");
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  if (square512) {
+    // App logo: center-crop to 1:1, always output exactly 512x512
+    const side = Math.min(bitmap.width, bitmap.height);
+    const sx = Math.round((bitmap.width - side) / 2);
+    const sy = Math.round((bitmap.height - side) / 2);
+    canvas.width = 512; canvas.height = 512;
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, 512, 512);
+  } else {
+    const maxSide = 480;
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  }
   bitmap.close?.();
   let quality = 0.72;
   let dataUrl = canvas.toDataURL("image/webp", quality);
@@ -218,9 +239,9 @@ $("appForm")?.addEventListener("submit",async e=>{
   if(!validHttpUrl(downloadUrl)){message("appMessage","Enter a valid http or https download link.",true);return;}
   for(const id of ["appLatestUrl","appOriginalUrl"]){const v=$(id)?.value.trim();if(v&&!validHttpUrl(v)){message("appMessage","Latest/Original link must be a valid http or https link.",true);return;}}
   const file=$("appImage").files[0];
-  $("saveAppBtn").disabled=true;message("appMessage",file?"Compressing logo and publishing...":"Publishing app...");
+  $("saveAppBtn").disabled=true;message("appMessage",file?"Logo 512×512 kore publishing...":"Publishing app...");
   try{
-    let logoUrl=await compressLogo(file,selectedAppImageUrl);
+    let logoUrl=(file&&processedAppLogo&&processedAppLogo.file===file)?processedAppLogo.dataUrl:await compressLogo(file,selectedAppImageUrl,true);
     const logoUrlField=$("appLogoUrl")?.value.trim();
     if(!file&&logoUrlField){if(!validHttpUrl(logoUrlField)){message("appMessage","Icon/logo URL must be a valid http or https link.",true);return;} logoUrl=logoUrlField;}
     const data={name,description:$("appDescription").value.trim(),category,version:$("appVersion").value.trim(),type:"app",size:$("appSize").value.trim(),latestUpdateUrl:$("appLatestUrl").value.trim(),originalApkUrl:$("appOriginalUrl").value.trim(),updateInfo:$("appUpdateInfo").value.trim(),downloadUrl,logoUrl,updatedAt:serverTimestamp()};
