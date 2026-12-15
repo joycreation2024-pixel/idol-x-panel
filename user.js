@@ -145,10 +145,27 @@ function openPasswordGate(p,onOk){
     if(!pw){msg.textContent="Password dao";return;}
     if(await pwHash(pw)===p.downloadPasswordHash){
       boxes.forEach(b=>b.blur());
-      card.classList.add("pw-orbit");msg.textContent="";
-      setTimeout(()=>card.classList.add("pw-merge"),950);
-      setTimeout(()=>{card.classList.add("pw-done");ov.querySelector(".pw-title").textContent="Verified successfully";ov.querySelector(".pw-sub").innerHTML="Your download has been verified.";},1550);
-      setTimeout(()=>{ov.remove();onOk();},2450);
+      card.classList.add("pw-orbit");msg.textContent="Verifying…";msg.style.color="#4ade80";
+      // Web Animations API: spins visibly even if phone has
+      // prefers-reduced-motion / animations-off (CSS transitions were killed).
+      const orbit=[[97,-52],[33,52],[-33,-52],[-97,52]];
+      boxes.forEach((b,i)=>{
+        const [x,y]=orbit[i];
+        b.animate([
+          {transform:"translate(0,0) rotate(0deg)"},
+          {transform:`translate(${x*.6}px,${y-46}px) rotate(${i%2?-220:220}deg)`,offset:.55},
+          {transform:`translate(${x}px,${y}px) rotate(${i%2?-360:360}deg)`}
+        ],{duration:1100,delay:i*90,easing:"cubic-bezier(.34,1.3,.4,1)",fill:"forwards"});
+      });
+      setTimeout(()=>{card.classList.add("pw-merge");
+        boxes.forEach((b,i)=>{const [x,y]=orbit[i];
+          b.animate([
+            {transform:`translate(${x}px,${y}px) rotate(0deg) scale(1)`,opacity:1},
+            {transform:`translate(${x}px,0) rotate(${i%2?-540:540}deg) scale(.3)`,opacity:0}
+          ],{duration:650,easing:"ease-in",fill:"forwards"});});
+      },1250);
+      setTimeout(()=>{card.classList.add("pw-done");ov.querySelector(".pw-title").textContent="Verified successfully";ov.querySelector(".pw-sub").innerHTML="Your download has been verified.";msg.textContent="";},1950);
+      setTimeout(()=>{ov.remove();onOk();},2900);
     }else{
       card.classList.remove("pw-shake");void card.offsetWidth;card.classList.add("pw-shake");
       msg.textContent="❌ Wrong password — video-te dekho";msg.style.color="#fda4af";

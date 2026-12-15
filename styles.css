@@ -1031,4 +1031,9 @@ html[data-view="home"] .view-all-row{display:block}
 @keyframes firefly{0%{opacity:0;transform:translateY(8px)}30%,70%{opacity:.9}100%{opacity:0;transform:translateY(-22px) translateX(10px)}}
 .lamp-login #googleAdminLoginBtn{background:linear-gradient(110deg,#f5c542,#ffe27a);color:#171106;border:0;font-weight:900}
 @media(max-width:700px){.lamp-room{grid-template-columns:1fr;min-height:0}.lamp-scene{height:330px}.lamp-cone{top:96px;height:230px}.lamp-shade{top:66px}.lamp-bulb{top:94px}.lamp-pole{top:100px;height:190px}.lamp-base{bottom:34px}.lamp-chain{top:96px}.lamp-hint{bottom:8px}.lamp-login{padding:28px 22px;transform:translateY(18px)}}
-@media(prefers-reduced-motion:reduce){.pw-boxes input,.lamp-login,.lamp-cone{transition-duration:.01s!important}.lamp-chain i,.lamp-fireflies i{animation:none!important}}
+/* User explicitly wants lamp+OTP animation visible: do NOT kill under reduced-motion */
+.lamp-on .lamp-scene{background:radial-gradient(circle at 50% 34%,#f5c54255,#3a2a08 42%,#000 78%)}
+.lamp-on .lamp-cone{opacity:1!important;background:linear-gradient(#fff3b0f2,#f5c542aa 45%,transparent 82%);filter:blur(0) drop-shadow(0 0 26px #f5c542)}
+.lamp-on .lamp-bulb{background:#fffbe6!important;box-shadow:0 0 44px 22px #f5c542cc,0 0 90px 40px #f5c54266!important}
+.lamp-on .lamp-shade{box-shadow:inset 0 -8px 14px #f5c54288,0 0 24px #f5c54255}
+.pw-orbit .pw-boxes input{will-change:transform}

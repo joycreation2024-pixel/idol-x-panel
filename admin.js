@@ -11,11 +11,26 @@ function toast(text) { const el=$("toast"); el.textContent=text; el.classList.ad
 // Lamp gate first (15 Dec 2026): even with a saved Firebase session, the
 // dark lamp room shows first. Dashboard/login reveal only after chain pull.
 let lampOn = $("loginPanel").classList.contains("lamp-on");
+let lampRevealTimer = null;
 function setAdminView(user) {
   const allowed = !!user && ADMIN_UIDS.includes(user.uid);
   const reveal = allowed && lampOn;
-  $("loginPanel").classList.toggle("hidden", reveal);
-  $("dashboard").classList.toggle("hidden", !reveal);
+  clearTimeout(lampRevealTimer);
+  if (reveal) {
+    // Keep the lit lamp visible first (video: chain -> light glows -> login),
+    // only then swap to dashboard. Instant hide made the glow invisible.
+    $("loginPanel").classList.remove("hidden");
+    $("dashboard").classList.add("hidden");
+    lampRevealTimer = setTimeout(() => {
+      if (lampOn && currentUser && ADMIN_UIDS.includes(currentUser.uid)) {
+        $("loginPanel").classList.add("hidden");
+        $("dashboard").classList.remove("hidden");
+      }
+    }, 1500);
+  } else {
+    $("loginPanel").classList.remove("hidden");
+    $("dashboard").classList.add("hidden");
+  }
   if (user && !allowed) { message("loginMessage", "This account is not authorized as an administrator.", true); signOut(auth); }
 }
 window.addEventListener("lamp-toggle", e => { lampOn = !!e.detail?.on; setAdminView(currentUser); });
