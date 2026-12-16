@@ -3,7 +3,7 @@ import { onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOu
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, Timestamp, writeBatch, limit } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
-let currentUser = null, currentPanels = [], currentAds = [], currentSponsors = [], selectedImageUrl = "", selectedAppImageUrl = "", processedAppLogo = null;
+let currentUser = null, currentPanels = [], currentAds = [], currentSponsors = [], selectedImageUrl = "", selectedAppImageUrl = "", processedAppLogo = null, selectedAppCoverUrl = "", processedAppCover = null;
 function message(id, text, error=false) { const el=$(id); el.textContent=text; el.classList.toggle("error",error); }
 async function pwHash(pw){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("idolx:"+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 async function passwordField(inputId,clearId,existingId){if($(clearId)?.checked)return "";const v=$(inputId)?.value.trim();if(v)return pwHash(v);if(existingId){try{const s=await getDoc(doc(db,"panels",existingId));return s.data()?.downloadPasswordHash||"";}catch(_){return "";}}return "";}
@@ -150,20 +150,42 @@ function editApp(p) {
   $("appPassword").value="";$("appPasswordClear").checked=false;$("appPassword").placeholder=p.downloadPasswordHash?"🔐 Password set ache — notun likhle change hobe":"e.g. 5454 — blank = no password";setAppCategory(p.category||""); $("appVersion").value=p.version||""; $("appSize").value=p.size||"";
   $("appDownload").value=p.downloadUrl||""; $("appLatestUrl").value=p.latestUpdateUrl||"";
   $("appOriginalUrl").value=p.originalApkUrl||""; $("appUpdateInfo").value=p.updateInfo||"";
+  if($("appAbout"))$("appAbout").value=p.about||"";
+  if($("appDeveloper"))$("appDeveloper").value=p.developer||"";
+  if($("appEdition"))$("appEdition").value=p.edition||"";
+  if($("appPlayUrl"))$("appPlayUrl").value=p.playStoreUrl||"";
+  if($("appStoreUrl"))$("appStoreUrl").value=p.appStoreUrl||"";
   selectedAppImageUrl=p.logoUrl||""; $("appLogoUrl").value=/^https?:/.test(p.logoUrl||"")?p.logoUrl:"";
   $("appImagePreviewWrap").classList.toggle("hidden",!selectedAppImageUrl);
   if(selectedAppImageUrl)$("appImagePreview").src=selectedAppImageUrl;
+  selectedAppCoverUrl=p.coverUrl||"";processedAppCover=null;
+  if($("appCoverUrl"))$("appCoverUrl").value=/^https?:/.test(p.coverUrl||"")?p.coverUrl:"";
+  $("appCoverPreviewWrap")?.classList.toggle("hidden",!selectedAppCoverUrl);
+  if(selectedAppCoverUrl&&$("appCoverPreview"))$("appCoverPreview").src=selectedAppCoverUrl;
   $("appFormTitle").textContent="📱 Edit app — version & links update koro";
   $("saveAppBtn").textContent="💾 Save app update ↗";
   $("cancelAppEditBtn").classList.remove("hidden");$("appsSection")?.scrollIntoView({behavior:"smooth"});
 }
 function resetAppForm() {
-  $("appForm").reset();$("appId").value="";selectedAppImageUrl="";processedAppLogo=null;setAppCategory("");
-  $("appImagePreviewWrap").classList.add("hidden");$("appFormTitle").textContent="Add new app";
+  $("appForm").reset();$("appId").value="";selectedAppImageUrl="";processedAppLogo=null;selectedAppCoverUrl="";processedAppCover=null;setAppCategory("");
+  $("appImagePreviewWrap").classList.add("hidden");$("appCoverPreviewWrap")?.classList.add("hidden");$("appFormTitle").textContent="Add new app";
   $("saveAppBtn").textContent="📱 Publish app ↗";$("cancelAppEditBtn").classList.add("hidden");message("appMessage","");
 }
 $("cancelAppEditBtn")?.addEventListener("click",resetAppForm);
 $("appLogoUrl")?.addEventListener("input",()=>{const v=$("appLogoUrl").value.trim();if(validHttpUrl(v)){$("appImagePreview").src=v;$("appImagePreviewWrap").classList.remove("hidden");}});
+$("appCoverUrl")?.addEventListener("input",()=>{const v=$("appCoverUrl").value.trim();if(validHttpUrl(v)){$("appCoverPreview").src=v;$("appCoverPreviewWrap").classList.remove("hidden");}});
+$("appCoverImage")?.addEventListener("change",async()=>{
+  const file=$("appCoverImage").files[0];processedAppCover=null;if(!file)return;
+  if(file.size>5*1024*1024){message("appMessage","Cover image must be 5 MB or smaller.",true);$("appCoverImage").value="";return;}
+  if(!file.type.startsWith("image/")){message("appMessage","Please select a cover image file.",true);$("appCoverImage").value="";return;}
+  try{
+    message("appMessage","Cover 960×540 (16:9) kore nicchi...");
+    const dataUrl=await compressCover(file,"");
+    processedAppCover={file,dataUrl};
+    $("appCoverPreview").src=dataUrl;$("appCoverPreviewWrap").classList.remove("hidden");
+    message("appMessage","Cover ready: 960×540 ✓");
+  }catch(err){console.error(err);message("appMessage",err?.message||"Cover process kora jayni.",true);$("appCoverImage").value="";}
+});
 function bindImagePreview(inputId,msgId,previewId,wrapId){
   $(inputId)?.addEventListener("change",()=>{
     const file=$(inputId).files[0];if(!file)return;
@@ -220,6 +242,30 @@ async function compressLogo(file, existingUrl="", square512=false) {
   if (dataUrl.length > 650000) throw new Error("Logo is too detailed/large after compression. Choose a smaller image.");
   return dataUrl;
 }
+// App cover: center-crop to exact 16:9, output 960x540 WebP data URL.
+async function compressCover(file, existingUrl="") {
+  if (!file) return existingUrl;
+  if (!("createImageBitmap" in window)) throw new Error("Your browser cannot process this image. Try Chrome.");
+  const bitmap = await createImageBitmap(file);
+  const target = 16/9, srcRatio = bitmap.width/bitmap.height;
+  let sw, sh, sx, sy;
+  if (srcRatio > target) { sh = bitmap.height; sw = Math.round(sh*target); sx = Math.round((bitmap.width-sw)/2); sy = 0; }
+  else { sw = bitmap.width; sh = Math.round(sw/target); sx = 0; sy = Math.round((bitmap.height-sh)/2); }
+  const canvas = document.createElement("canvas");
+  canvas.width = 960; canvas.height = 540;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, 960, 540);
+  bitmap.close?.();
+  let quality = 0.7;
+  let dataUrl = canvas.toDataURL("image/webp", quality);
+  while (dataUrl.length > 420000 && quality > 0.32) {
+    quality -= 0.08;
+    dataUrl = canvas.toDataURL("image/webp", quality);
+  }
+  if (dataUrl.length > 480000) throw new Error("Cover is too detailed/large after compression. Choose a simpler cover.");
+  return dataUrl;
+}
 function publishErrorText(err){
   return err?.code === "permission-denied" ? "Firestore permission denied. Check Admin UID and Firestore Rules." :
     err?.code === "resource-exhausted" ? "Firestore document size limit reached. Use a smaller logo." :
@@ -252,14 +298,18 @@ $("appForm")?.addEventListener("submit",async e=>{
   const name=$("appName").value.trim(), downloadUrl=$("appDownload").value.trim(), category=appCategoryValue();
   if(!category){message("appMessage","App category select koro.",true);return;}
   if(!validHttpUrl(downloadUrl)){message("appMessage","Enter a valid http or https download link.",true);return;}
-  for(const id of ["appLatestUrl","appOriginalUrl"]){const v=$(id)?.value.trim();if(v&&!validHttpUrl(v)){message("appMessage","Latest/Original link must be a valid http or https link.",true);return;}}
+  for(const id of ["appLatestUrl","appOriginalUrl","appPlayUrl","appStoreUrl"]){const v=$(id)?.value.trim();if(v&&!validHttpUrl(v)){message("appMessage","Latest/Original/Store link must be a valid http or https link.",true);return;}}
   const file=$("appImage").files[0];
   $("saveAppBtn").disabled=true;message("appMessage",file?"Logo 512×512 kore publishing...":"Publishing app...");
   try{
     let logoUrl=(file&&processedAppLogo&&processedAppLogo.file===file)?processedAppLogo.dataUrl:await compressLogo(file,selectedAppImageUrl,true);
     const logoUrlField=$("appLogoUrl")?.value.trim();
     if(!file&&logoUrlField){if(!validHttpUrl(logoUrlField)){message("appMessage","Icon/logo URL must be a valid http or https link.",true);return;} logoUrl=logoUrlField;}
-    const data={downloadPasswordHash:await passwordField("appPassword","appPasswordClear",$("appId").value),name,description:$("appDescription").value.trim(),category,version:$("appVersion").value.trim(),type:"app",size:$("appSize").value.trim(),latestUpdateUrl:$("appLatestUrl").value.trim(),originalApkUrl:$("appOriginalUrl").value.trim(),updateInfo:$("appUpdateInfo").value.trim(),downloadUrl,logoUrl,updatedAt:serverTimestamp()};
+    const coverFile=$("appCoverImage")?.files[0];
+    let coverUrl=(coverFile&&processedAppCover&&processedAppCover.file===coverFile)?processedAppCover.dataUrl:await compressCover(coverFile,selectedAppCoverUrl);
+    const coverUrlField=$("appCoverUrl")?.value.trim();
+    if(!coverFile&&coverUrlField){if(!validHttpUrl(coverUrlField)){message("appMessage","Cover URL must be a valid http or https link.",true);return;} coverUrl=coverUrlField;}
+    const data={downloadPasswordHash:await passwordField("appPassword","appPasswordClear",$("appId").value),name,description:$("appDescription").value.trim(),category,version:$("appVersion").value.trim(),type:"app",size:$("appSize").value.trim(),latestUpdateUrl:$("appLatestUrl").value.trim(),originalApkUrl:$("appOriginalUrl").value.trim(),updateInfo:$("appUpdateInfo").value.trim(),about:$("appAbout")?.value.trim()||"",developer:$("appDeveloper")?.value.trim()||"",edition:$("appEdition")?.value.trim()||"",playStoreUrl:$("appPlayUrl")?.value.trim()||"",appStoreUrl:$("appStoreUrl")?.value.trim()||"",downloadUrl,logoUrl,coverUrl,updatedAt:serverTimestamp()};
     const id=$("appId").value;
     if(id){await updateDoc(doc(db,"panels",id),data);await logAdminAction("app.update",id,"Updated app: "+data.name);toast("App updated successfully.");}
     else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("app.create",created.id,"Created app: "+data.name);toast("App published successfully.");}

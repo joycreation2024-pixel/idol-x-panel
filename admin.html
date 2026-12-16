@@ -6,7 +6,7 @@
      like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=64c7345f-9852-4387-a16f-4ee8fe2a0c15
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. --><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex,nofollow" /><meta name="theme-color" content="#09070f" />
-  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="/idol-x-panel/idol-x-logo.jpg" /><link rel="stylesheet" href="/idol-x-panel/styles.css?v=38" />
+  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="/idol-x-panel/idol-x-logo.jpg" /><link rel="stylesheet" href="/idol-x-panel/styles.css?v=39" />
 </head>
 <body class="admin-body">
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -79,12 +79,19 @@
             <label>App logo — Choose File (separate from size)<input id="appImage" type="file" accept="image/png,image/jpeg,image/webp" /><small class="field-hint">PNG, JPG or WEBP, max 5 MB. Any size OK — auto center-cropped &amp; resized to 512×512 (1:1) before saving.</small></label>
             <label>…or app icon / logo URL<input id="appLogoUrl" type="url" placeholder="https://.../icon.png (optional, upload wins)" /></label>
             <div class="image-preview app-logo-preview hidden" id="appImagePreviewWrap"><img id="appImagePreview" alt="Selected app logo preview" /></div>
+            <label>App cover photo (optional, 16:9)<input id="appCoverImage" type="file" accept="image/png,image/jpeg,image/webp" /><small class="field-hint">Beautiful wide cover — any size OK, auto center-cropped to 960×540 (16:9). Shows in Discover + app details. No cover = icon shows instead.</small></label>
+            <label>…or cover photo URL<input id="appCoverUrl" type="url" placeholder="https://.../cover.jpg (optional, upload wins)" /></label>
+            <div class="image-preview app-cover-preview hidden" id="appCoverPreviewWrap"><img id="appCoverPreview" alt="Selected app cover preview" /></div>
             <label>Download link<input id="appDownload" type="url" required placeholder="https://..." /></label>
             <label>🔐 Download password (optional)<input id="appPassword" type="text" maxlength="24" autocomplete="off" placeholder="e.g. 5454 — blank = no password / keep old" /><small class="field-hint">4-digit dile user OTP box-e password diye download korbe. Video-te password dekhiye dio.</small></label>
             <label class="check-label"><input id="appPasswordClear" type="checkbox" /> Remove download password</label>
             <label>⬆ Latest update link<input id="appLatestUrl" type="url" placeholder="https://... latest version download" /></label>
             <label>📦 Original APK link<input id="appOriginalUrl" type="url" placeholder="https://... original APK" /></label>
             <label>Latest post / update info<textarea id="appUpdateInfo" rows="2" maxlength="500" placeholder="e.g. v2.1 update: new features, bug fix..."></textarea></label>
+            <label>About this app (detail page)<textarea id="appAbout" rows="5" maxlength="2000" placeholder="Full about text — features, what's new, how to use... (detail page-e About section-e dekhabe)"></textarea></label>
+            <div class="two-fields"><label>Developer / uploaded by<input id="appDeveloper" maxlength="60" placeholder="e.g. Garena / IDOL X PANEL" /></label><label>Edition<input id="appEdition" maxlength="40" placeholder="e.g. Mod / VIP / Original" /></label></div>
+            <div class="two-fields"><label>▶ Google Play Store link (optional)<input id="appPlayUrl" type="url" placeholder="https://play.google.com/store/apps/details?id=..." /></label><label>🍎 App Store link (optional)<input id="appStoreUrl" type="url" placeholder="https://apps.apple.com/..." /></label></div>
+            <small class="field-hint">Play/App Store link dilei detail page-e button dekhabe — na dile dekhabe na.</small>
             <div class="form-buttons"><button class="primary-btn" type="submit" id="saveAppBtn">📱 Publish app ↗</button><button class="secondary-btn hidden" type="button" id="cancelAppEditBtn">Cancel edit</button></div>
             <p class="form-message" id="appMessage"></p>
           </form>
@@ -238,6 +245,6 @@
   </main>
   <div class="toast" id="toast" role="status"></div>
   <script>(()=>{const panel=document.getElementById("loginPanel"),chain=document.getElementById("lampChain"),ff=panel.querySelector(".lamp-fireflies");for(let i=0;i<22;i++){const d=document.createElement("i");d.style.left=(8+Math.random()*84)+"%";d.style.top=(18+Math.random()*68)+"%";d.style.animationDelay=(Math.random()*4)+"s";ff.append(d);}chain.onclick=()=>{chain.classList.remove("pulling");void chain.offsetWidth;chain.classList.add("pulling");setTimeout(()=>{const on=panel.classList.toggle("lamp-on");chain.setAttribute("aria-pressed",on);panel.querySelector(".lamp-hint").textContent=on?"💡 Abar tanle light off hobe":"💡 Chain-ta tano — light jalao";window.dispatchEvent(new CustomEvent("lamp-toggle",{detail:{on}}));},180);};})();</script>
-  <script type="module" src="/idol-x-panel/admin.js?v=34"></script>
+  <script type="module" src="/idol-x-panel/admin.js?v=35"></script>
 </body>
 </html>

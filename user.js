@@ -13,6 +13,7 @@ let pendingDownloadUrl = "";
 let pendingDownloadPanel = null;
 let activeFilter = "all";
 let downloadCounts = {};
+let downloadRecentCounts = {};
 let reviewStats = {};
 let publicReviews = [];
 let soundOn = true;
@@ -236,7 +237,7 @@ function showPanelDetail(p){
   d.className="panel-detail";d.innerHTML="";
   const back=document.createElement("button");back.type="button";back.className="secondary-btn detail-back";back.textContent=isApp(p)?"← All apps":"← All panels";
   back.onclick=()=>{exitDetailMode(true,isApp(p)?"apps":"panels");window.scrollTo({top:0,behavior:"smooth"});};
-  const img=document.createElement("img");img.decoding="async";img.src=p.logoUrl||"/idol-x-panel/idol-x-logo.jpg";img.alt=p.name||"";
+  const img=document.createElement("img");img.decoding="async";const useCover=isApp(p)&&p.coverUrl;img.src=(useCover?p.coverUrl:p.logoUrl)||"/idol-x-panel/idol-x-logo.jpg";img.alt=p.name||"";if(useCover)img.className="detail-cover";
   img.onerror=()=>{img.onerror=null;img.src="/idol-x-panel/idol-x-logo.jpg";};
   const eyebrow=document.createElement("div");eyebrow.className="eyebrow detail-eyebrow";
   eyebrow.innerHTML=isApp(p)?"<i></i> APP DETAILS":"<i></i> PANEL DETAILS";
@@ -247,7 +248,7 @@ function showPanelDetail(p){
   const rating=reviewStats[p.id];
   meta.textContent=`${p.category||(isApp(p)?"APP":"PANEL")} · ${p.version?"VERSION "+p.version:"LATEST UPDATE"}${p.size?" · "+p.size:""} · ↓ ${downloadCounts[p.id]||0} downloads${rating?.count?` · ★ ${rating.avg.toFixed(1)} (${rating.count})`:""}`;
   const row=document.createElement("div");row.className="detail-actions";
-  const dl=document.createElement("a");dl.className="download-btn";dl.textContent=isApp(p)?"Download app ↗":"Download panel ↗";
+  const dl=document.createElement("a");dl.className="download-btn";dl.textContent=isApp(p)?"⬇ Download APK ↗":"Download panel ↗";
   dl.href=safeUrl(p.downloadUrl);dl.target="_blank";dl.rel="noopener noreferrer";wireDownload(dl,p);
   const share=document.createElement("button");share.type="button";share.className="secondary-btn detail-share";share.textContent="🔗 Copy / Share";
   share.onclick=()=>sharePanel(p);
@@ -267,6 +268,42 @@ function showPanelDetail(p){
   const topbar=document.createElement("div");topbar.className="detail-topbar";topbar.append(back,eyebrow);
   const info=document.createElement("div");info.className="detail-info";info.append(topbar,h,desc,meta,row,follow,socials);
   d.append(img,info);
+  if(isApp(p)){
+    // APKPure-style app detail: About + App Information + store links (only real filled data).
+    const aboutText=(p.about||"").trim();
+    if(aboutText||p.updateInfo){
+      const sec=document.createElement("section");sec.className="app-detail-sec";
+      const sh=document.createElement("h2");sh.textContent=`About ${p.name||"this app"}`;sec.append(sh);
+      if(aboutText){const ap=document.createElement("p");ap.className="app-about-text";ap.textContent=aboutText;sec.append(ap);}
+      d.append(sec);
+    }
+    const rows=[];
+    if(p.version)rows.push(["Version",p.version]);
+    if(p.edition)rows.push(["Edition",p.edition]);
+    if(p.size)rows.push(["Size",p.size]);
+    if(p.category)rows.push(["Category",p.category]);
+    const upd=appTime(p)?new Date(appTime(p)).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"";
+    if(upd)rows.push(["Update date",upd]);
+    rows.push(["Uploaded by",p.developer||"IDOL X PANEL"]);
+    if(downloadCounts[p.id])rows.push(["Downloads",String(downloadCounts[p.id])]);
+    if(rating?.count)rows.push(["Rating",`★ ${rating.avg.toFixed(1)} (${rating.count} reviews)`]);
+    const isec=document.createElement("section");isec.className="app-detail-sec";
+    const ih=document.createElement("h2");ih.textContent="App Information";isec.append(ih);
+    const table=document.createElement("div");table.className="app-info-table";
+    rows.forEach(([k,v])=>{const r=document.createElement("div");r.className="app-info-row";
+      const kk=document.createElement("span");kk.textContent=k;
+      const vv=document.createElement("b");vv.textContent=v;
+      r.append(kk,vv);table.append(r);});
+    isec.append(table);d.append(isec);
+    const stores=[["▶ Available on Google Play Store",p.playStoreUrl],["🍎 Available on App Store",p.appStoreUrl]]
+      .filter(([,u])=>safeUrl(u)!=="#");
+    if(stores.length){
+      const ssec=document.createElement("section");ssec.className="app-detail-sec app-store-links";
+      stores.forEach(([label,u])=>{const a=document.createElement("a");a.className="secondary-btn app-store-btn";
+        a.textContent=label+" ↗";a.href=safeUrl(u);a.target="_blank";a.rel="noopener noreferrer";ssec.append(a);});
+      d.append(ssec);
+    }
+  }
   window.scrollTo({top:0,behavior:"auto"});
 }
 function showPanelNotFound(){
@@ -654,11 +691,14 @@ onSnapshot(doc(db,"siteSettings","maintenance"),snap=>{
 
 // Approximate, client-reported download events; no personal identifiers are stored.
 onSnapshot(query(collection(db,"downloadEvents"),orderBy("createdAt","desc"),limit(500)),snap=>{
-  downloadCounts={};snap.docs.forEach(d=>{const x=d.data();if(x.panelId)downloadCounts[x.panelId]=(downloadCounts[x.panelId]||0)+1;});
-  renderTrending();render();
+  downloadCounts={};downloadRecentCounts={};const dayAgo=Date.now()-24*60*60*1000;
+  snap.docs.forEach(d=>{const x=d.data();if(!x.panelId)return;downloadCounts[x.panelId]=(downloadCounts[x.panelId]||0)+1;
+    const t=x.createdAt?.toMillis?x.createdAt.toMillis():(x.createdAt?.seconds?x.createdAt.seconds*1000:0);
+    if(t>dayAgo)downloadRecentCounts[x.panelId]=(downloadRecentCounts[x.panelId]||0)+1;});
+  renderTrending();render();renderApps();
 },err=>console.warn("Download stats unavailable",err));
 onSnapshot(query(collection(db,"panelReviews"),where("status","==","approved"),limit(500)),snap=>{
-  reviewStats={};snap.docs.forEach(d=>{const r=d.data();if(!r.panelId)return;const x=reviewStats[r.panelId]||(reviewStats[r.panelId]={sum:0,count:0,avg:0});x.sum+=Number(r.rating)||0;x.count++;x.avg=x.sum/x.count;});renderTrending();render();
+  reviewStats={};snap.docs.forEach(d=>{const r=d.data();if(!r.panelId)return;const x=reviewStats[r.panelId]||(reviewStats[r.panelId]={sum:0,count:0,avg:0});x.sum+=Number(r.rating)||0;x.count++;x.avg=x.sum/x.count;});renderTrending();render();renderApps();
 },err=>console.warn("Review stats unavailable",err));
 function renderTrending(){
   const section=$("trendingSection"),grid=$("trendingGrid");
@@ -728,9 +768,83 @@ onSnapshot(adsQuery, snapshot => {
 
 
 // --- Rare Apps section: same Firestore "panels" collection, type==="app" ---
+// APKPure-style store sections (16 Dec 2026): Discover / Popular / Latest Update.
+// Honest data only: Popular ranks by real download events (last 24h when any
+// exist, else all-time and the heading says so); ★ shows only real ratings.
+function appTime(p){const c=p.updatedAt||p.createdAt;if(!c)return 0;if(typeof c.toMillis==="function")return c.toMillis();if(typeof c.seconds==="number")return c.seconds*1000;const t=new Date(c).getTime();return Number.isFinite(t)?t:0;}
+function appIconEl(p,cls){
+  const box=document.createElement("span");box.className=cls;
+  if(p.logoUrl){const img=document.createElement("img");img.src=p.logoUrl;img.alt="";img.loading="lazy";img.decoding="async";img.onerror=()=>{box.replaceChildren();const x=document.createElement("span");x.className="fallback-x";x.textContent="X";box.append(x);};box.append(img);}
+  else{const x=document.createElement("span");x.className="fallback-x";x.textContent="X";box.append(x);}
+  return box;
+}
+function appMetaText(p){
+  const r=reviewStats[p.id];
+  if(r?.count)return `★ ${r.avg.toFixed(1)}`;
+  if(downloadCounts[p.id])return `↓ ${downloadCounts[p.id]}`;
+  return p.category||"APP";
+}
+function buildAppTile(p,rank){
+  const tile=document.createElement("button");tile.type="button";tile.className="app-tile";
+  tile.setAttribute("aria-label",`Open ${p.name||"app"}`);
+  if(rank){const b=document.createElement("span");b.className="app-rank rank-"+rank;b.textContent=rank;tile.append(b);}
+  if(p.coverUrl&&!rank){
+    tile.classList.add("app-tile-cover");
+    const cov=document.createElement("span");cov.className="app-cover";
+    const img=document.createElement("img");img.src=p.coverUrl;img.alt="";img.loading="lazy";img.decoding="async";
+    img.onerror=()=>{cov.replaceWith(appIconEl(p,"app-icon"));tile.classList.remove("app-tile-cover");};
+    cov.append(img);tile.append(cov);
+  }else tile.append(appIconEl(p,"app-icon"));
+  const name=document.createElement("span");name.className="app-tile-name";name.textContent=p.name||"Untitled app";
+  const meta=document.createElement("span");meta.className="app-tile-meta";meta.textContent=appMetaText(p);
+  tile.append(name,meta);
+  tile.onclick=()=>openPanel(p);
+  return tile;
+}
+function buildAppLatestRow(p){
+  const row=document.createElement("article");row.className="app-latest-row";
+  const main=document.createElement("button");main.type="button";main.className="app-latest-main";
+  main.setAttribute("aria-label",`Open ${p.name||"app"}`);
+  const txt=document.createElement("span");txt.className="app-latest-text";
+  const name=document.createElement("b");name.textContent=p.name||"Untitled app";
+  const sub=document.createElement("small");
+  const d=appTime(p)?new Date(appTime(p)).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"";
+  sub.textContent=[p.version||"",d?`Update: ${d}`:"",p.size||""].filter(Boolean).join(" · ")||(p.category||"APP");
+  txt.append(name,sub);
+  main.append(appIconEl(p,"app-icon app-icon-sm"),txt);
+  main.onclick=()=>openPanel(p);
+  const dl=document.createElement("a");dl.className="app-dl-btn";dl.textContent="Download";
+  dl.href=safeUrl(p.downloadUrl);dl.target="_blank";dl.rel="noopener noreferrer";
+  wireDownload(dl,p);
+  row.append(main,dl);
+  return row;
+}
+function renderAppShowcase(apps){
+  const wrap=$("appShowcase");if(!wrap)return;
+  const byNew=(a,b)=>appTime(b)-appTime(a);
+  const fill=(secId,rowId,items,build)=>{
+    const sec=$(secId),row=$(rowId);if(!sec||!row)return;
+    sec.classList.toggle("hidden",!items.length);
+    const frag=document.createDocumentFragment();
+    items.forEach((p,i)=>frag.append(build(p,i)));
+    row.replaceChildren(frag);
+  };
+  fill("appDiscoverSec","appDiscoverRow",[...apps].sort(byNew).slice(0,12),p=>buildAppTile(p));
+  const hasRecent=apps.some(p=>(downloadRecentCounts[p.id]||0)>0);
+  const title=$("appPopularTitle");
+  if(title)title.textContent=hasRecent?"Popular Apps in Last 24 Hours":"Popular Apps";
+  const popular=[...apps].sort((a,b)=>
+    ((hasRecent?(downloadRecentCounts[b.id]||0)-(downloadRecentCounts[a.id]||0):0))
+    ||((downloadCounts[b.id]||0)-(downloadCounts[a.id]||0))
+    ||((reviewStats[b.id]?.avg||0)-(reviewStats[a.id]?.avg||0))
+    ||byNew(a,b)).slice(0,12);
+  fill("appPopularSec","appPopularRow",popular,(p,i)=>buildAppTile(p,i<3?i+1:0));
+  fill("appLatestSec","appLatestList",[...apps].sort(byNew).slice(0,8),p=>buildAppLatestRow(p));
+}
 function renderApps(){
   const grid=$("appGrid");if(!grid)return;
   const apps=panels.filter(isApp);
+  renderAppShowcase(apps);
   const cats=[...new Set(apps.map(p=>p.category||"Other"))].sort();
   const select=$("appCategoryFilter");
   if(select){const old=select.value;select.innerHTML='<option value="all">All categories</option>';cats.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;select.append(o);});select.value=cats.includes(old)?old:"all";}
