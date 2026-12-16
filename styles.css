@@ -1210,3 +1210,6 @@ html[data-view="home"] #apps{display:none!important}
 .related-sec{grid-column:1/-1}
 .app-icon img,.app-cover img,.panel-image img{aspect-ratio:1}
 .app-cover img{aspect-ratio:16/9}
+
+/* YouTube video per panel/app (16 Dec 2026) */
+.panel-image{position:relative}.yt-badge{position:absolute;right:10px;bottom:10px;z-index:3;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#ff0033;color:#fff;font-size:11px;line-height:1;box-shadow:0 4px 14px #0009;border:1px solid #ffffff55;pointer-events:none}.app-tile{position:relative}.app-tile .yt-badge{right:6px;top:6px;bottom:auto;width:22px;height:22px;font-size:9px}.yt-video-sec{margin-top:18px}.yt-embed{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#000}.yt-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.yt-watch-btn{margin-top:12px;display:inline-flex}

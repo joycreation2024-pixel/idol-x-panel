@@ -6,6 +6,7 @@ const $ = id => document.getElementById(id);
 let currentUser = null, currentPanels = [], currentAds = [], currentSponsors = [], selectedImageUrl = "", selectedAppImageUrl = "", processedAppLogo = null, selectedAppCoverUrl = "", processedAppCover = null;
 function message(id, text, error=false) { const el=$(id); el.textContent=text; el.classList.toggle("error",error); }
 async function pwHash(pw){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("idolx:"+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+function youtubeId(v){const s=String(v||"").trim();if(!s)return "";let m=s.match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#].*)?$/);if(m)return m[1];if(/^[A-Za-z0-9_-]{11}$/.test(s))return s;return null;}
 async function passwordField(inputId,clearId,existingId){if($(clearId)?.checked)return "";const v=$(inputId)?.value.trim();if(v)return pwHash(v);if(existingId){try{const s=await getDoc(doc(db,"panels",existingId));return s.data()?.downloadPasswordHash||"";}catch(_){return "";}}return "";}
 function toast(text) { const el=$("toast"); el.textContent=text; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2800); }
 // Lamp gate first (15 Dec 2026): even with a saved Firebase session, the
@@ -118,7 +119,7 @@ function renderManageList() {
 function editPanel(p) {
   switchAdminTab("panels");
   $("panelId").value=p.id; $("panelName").value=p.name||""; $("panelDescription").value=p.description||"";
-  $("panelPassword").value="";$("panelPasswordClear").checked=false;$("panelPassword").placeholder=p.downloadPasswordHash?"🔐 Password set ache — notun likhle change hobe":"e.g. 5454 — blank = no password";$("panelCategory").value=p.category||""; $("panelVersion").value=p.version||""; $("panelDownload").value=p.downloadUrl||"";
+  $("panelPassword").value="";$("panelPasswordClear").checked=false;$("panelPassword").placeholder=p.downloadPasswordHash?"🔐 Password set ache — notun likhle change hobe":"e.g. 5454 — blank = no password";$("panelCategory").value=p.category||""; $("panelVersion").value=p.version||""; $("panelDownload").value=p.downloadUrl||""; if($("panelYoutube"))$("panelYoutube").value=p.youtubeUrl||"";
   selectedImageUrl=p.logoUrl||""; $("imagePreviewWrap").classList.toggle("hidden",!selectedImageUrl);
   if(selectedImageUrl)$("imagePreview").src=selectedImageUrl;
   $("formTitle").textContent="Edit panel";$("savePanelBtn").textContent="Save changes ↗";
@@ -148,7 +149,7 @@ function editApp(p) {
   switchAdminTab("apps");
   $("appId").value=p.id; $("appName").value=p.name||""; $("appDescription").value=p.description||"";
   $("appPassword").value="";$("appPasswordClear").checked=false;$("appPassword").placeholder=p.downloadPasswordHash?"🔐 Password set ache — notun likhle change hobe":"e.g. 5454 — blank = no password";setAppCategory(p.category||""); $("appVersion").value=p.version||""; $("appSize").value=p.size||"";
-  $("appDownload").value=p.downloadUrl||""; $("appLatestUrl").value=p.latestUpdateUrl||"";
+  $("appDownload").value=p.downloadUrl||""; if($("appYoutube"))$("appYoutube").value=p.youtubeUrl||""; $("appLatestUrl").value=p.latestUpdateUrl||"";
   $("appOriginalUrl").value=p.originalApkUrl||""; $("appUpdateInfo").value=p.updateInfo||"";
   if($("appAbout"))$("appAbout").value=p.about||"";
   if($("appDeveloper"))$("appDeveloper").value=p.developer||"";
@@ -276,12 +277,15 @@ $("panelForm").addEventListener("submit",async e=>{
   e.preventDefault();
   if(!currentUser||!ADMIN_UIDS.includes(currentUser.uid)){message("panelMessage","Admin access required.",true);return;}
   const name=$("panelName").value.trim(), downloadUrl=$("panelDownload").value.trim();
+  const ytRaw=$("panelYoutube")?.value.trim()||"", ytId=youtubeId(ytRaw);
+  if(ytRaw&&!ytId){message("panelMessage","YouTube link thik na — youtu.be/... ba youtube.com/watch?v=... link dao.",true);return;}
+  const youtubeUrl=ytId?`https://www.youtube.com/watch?v=${ytId}`:"";
   if(!validHttpUrl(downloadUrl)){message("panelMessage","Enter a valid http or https download link.",true);return;}
   const file=$("panelImage").files[0];
   $("savePanelBtn").disabled=true;message("panelMessage",file?"Compressing logo and publishing...":"Publishing panel...");
   try{
     const logoUrl=await compressLogo(file,selectedImageUrl);
-    const data={downloadPasswordHash:await passwordField("panelPassword","panelPasswordClear",$("panelId").value),name,description:$("panelDescription").value.trim(),category:$("panelCategory").value.trim(),version:$("panelVersion").value.trim(),type:"panel",downloadUrl,logoUrl,updatedAt:serverTimestamp()};
+    const data={downloadPasswordHash:await passwordField("panelPassword","panelPasswordClear",$("panelId").value),name,description:$("panelDescription").value.trim(),category:$("panelCategory").value.trim(),version:$("panelVersion").value.trim(),type:"panel",downloadUrl,youtubeUrl,logoUrl,updatedAt:serverTimestamp()};
     const id=$("panelId").value;
     if(id){await updateDoc(doc(db,"panels",id),data);await logAdminAction("panel.update",id,"Updated panel: "+data.name);toast("Panel updated successfully.");}
     else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("panel.create",created.id,"Created panel: "+data.name);toast("Panel published successfully.");}
@@ -296,6 +300,9 @@ $("appForm")?.addEventListener("submit",async e=>{
   e.preventDefault();
   if(!currentUser||!ADMIN_UIDS.includes(currentUser.uid)){message("appMessage","Admin access required.",true);return;}
   const name=$("appName").value.trim(), downloadUrl=$("appDownload").value.trim(), category=appCategoryValue();
+  const ytRaw=$("appYoutube")?.value.trim()||"", ytId=youtubeId(ytRaw);
+  if(ytRaw&&!ytId){message("appMessage","YouTube link thik na — youtu.be/... ba youtube.com/watch?v=... link dao.",true);return;}
+  const youtubeUrl=ytId?`https://www.youtube.com/watch?v=${ytId}`:"";
   if(!category){message("appMessage","App category select koro.",true);return;}
   if(!validHttpUrl(downloadUrl)){message("appMessage","Enter a valid http or https download link.",true);return;}
   for(const id of ["appLatestUrl","appOriginalUrl","appPlayUrl","appStoreUrl"]){const v=$(id)?.value.trim();if(v&&!validHttpUrl(v)){message("appMessage","Latest/Original/Store link must be a valid http or https link.",true);return;}}
@@ -309,7 +316,7 @@ $("appForm")?.addEventListener("submit",async e=>{
     let coverUrl=(coverFile&&processedAppCover&&processedAppCover.file===coverFile)?processedAppCover.dataUrl:await compressCover(coverFile,selectedAppCoverUrl);
     const coverUrlField=$("appCoverUrl")?.value.trim();
     if(!coverFile&&coverUrlField){if(!validHttpUrl(coverUrlField)){message("appMessage","Cover URL must be a valid http or https link.",true);return;} coverUrl=coverUrlField;}
-    const data={downloadPasswordHash:await passwordField("appPassword","appPasswordClear",$("appId").value),name,description:$("appDescription").value.trim(),category,version:$("appVersion").value.trim(),type:"app",size:$("appSize").value.trim(),latestUpdateUrl:$("appLatestUrl").value.trim(),originalApkUrl:$("appOriginalUrl").value.trim(),updateInfo:$("appUpdateInfo").value.trim(),about:$("appAbout")?.value.trim()||"",developer:$("appDeveloper")?.value.trim()||"",edition:$("appEdition")?.value.trim()||"",playStoreUrl:$("appPlayUrl")?.value.trim()||"",appStoreUrl:$("appStoreUrl")?.value.trim()||"",downloadUrl,logoUrl,coverUrl,updatedAt:serverTimestamp()};
+    const data={downloadPasswordHash:await passwordField("appPassword","appPasswordClear",$("appId").value),name,description:$("appDescription").value.trim(),category,version:$("appVersion").value.trim(),type:"app",size:$("appSize").value.trim(),latestUpdateUrl:$("appLatestUrl").value.trim(),originalApkUrl:$("appOriginalUrl").value.trim(),updateInfo:$("appUpdateInfo").value.trim(),about:$("appAbout")?.value.trim()||"",developer:$("appDeveloper")?.value.trim()||"",edition:$("appEdition")?.value.trim()||"",playStoreUrl:$("appPlayUrl")?.value.trim()||"",appStoreUrl:$("appStoreUrl")?.value.trim()||"",downloadUrl,youtubeUrl,logoUrl,coverUrl,updatedAt:serverTimestamp()};
     const id=$("appId").value;
     if(id){await updateDoc(doc(db,"panels",id),data);await logAdminAction("app.update",id,"Updated app: "+data.name);toast("App updated successfully.");}
     else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("app.create",created.id,"Created app: "+data.name);toast("App published successfully.");}

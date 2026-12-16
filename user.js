@@ -308,6 +308,22 @@ function showPanelDetail(p){
   const topbar=document.createElement("div");topbar.className="detail-topbar";topbar.append(back,eyebrow);
   const info=document.createElement("div");info.className="detail-info";info.append(topbar,h,desc,meta,row,follow,socials);
   d.append(img,info);
+  const ytId=youtubeVideoId(p.youtubeUrl);
+  if(ytId){
+    const vsec=document.createElement("section");vsec.className="app-detail-sec yt-video-sec";
+    const vh=document.createElement("h2");vh.textContent="▶ Watch Video";vsec.append(vh);
+    const wrap=document.createElement("div");wrap.className="yt-embed";
+    const frame=document.createElement("iframe");
+    frame.src=`https://www.youtube-nocookie.com/embed/${ytId}?rel=0`;
+    frame.title=`${p.name||"IDOL X PANEL"} — YouTube video`;
+    frame.loading="lazy";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    frame.allowFullscreen=true;frame.referrerPolicy="strict-origin-when-cross-origin";
+    wrap.append(frame);vsec.append(wrap);
+    const watch=document.createElement("a");watch.className="secondary-btn yt-watch-btn";
+    watch.textContent="▶ Watch on YouTube ↗";
+    watch.href=`https://www.youtube.com/watch?v=${ytId}`;watch.target="_blank";watch.rel="noopener noreferrer";
+    vsec.append(watch);d.append(vsec);
+  }
   if(isApp(p)){
     // APKPure-style app detail: About + App Information + store links (only real filled data).
     const aboutText=(p.about||"").trim();
@@ -408,6 +424,17 @@ function safeUrl(value) {
   try { const u = new URL(value); return ["https:", "http:"].includes(u.protocol) ? u.href : "#"; }
   catch { return "#"; }
 }
+function youtubeVideoId(v){
+  const s=String(v||"").trim();if(!s)return "";
+  const m=s.match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#].*)?$/);
+  if(m)return m[1];
+  return /^[A-Za-z0-9_-]{11}$/.test(s)?s:"";
+}
+function ytBadge(p){
+  if(!youtubeVideoId(p.youtubeUrl))return null;
+  const b=document.createElement("span");b.className="yt-badge";b.textContent="▶";b.title="Video ache — click kore dekho";b.setAttribute("aria-label","Has video");
+  return b;
+}
 function renderSponsorShowcase() {
   const section = $("sponsorShowcase"), track = $("sponsorLogoTrack");
   if (!section || !track) return;
@@ -497,6 +524,7 @@ function buildPanelCard(p,index){
   if(p.logoUrl){const img=document.createElement("img");img.src=p.logoUrl;img.alt="";img.loading="lazy";img.decoding="async";img.width=512;img.height=512;image.append(img);}
   else{const fallback=document.createElement("span");fallback.className="fallback-x";fallback.textContent="X";image.append(fallback);}
   if(!isApp(p)){const tag=document.createElement("span");tag.className="panel-tag";tag.textContent=p.category||"PANEL";image.append(tag);}
+  const yb=ytBadge(p);if(yb)image.append(yb);
   if(activeFilter==="trending"&&!isApp(p)){
     const rank=document.createElement("span");rank.className="panel-rank";
     rank.textContent=`#${index+1} 🔥 ${downloadCounts[p.id]||0}`;image.append(rank);
@@ -863,6 +891,7 @@ function buildAppTile(p,rank){
     img.onerror=()=>{cov.replaceWith(appIconEl(p,"app-icon"));tile.classList.remove("app-tile-cover");};
     cov.append(img);tile.append(cov);
   }else tile.append(appIconEl(p,"app-icon"));
+  const yb=ytBadge(p);if(yb)tile.append(yb);
   const name=document.createElement("span");name.className="app-tile-name";name.textContent=p.name||"Untitled app";
   const meta=document.createElement("span");meta.className="app-tile-meta";meta.textContent=appMetaText(p);
   tile.append(name,meta);
