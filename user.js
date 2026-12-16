@@ -483,12 +483,12 @@ function isAdInDateRange(ad) {
 // bannerKey; status "inactive" hides that banner; priority = order. ---
 const DEFAULT_BANNERS=[
  {bannerKey:"welcome",theme:"welcome",icon:"X",kicker:"WELCOME",name:"IDOL X PANEL",subtitle:"Free Fire Panel & Gaming Tech Hub",buttonText:"Explore Panels →",targetUrl:"/panels",imageUrl:"/banners/welcome.svg",priority:1,status:"active"},
- {bannerKey:"ob56",theme:"ob56",icon:"🔥",kicker:"NEW UPDATE",name:"OB56 PANELS",subtitle:"Latest headshot panels & mod APK",buttonText:"OB Panels Dekho →",targetUrl:"/panels?q=OB56%7COB55%7Cv55",priority:2,status:"active"},
- {bannerKey:"glory",theme:"glory",icon:"🤖",kicker:"GUILD GLORY",name:"GLORY BOT",subtitle:"Sob Guild Glory Bot panel ek jaygay",buttonText:"Sob Glory Bot Dekho →",targetUrl:"/panels?q=glory",priority:3,status:"active"},
- {bannerKey:"whatsapp",theme:"whatsapp",icon:"💬",kicker:"JOIN US",name:"WHATSAPP CHANNEL",subtitle:"Daily update, key & password সবার আগে",buttonText:"Join Channel →",targetUrl:"https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q",priority:4,status:"active"},
- {bannerKey:"instagram",theme:"instagram",icon:"📸",kicker:"FOLLOW US",name:"INSTAGRAM",subtitle:"@idol_x_panel — reels & update প্রতিদিন",buttonText:"Follow Now →",targetUrl:"https://www.instagram.com/idol_x_panel",priority:5,status:"active"},
- {bannerKey:"telegram",theme:"telegram",icon:"✈️",kicker:"JOIN US",name:"TELEGRAM",subtitle:"@IDOLx_PANEL — fast update & file",buttonText:"Join Telegram →",targetUrl:"https://t.me/IDOLx_PANEL",priority:6,status:"active"},
- {bannerKey:"youtube",theme:"youtube",icon:"▶️",kicker:"SUBSCRIBE",name:"YOUTUBE",subtitle:"IDOL X PANEL — panel video & documentary",buttonText:"Subscribe →",targetUrl:"https://youtube.com/@idolxpanel",priority:7,status:"active"}
+ {bannerKey:"ob56",theme:"ob56",icon:"🔥",kicker:"NEW UPDATE",name:"OB56 PANELS",subtitle:"Latest Headshot Panels & Mod APK",buttonText:"Download Now →",targetUrl:"/panels?q=OB56%7COB55%7Cv55",imageUrl:"/banners/ob56.svg",priority:2,status:"active"},
+ {bannerKey:"glory",theme:"glory",icon:"🤖",kicker:"GUILD GLORY",name:"GUILD GLORY BOT",subtitle:"Free & Pro Glory Bots",buttonText:"Use Bot →",targetUrl:"/panels?q=glory",imageUrl:"/banners/glory.svg",priority:3,status:"active"},
+ {bannerKey:"whatsapp",theme:"whatsapp",icon:"💬",kicker:"JOIN US",name:"WHATSAPP CHANNEL",subtitle:"Daily Updates, Keys & Passwords First",buttonText:"Join Channel →",targetUrl:"https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q",imageUrl:"/banners/whatsapp.svg",priority:4,status:"active"},
+ {bannerKey:"instagram",theme:"instagram",icon:"📸",kicker:"FOLLOW US",name:"INSTAGRAM",subtitle:"@idol_x_panel — Reels & Updates Daily",buttonText:"Follow Now →",targetUrl:"https://www.instagram.com/idol_x_panel",imageUrl:"/banners/instagram.svg",priority:5,status:"active"},
+ {bannerKey:"telegram",theme:"telegram",icon:"✈️",kicker:"JOIN US",name:"TELEGRAM",subtitle:"@IDOLx_PANEL — Fast Updates & Files",buttonText:"Join Telegram →",targetUrl:"https://t.me/IDOLx_PANEL",imageUrl:"/banners/telegram.svg",priority:6,status:"active"},
+ {bannerKey:"youtube",theme:"youtube",icon:"▶️",kicker:"SUBSCRIBE",name:"YOUTUBE",subtitle:"IDOL X PANEL — Panels & Documentary",buttonText:"Subscribe Now →",targetUrl:"https://youtube.com/@idolxpanel",imageUrl:"/banners/youtube.svg",priority:7,status:"active"}
 ];
 let bannerIndex=0,bannerTimer=null,bannerSignature="",bannerCount=0;
 function bannerLink(value){
@@ -533,7 +533,7 @@ function renderBannerSlider(){
     slide.className=`banner-slide banner-theme-${/^[a-z0-9-]+$/i.test(b.theme||"")?b.theme:"welcome"}`;
     slide.setAttribute("role","group");slide.setAttribute("aria-label",`${i+1} of ${bannerCount}: ${b.name||"Banner"}`);
     const imgSrc=bannerImage(b.imageUrl);
-    if(imgSrc==="/banners/welcome.svg")slide.classList.add("banner-art");
+    if(/^\/banners\/(welcome|ob56|glory|whatsapp|instagram|telegram|youtube)\.svg$/.test(imgSrc))slide.classList.add("banner-art");
     if(imgSrc){const img=document.createElement("img");img.className="banner-bg";img.src=imgSrc;img.alt="";img.loading=i?"lazy":"eager";img.decoding="async";img.referrerPolicy="no-referrer";const shade=document.createElement("div");shade.className="banner-shade";slide.append(img,shade);}
     const kicker=document.createElement("div");kicker.className="banner-kicker";kicker.textContent=b.kicker||"FEATURED";
     const title=document.createElement("h2");title.textContent=b.name||"IDOL X PANEL";
