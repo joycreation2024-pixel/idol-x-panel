@@ -1161,3 +1161,23 @@ html[data-view="home"] .app-showcase,html[data-view="home"] .app-all-head{displa
   #appGrid .panel-image{width:92px;height:92px;margin-top:10px;border-radius:21px}
   #appGrid .panel-card-body{padding:9px 10px 11px}
 }
+
+
+/* ===== v43: no badge overlap, shorter app tile, apps off home, smaller Discover (16 Dec 2026) ===== */
+html[data-view="home"] #apps{display:none!important}
+#appGrid .panel-tag,#appGrid .app-badge{display:none!important}
+#appGrid .app-cat-line{font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#c9a3ff;margin:0 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel-card .app-cat-line:empty{display:none}
+#appGrid .panel-image{width:88px;height:88px;margin-top:10px;border-radius:20px}
+#appGrid .panel-card-body{padding:8px 10px 10px}
+#appGrid .panel-card h3{font-size:13px;min-height:34px;margin-bottom:2px}
+#appGrid .panel-rating-meta{margin-bottom:7px}
+#appGrid .download-btn{padding:7px 6px;font-size:12px}
+#appGrid .panel-share-btn{margin-top:6px;padding:5px;font-size:11px}
+.app-tile-cover{width:200px}.app-cover{width:200px}
+@media(max-width:700px){
+  #appGrid .panel-image{width:80px;height:80px;margin-top:9px;border-radius:18px}
+  #appGrid .panel-card-body{padding:8px 9px 9px}
+  .app-tile-cover{width:160px}.app-cover{width:160px}
+}
+@media(min-width:1600px){.app-tile-cover{width:215px}.app-cover{width:215px}}

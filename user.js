@@ -460,8 +460,7 @@ function buildPanelCard(p,index){
   const image=document.createElement("div");image.className="panel-image";
   if(p.logoUrl){const img=document.createElement("img");img.src=p.logoUrl;img.alt="";img.loading="lazy";img.decoding="async";image.append(img);}
   else{const fallback=document.createElement("span");fallback.className="fallback-x";fallback.textContent="X";image.append(fallback);}
-  const tag=document.createElement("span");tag.className="panel-tag";tag.textContent=p.category||(isApp(p)?"APP":"PANEL");image.append(tag);
-  if(isApp(p)){const b=document.createElement("span");b.className="app-badge";b.textContent="📱 APP";image.append(b);}
+  if(!isApp(p)){const tag=document.createElement("span");tag.className="panel-tag";tag.textContent=p.category||"PANEL";image.append(tag);}
   if(activeFilter==="trending"&&!isApp(p)){
     const rank=document.createElement("span");rank.className="panel-rank";
     rank.textContent=`#${index+1} 🔥 ${downloadCounts[p.id]||0}`;image.append(rank);
@@ -471,6 +470,7 @@ function buildPanelCard(p,index){
   }
   const body=document.createElement("div");body.className="panel-card-body";
   const title=document.createElement("h3");title.textContent=p.name||(isApp(p)?"Untitled app":"Untitled panel");
+  const catLine=document.createElement("div");catLine.className="app-cat-line";catLine.textContent=isApp(p)?(p.category||"App"):"";
   const desc=document.createElement("p");desc.textContent=p.description||(isApp(p)?"Rare app from IDOL X PANEL.":"Latest panel update from IDOL X PANEL.");
   const meta=document.createElement("div");meta.className="panel-meta";
   const version=document.createElement("span");version.textContent=(p.version?`VERSION ${p.version}`:"LATEST UPDATE")+(p.size?` · ${p.size}`:"");
@@ -483,8 +483,8 @@ function buildPanelCard(p,index){
   const shareBtn=document.createElement("button");shareBtn.type="button";shareBtn.className="panel-share-btn";shareBtn.textContent="🔗 Copy / Share link";shareBtn.onclick=()=>sharePanel(p);
   image.style.cursor="pointer";title.style.cursor="pointer";image.onclick=()=>openPanel(p);title.onclick=()=>openPanel(p);
   card.id="panel-"+panelSlug(p);
-  if(isApp(p)&&p.updateInfo){const u=document.createElement("p");u.className="app-update-info";u.textContent="🆕 "+p.updateInfo;body.append(title,desc,u,meta,metric,link,shareBtn,rateBtn,rateForm);}
-  else body.append(title,desc,meta,metric,link,shareBtn,rateBtn,rateForm);
+  if(isApp(p)&&p.updateInfo){const u=document.createElement("p");u.className="app-update-info";u.textContent="🆕 "+p.updateInfo;body.append(title,catLine,desc,u,meta,metric,link,shareBtn,rateBtn,rateForm);}
+  else body.append(title,catLine,desc,meta,metric,link,shareBtn,rateBtn,rateForm);
   card.append(image,body);
   return card;
 }
