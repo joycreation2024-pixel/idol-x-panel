@@ -1144,3 +1144,20 @@ html[data-view="home"] .app-showcase,html[data-view="home"] .app-all-head{displa
   #appGrid .panel-card-body{padding:12px}
   .app-tile-cover{width:176px}.app-cover{width:176px}
 }
+
+/* ===== v42: All Apps compact APKPure tile (16 Dec 2026) ===== */
+#appGrid{grid-template-columns:repeat(auto-fill,minmax(150px,170px))}
+#appGrid .panel-card{max-width:170px}
+#appGrid .panel-image{width:104px;height:104px;aspect-ratio:1/1;margin:12px auto 0;border-radius:24px}
+#appGrid .panel-card-body{padding:10px 11px 12px}
+#appGrid .panel-card h3{font-size:14px;line-height:1.3;min-height:36px;margin:0 0 4px}
+#appGrid .panel-card p,#appGrid .app-update-info,#appGrid .panel-meta,#appGrid .panel-rate-toggle,#appGrid .panel-review-form{display:none!important}
+#appGrid .panel-rating-meta{font-size:11px;margin:0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#appGrid .download-btn{padding:8px 6px;font-size:12px;min-height:0;border-radius:999px}
+#appGrid .panel-share-btn{margin-top:7px;padding:6px;font-size:11px;min-height:0;border-radius:999px}
+@media(max-width:700px){
+  #appGrid{grid-template-columns:repeat(auto-fill,minmax(138px,152px));gap:11px}
+  #appGrid .panel-card{max-width:152px}
+  #appGrid .panel-image{width:92px;height:92px;margin-top:10px;border-radius:21px}
+  #appGrid .panel-card-body{padding:9px 10px 11px}
+}
