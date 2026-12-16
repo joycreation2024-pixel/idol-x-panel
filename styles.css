@@ -1239,3 +1239,35 @@ body.panel-detail-mode .banner-slider-wrap,html.panel-deep-link .banner-slider-w
 
 /* Detail hero: full thumbnail visible, 16:9, never tall box / cropped sides (16 Dec 2026) */
 .panel-detail>img,.panel-detail>img.detail-cover{width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;align-self:start;background:radial-gradient(circle at 50% 35%,rgba(124,58,237,.38),rgba(18,10,36,.96) 72%),linear-gradient(145deg,#1c1033,#0b0616);border:1px solid rgba(216,180,254,.22)}
+
+/* v51 detail-only: no home/list sections under panel/app detail (16 Dec 2026) */
+/* Root cause: html[data-view="home"] #panels/#apps/.trending-section display:block!important
+   (line ~946) outranked the earlier detail hide rules when detail was opened from home,
+   so Trending + home panel preview (incl. the clicked panel) rendered below the detail.
+   These selectors outrank every data-view rule and sit last in the file. */
+html.panel-deep-link[data-view] #publicMain>.banner-slider-wrap,
+html.panel-deep-link[data-view] #publicMain>.notification-center,
+html.panel-deep-link[data-view] #publicMain>.hero,
+html.panel-deep-link[data-view] #publicMain>.cat-picker,
+html.panel-deep-link[data-view] #publicMain>.cat-sticky,
+html.panel-deep-link[data-view] #publicMain>.stats-row,
+html.panel-deep-link[data-view] #publicMain>.sponsor-showcase,
+html.panel-deep-link[data-view] #publicMain>.trending-section,
+html.panel-deep-link[data-view] #publicMain>#panels,
+html.panel-deep-link[data-view] #publicMain>#apps,
+html.panel-deep-link[data-view] #publicMain>.panel-section,
+html.panel-deep-link[data-view] #publicMain>.app-section,
+html.panel-deep-link[data-view] #publicMain>.community,
+body.panel-detail-mode #publicMain>.banner-slider-wrap,
+body.panel-detail-mode #publicMain>.notification-center,
+body.panel-detail-mode #publicMain>.hero,
+body.panel-detail-mode #publicMain>.cat-picker,
+body.panel-detail-mode #publicMain>.cat-sticky,
+body.panel-detail-mode #publicMain>.stats-row,
+body.panel-detail-mode #publicMain>.sponsor-showcase,
+body.panel-detail-mode #publicMain>.trending-section,
+body.panel-detail-mode #publicMain>#panels,
+body.panel-detail-mode #publicMain>#apps,
+body.panel-detail-mode #publicMain>.panel-section,
+body.panel-detail-mode #publicMain>.app-section,
+body.panel-detail-mode #publicMain>.community{display:none!important}

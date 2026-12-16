@@ -153,6 +153,7 @@ function setPanelMeta(p){
 function enterDetailMode(){
   document.body.classList.add("panel-detail-mode");
   document.documentElement.classList.add("panel-deep-link","panel-detail-ready");
+  document.documentElement.dataset.view="detail";
 }
 function exitDetailMode(pushHome=true,view="home"){
   currentDetailId=null;
