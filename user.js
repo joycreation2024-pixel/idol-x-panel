@@ -69,8 +69,23 @@ const SITE_ORIGIN="https://idol-x-panelofficial.pages.dev";
 function isApp(p){return p&&p.type==="app";}
 function panelPath(p){const base=location.hostname.endsWith(".pages.dev")?"":SITE_BASE;return `${base}/${isApp(p)?"app":"panel"}/${encodeURIComponent(panelSlug(p))}`;}
 function panelUrl(p){return `${SITE_ORIGIN}/${isApp(p)?"app":"panel"}/${encodeURIComponent(panelSlug(p))}`;}
-async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}catch{const i=document.createElement("textarea");i.value=t;document.body.append(i);i.select();const ok=document.execCommand("copy");i.remove();return ok;}}
-async function sharePanel(p){const url=panelUrl(p);if(navigator.share){try{await navigator.share({title:p.name||"IDOL X PANEL",text:`${p.name||"Panel"} — IDOL X PANEL`,url});return;}catch(e){if(e.name==="AbortError")return;}}toast(await copyText(url)?(isApp(p)?"App link copied ✅":"Panel link copied ✅"):"Copy failed");}
+async function copyText(t){
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true;}}catch{}
+  try{
+    const i=document.createElement("textarea");i.value=t;i.setAttribute("readonly","");
+    i.style.cssText="position:fixed;top:0;left:0;width:2px;height:2px;opacity:0";
+    document.body.append(i);i.focus();i.select();i.setSelectionRange(0,t.length);
+    const ok=document.execCommand("copy");i.remove();if(ok)return true;
+  }catch{}
+  return false;
+}
+async function sharePanel(p){
+  const url=panelUrl(p);
+  // User rule: click = auto-copy immediately, no share sheet, no manual copy.
+  if(await copyText(url)){toast("Link copied ✅");return;}
+  // Clipboard truly blocked (rare in-app browser): last-resort selectable text.
+  window.prompt("Copy this link:",url);
+}
 // --- Share-link detail view: /panel/<slug> opens ONLY that panel, like a YouTube video link ---
 let currentDetailId=null;
 const HOME_TITLE="IDOL X PANEL — Free Fire Gaming Panels, Updates & Downloads";
