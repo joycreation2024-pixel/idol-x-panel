@@ -295,6 +295,12 @@ function showPanelDetail(p){
       const vv=document.createElement("b");vv.textContent=v;
       r.append(kk,vv);table.append(r);});
     isec.append(table);d.append(isec);
+    if(p.updateInfo){
+      const wsec=document.createElement("section");wsec.className="app-detail-sec";
+      const wh=document.createElement("h2");wh.textContent="What's New";wsec.append(wh);
+      const wp=document.createElement("p");wp.className="app-about-text";wp.textContent=p.updateInfo;wsec.append(wp);
+      d.append(wsec);
+    }
     const stores=[["▶ Available on Google Play Store",p.playStoreUrl],["🍎 Available on App Store",p.appStoreUrl]]
       .filter(([,u])=>safeUrl(u)!=="#");
     if(stores.length){
@@ -302,6 +308,15 @@ function showPanelDetail(p){
       stores.forEach(([label,u])=>{const a=document.createElement("a");a.className="secondary-btn app-store-btn";
         a.textContent=label+" ↗";a.href=safeUrl(u);a.target="_blank";a.rel="noopener noreferrer";ssec.append(a);});
       d.append(ssec);
+    }
+    const related=panels.filter(x=>isApp(x)&&x.id!==p.id)
+      .sort((a,b)=>((downloadCounts[b.id]||0)-(downloadCounts[a.id]||0))||(appTime(b)-appTime(a))).slice(0,12);
+    if(related.length){
+      const rsec=document.createElement("section");rsec.className="app-detail-sec";
+      const rh=document.createElement("h2");rh.textContent="Popular Apps";rsec.append(rh);
+      const rrow=document.createElement("div");rrow.className="app-row";
+      related.forEach(x=>rrow.append(buildAppTile(x)));
+      rsec.append(rrow);d.append(rsec);
     }
   }
   window.scrollTo({top:0,behavior:"auto"});
