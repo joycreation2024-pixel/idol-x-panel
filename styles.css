@@ -1252,7 +1252,6 @@ html.panel-deep-link[data-view] #publicMain>.cat-picker,
 html.panel-deep-link[data-view] #publicMain>.cat-sticky,
 html.panel-deep-link[data-view] #publicMain>.stats-row,
 html.panel-deep-link[data-view] #publicMain>.sponsor-showcase,
-html.panel-deep-link[data-view] #publicMain>.trending-section,
 html.panel-deep-link[data-view] #publicMain>#panels,
 html.panel-deep-link[data-view] #publicMain>#apps,
 html.panel-deep-link[data-view] #publicMain>.panel-section,
@@ -1265,9 +1264,14 @@ body.panel-detail-mode #publicMain>.cat-picker,
 body.panel-detail-mode #publicMain>.cat-sticky,
 body.panel-detail-mode #publicMain>.stats-row,
 body.panel-detail-mode #publicMain>.sponsor-showcase,
-body.panel-detail-mode #publicMain>.trending-section,
 body.panel-detail-mode #publicMain>#panels,
 body.panel-detail-mode #publicMain>#apps,
 body.panel-detail-mode #publicMain>.panel-section,
 body.panel-detail-mode #publicMain>.app-section,
 body.panel-detail-mode #publicMain>.community{display:none!important}
+
+ /* v52: Trending Panels STAYS below panel detail (user correction 16 Dec);
+    current clicked panel excluded in renderTrending(); slider/other home sections still hidden */
+html.panel-deep-link[data-view] #publicMain>.trending-section:not(.hidden),
+body.panel-detail-mode #publicMain>.trending-section:not(.hidden){display:block!important}
+body.panel-detail-mode.detail-is-app #publicMain>.trending-section{display:none!important}

@@ -112,7 +112,7 @@ async function sharePanel(p){
   window.prompt("Copy this link:",url);
 }
 // --- Share-link detail view: /panel/<slug> opens ONLY that panel, like a YouTube video link ---
-let currentDetailId=null;
+let currentDetailId=null;let currentDetailSlug=null;
 const HOME_TITLE="IDOL X PANEL — Free Fire Gaming Panels, Updates & Downloads";
 function deepLinkQuery(){
   const q=new URLSearchParams(location.search).get("panel")||new URLSearchParams(location.search).get("app");
@@ -156,12 +156,13 @@ function enterDetailMode(){
   document.documentElement.dataset.view="detail";
 }
 function exitDetailMode(pushHome=true,view="home"){
-  currentDetailId=null;
-  document.body.classList.remove("panel-detail-mode");
+  currentDetailId=null;currentDetailSlug=null;
+  document.body.classList.remove("panel-detail-mode","detail-is-app");
   document.documentElement.classList.remove("panel-deep-link","panel-detail-ready");
   const d=$("panelDetail");if(d){d.classList.add("hidden");d.innerHTML="";}
   setPanelMeta(null);
   document.documentElement.dataset.view=view;
+  renderTrending();renderApps();
   if(pushHome){const base=location.hostname.endsWith(".pages.dev")?"":SITE_BASE;history.pushState({},"",base+(view==="home"?"/":"/"+view));}
 }
 function playDownloadFill(link){link.classList.remove("is-filling");void link.offsetWidth;link.classList.add("is-filling");setTimeout(()=>link.classList.remove("is-filling"),950);}
@@ -271,8 +272,8 @@ function buildRating(p,label){
 function openPanel(p,push=true){if(push)history.pushState({panel:p.id},"",panelPath(p));showPanelDetail(p);}
 function showPanelDetail(p){
   if(currentDetailId===p.id&&$("panelDetail")&&!$("panelDetail").classList.contains("hidden"))return;
-  currentDetailId=p.id;
-  enterDetailMode();setPanelMeta(p);
+  currentDetailId=p.id;currentDetailSlug=panelBaseSlug(p);
+  enterDetailMode();document.body.classList.toggle("detail-is-app",isApp(p));setPanelMeta(p);renderTrending();renderApps();
   let d=$("panelDetail");
   if(!d){d=document.createElement("section");d.id="panelDetail";d.className="panel-detail";$("publicMain").prepend(d);}
   d.className="panel-detail";d.innerHTML="";
@@ -802,7 +803,7 @@ function renderTrending(){
   if(!section||!grid)return;
   grid.replaceChildren();
   const top=[...panels]
-    .filter(p=>!isApp(p)&&(downloadCounts[p.id]||0)>0)
+    .filter(p=>!isApp(p)&&p.id!==currentDetailId&&panelBaseSlug(p)!==currentDetailSlug&&(downloadCounts[p.id]||0)>0)
     .sort((a,b)=>(downloadCounts[b.id]||0)-(downloadCounts[a.id]||0))
     .slice(0,6);
 
@@ -933,7 +934,7 @@ function renderAppShowcase(apps){
   const hasRecent=apps.some(p=>(downloadRecentCounts[p.id]||0)>0);
   const title=$("appPopularTitle");
   if(title)title.textContent=hasRecent?"Popular Apps in Last 24 Hours":"Popular Apps";
-  const popular=[...apps].sort((a,b)=>
+  const popular=apps.filter(p=>p.id!==currentDetailId&&panelBaseSlug(p)!==currentDetailSlug).sort((a,b)=>
     ((hasRecent?(downloadRecentCounts[b.id]||0)-(downloadRecentCounts[a.id]||0):0))
     ||((downloadCounts[b.id]||0)-(downloadCounts[a.id]||0))
     ||((reviewStats[b.id]?.avg||0)-(reviewStats[a.id]?.avg||0))
