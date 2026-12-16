@@ -1195,3 +1195,18 @@ html[data-view="home"] #apps{display:none!important}
   #appGrid .panel-image{width:62px;height:62px;margin-top:8px;border-radius:15px}
   #appGrid .panel-card-body{padding:6px 8px 8px}
 }
+
+/* ===== v46 polish: skeleton/load-more/search/related (16 Dec 2026) ===== */
+.skeleton-card{border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#171321,#100e17);padding:14px;min-height:230px}
+#appGrid .skeleton-card{min-height:200px}
+.sk{border-radius:10px;background:linear-gradient(100deg,#1d1630 40%,#2b1d47 50%,#1d1630 60%);background-size:200% 100%;animation:skShimmer 1.2s infinite}
+.sk-img{aspect-ratio:16/9;margin-bottom:14px}.sk-line{height:12px;margin:9px 0}.sk-line.w70{width:70%}.sk-btn{height:36px;margin-top:14px}
+@keyframes skShimmer{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}
+.load-more-btn{display:block;margin:20px auto 4px;padding:12px 26px;border-radius:30px;border:1px solid #a855f766;background:linear-gradient(110deg,#3b1666,#241832);color:#f5eaff;font-size:12px;font-weight:800;cursor:pointer}
+.load-more-btn:hover{border-color:#c084fc;filter:brightness(1.15)}
+.gs-thumb{width:40px;height:40px;border-radius:10px;object-fit:cover;flex:none}
+.gs-item.gs-active{background:rgba(168,85,247,.22)}
+.related-sec{grid-column:1/-1}
+.app-icon img,.app-cover img,.panel-image img{aspect-ratio:1}
+.app-cover img{aspect-ratio:16/9}
