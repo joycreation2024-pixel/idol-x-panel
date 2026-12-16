@@ -34,7 +34,7 @@ function setAdminView(user) {
   if (user && !allowed) { message("loginMessage", "This account is not authorized as an administrator.", true); signOut(auth); }
 }
 window.addEventListener("lamp-toggle", e => { lampOn = !!e.detail?.on; setAdminView(currentUser); });
-onAuthStateChanged(auth, user => { currentUser=user; setAdminView(user); if (ADMIN_UIDS.includes(user.uid)) { subscribePanels(); subscribeAds(); subscribeSponsors(); loadSponsorSettings(); initProfessionalTools(); } });
+onAuthStateChanged(auth, user => { currentUser=user; setAdminView(user); if (user && ADMIN_UIDS.includes(user.uid)) { subscribePanels(); subscribeAds(); subscribeSponsors(); loadSponsorSettings(); initProfessionalTools(); } });
 
 
 $("loginForm").addEventListener("submit", async e => {
@@ -635,14 +635,14 @@ async function compressBannerImage(file){
 async function saveBannerDoc(b){
   if(!currentUser||!ADMIN_UIDS.includes(currentUser.uid)){message("bannerMessage","Admin access required.",true);return false;}
   const data={position:"banner_slider",type:"banner",bannerKey:b.bannerKey||("custom-"+Date.now()),
-    name:String(b.name||"Banner").slice(0,60),kicker:String(b.kicker||"").slice(0,30),icon:String(b.icon||"✦").slice(0,4),
+    name:String(b.name||"Banner").slice(0,60),kicker:String(b.kicker||"").slice(0,30),icon:[...String(b.icon||"✦")].slice(0,4).join(""),
     subtitle:String(b.subtitle||"").slice(0,120),buttonText:String(b.buttonText||"Open →").slice(0,30),
     theme:b.theme||"welcome",targetUrl:b.targetUrl,imageUrl:b.imageUrl||"",
     priority:Math.round(Math.max(1,Math.min(99,Number(b.priority)||8))),
     status:b.status==="inactive"?"inactive":"active",updatedAt:serverTimestamp()};
   try{
     if(b.id&&!b.isDefault){await updateDoc(doc(db,"advertisements",b.id),data);await logAdminAction("banner.update",b.id,"Updated banner: "+data.name);}
-    else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"advertisements"),data);await logAdminAction("banner.create",created.id,"Created banner: "+data.name);}
+    else{const docId="banner_"+data.bannerKey;await setDoc(doc(db,"advertisements",docId),data,{merge:true});await logAdminAction("banner.create",docId,"Created banner: "+data.name);}
     toast("Banner live hoye gese ✓");return true;
   }catch(err){console.error(err);message("bannerMessage",err?.code==="permission-denied"?"Permission denied. Check admin Rules.":(err.message||"Save failed."),true);return false;}
 }
@@ -655,7 +655,7 @@ $("bannerImage")?.addEventListener("change",async()=>{
 $("bannerForm")?.addEventListener("submit",async e=>{
   e.preventDefault();
   const link=$("bannerLink").value.trim();
-  if(!validHttpUrl(link)&&!/^\/[^\/]/.test(link)){message("bannerMessage","Valid link dao: https://... or /panels",true);return;}
+  if(!validHttpUrl(link)&&link!=="/"&&!/^\/[^\/]/.test(link)){message("bannerMessage","Valid link dao: https://... or /panels",true);return;}
   const urlImage=$("bannerImageUrl").value.trim();
   if(urlImage&&!validHttpUrl(urlImage)){message("bannerMessage","Image URL valid na.",true);return;}
   $("saveBannerBtn").disabled=true;message("bannerMessage","Saving banner...");
