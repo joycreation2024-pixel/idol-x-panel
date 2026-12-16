@@ -551,7 +551,7 @@ async function confirmRestore(){if(!pendingRestore||!currentUser||!ADMIN_UIDS.in
 // --- Home banner slider admin (16 Dec 2026): stored as advertisements docs
 // position="banner_slider"; defaults mirror user.js DEFAULT_BANNERS. ---
 const DEFAULT_BANNERS_ADMIN=[
- {bannerKey:"welcome",theme:"welcome",icon:"X",kicker:"WELCOME",name:"IDOL X PANEL",subtitle:"Free Fire Panel & Gaming Tech Hub",buttonText:"Explore Panels →",targetUrl:"/panels",priority:1,status:"active"},
+ {bannerKey:"welcome",theme:"welcome",icon:"X",kicker:"WELCOME",name:"IDOL X PANEL",subtitle:"Free Fire Panel & Gaming Tech Hub",buttonText:"Explore Panels →",targetUrl:"/panels",imageUrl:"/banners/welcome.svg",priority:1,status:"active"},
  {bannerKey:"ob56",theme:"ob56",icon:"🔥",kicker:"NEW UPDATE",name:"OB56 PANELS",subtitle:"Latest headshot panels & mod APK",buttonText:"OB Panels Dekho →",targetUrl:"/panels?q=OB56%7COB55%7Cv55",priority:2,status:"active"},
  {bannerKey:"glory",theme:"glory",icon:"🤖",kicker:"GUILD GLORY",name:"GLORY BOT",subtitle:"Sob Guild Glory Bot panel ek jaygay",buttonText:"Sob Glory Bot Dekho →",targetUrl:"/panels?q=glory",priority:3,status:"active"},
  {bannerKey:"whatsapp",theme:"whatsapp",icon:"💬",kicker:"JOIN US",name:"WHATSAPP CHANNEL",subtitle:"Daily update, key & password সবার আগে",buttonText:"Join Channel →",targetUrl:"https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q",priority:4,status:"active"},

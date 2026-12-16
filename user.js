@@ -482,7 +482,7 @@ function isAdInDateRange(ad) {
 // admin-write collection; no Firestore rules change). Admin edit wins by
 // bannerKey; status "inactive" hides that banner; priority = order. ---
 const DEFAULT_BANNERS=[
- {bannerKey:"welcome",theme:"welcome",icon:"X",kicker:"WELCOME",name:"IDOL X PANEL",subtitle:"Free Fire Panel & Gaming Tech Hub",buttonText:"Explore Panels →",targetUrl:"/panels",priority:1,status:"active"},
+ {bannerKey:"welcome",theme:"welcome",icon:"X",kicker:"WELCOME",name:"IDOL X PANEL",subtitle:"Free Fire Panel & Gaming Tech Hub",buttonText:"Explore Panels →",targetUrl:"/panels",imageUrl:"/banners/welcome.svg",priority:1,status:"active"},
  {bannerKey:"ob56",theme:"ob56",icon:"🔥",kicker:"NEW UPDATE",name:"OB56 PANELS",subtitle:"Latest headshot panels & mod APK",buttonText:"OB Panels Dekho →",targetUrl:"/panels?q=OB56%7COB55%7Cv55",priority:2,status:"active"},
  {bannerKey:"glory",theme:"glory",icon:"🤖",kicker:"GUILD GLORY",name:"GLORY BOT",subtitle:"Sob Guild Glory Bot panel ek jaygay",buttonText:"Sob Glory Bot Dekho →",targetUrl:"/panels?q=glory",priority:3,status:"active"},
  {bannerKey:"whatsapp",theme:"whatsapp",icon:"💬",kicker:"JOIN US",name:"WHATSAPP CHANNEL",subtitle:"Daily update, key & password সবার আগে",buttonText:"Join Channel →",targetUrl:"https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q",priority:4,status:"active"},
@@ -533,6 +533,7 @@ function renderBannerSlider(){
     slide.className=`banner-slide banner-theme-${/^[a-z0-9-]+$/i.test(b.theme||"")?b.theme:"welcome"}`;
     slide.setAttribute("role","group");slide.setAttribute("aria-label",`${i+1} of ${bannerCount}: ${b.name||"Banner"}`);
     const imgSrc=bannerImage(b.imageUrl);
+    if(imgSrc==="/banners/welcome.svg")slide.classList.add("banner-art");
     if(imgSrc){const img=document.createElement("img");img.className="banner-bg";img.src=imgSrc;img.alt="";img.loading=i?"lazy":"eager";img.decoding="async";img.referrerPolicy="no-referrer";const shade=document.createElement("div");shade.className="banner-shade";slide.append(img,shade);}
     const kicker=document.createElement("div");kicker.className="banner-kicker";kicker.textContent=b.kicker||"FEATURED";
     const title=document.createElement("h2");title.textContent=b.name||"IDOL X PANEL";
