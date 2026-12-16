@@ -42,9 +42,31 @@ function clickSound() {
   } catch (_) {}
 }
 document.addEventListener("click", (e) => { if (e.target.closest("button,a")) clickSound(); });
+// Background music: original generated loop (music-data.js, lazy-loaded only
+// after first interaction, ~92KB mp3), low volume, preference remembered.
+let bgMusic=null,bgMusicLoading=false;
+soundOn=localStorage.getItem("idolx-music")!=="off";
+function syncSoundBtn(){$("soundToggle").classList.toggle("muted",!soundOn);$("soundToggle").textContent=soundOn?"♫":"♪";$("soundToggle").setAttribute("aria-pressed",String(soundOn));}
+syncSoundBtn();
+async function startBgMusic(){
+  if(!soundOn||bgMusicLoading)return;
+  if(bgMusic){bgMusic.play().catch(()=>{});return;}
+  bgMusicLoading=true;
+  try{
+    const {MUSIC_B64}=await import("./music-data.js");
+    const bytes=Uint8Array.from(atob(MUSIC_B64),c=>c.charCodeAt(0));
+    bgMusic=new Audio(URL.createObjectURL(new Blob([bytes],{type:"audio/mpeg"})));
+    bgMusic.loop=true;bgMusic.volume=0.15;bgMusic.preload="none";
+    if(soundOn)await bgMusic.play();
+  }catch(e){console.warn("Background music unavailable",e);}
+  bgMusicLoading=false;
+}
+document.addEventListener("pointerdown",()=>startBgMusic(),{once:true});
+document.addEventListener("keydown",()=>startBgMusic(),{once:true});
 $("soundToggle").addEventListener("click", () => {
-  soundOn = !soundOn; $("soundToggle").classList.toggle("muted", !soundOn);
-  $("soundToggle").textContent = soundOn ? "♫" : "♪"; toast(soundOn ? "Sound on" : "Sound off");
+  soundOn = !soundOn; localStorage.setItem("idolx-music",soundOn?"on":"off"); syncSoundBtn();
+  if(soundOn)startBgMusic();else bgMusic?.pause();
+  toast(soundOn ? "Music on ♫" : "Music off");
 });
 $("year").textContent = new Date().getFullYear();
 
