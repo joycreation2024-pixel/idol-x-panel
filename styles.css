@@ -1236,3 +1236,6 @@ html[data-view="home"] #apps{display:none!important}
 
 /* Banner slider HOME ONLY: hide in detail view even when opened from home */
 body.panel-detail-mode .banner-slider-wrap,html.panel-deep-link .banner-slider-wrap{display:none!important}
+
+/* Detail hero: full thumbnail visible, 16:9, never tall box / cropped sides (16 Dec 2026) */
+.panel-detail>img,.panel-detail>img.detail-cover{width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;align-self:start;background:radial-gradient(circle at 50% 35%,rgba(124,58,237,.38),rgba(18,10,36,.96) 72%),linear-gradient(145deg,#1c1033,#0b0616);border:1px solid rgba(216,180,254,.22)}

@@ -365,7 +365,7 @@ function showPanelDetail(p){
         a.textContent=label+" ↗";a.href=safeUrl(u);a.target="_blank";a.rel="noopener noreferrer";ssec.append(a);});
       d.append(ssec);
     }
-    const related=panels.filter(x=>isApp(x)&&x.id!==p.id)
+    const related=panels.filter(x=>isApp(x)&&x.id!==p.id&&panelBaseSlug(x)!==panelBaseSlug(p))
       .sort((a,b)=>((downloadCounts[b.id]||0)-(downloadCounts[a.id]||0))||(appTime(b)-appTime(a))).slice(0,12);
     if(related.length){
       const rsec=document.createElement("section");rsec.className="app-detail-sec";
@@ -376,7 +376,7 @@ function showPanelDetail(p){
     }
   }
   if(!isApp(p)){
-    const rel=panels.filter(x=>!isApp(x)&&x.id!==p.id)
+    const rel=panels.filter(x=>!isApp(x)&&x.id!==p.id&&panelBaseSlug(x)!==panelBaseSlug(p))
       .sort((a,b)=>((b.category===p.category)-(a.category===p.category))||((downloadCounts[b.id]||0)-(downloadCounts[a.id]||0))).slice(0,8);
     if(rel.length){
       const rsec=document.createElement("section");rsec.className="app-detail-sec related-sec";
