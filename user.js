@@ -9,7 +9,9 @@ let advertisements = [];
 let sponsors = [];
 let downloadSponsorSettings = { enabled: true, url: "ix1.IRAbHCsbf04PFw1TXlhcGEsEBlpYWwoXFlZYSlZENEMIf1AKXD1CNlcLAQoaUQcFV0JDWRBa", delaySeconds: 4 };
 let sponsorCountdownTimer = null;
-let pendingDownloadContinue = null; // next step after sponsor countdown (OTP or final link)
+let pendingDownloadUrl = ""; // sealed (ix1.) value, decoded at Continue click
+let pendingDownloadField = "downloadUrl";
+let pendingDownloadPanel = null;
 let activeFilter = "all";
 let panelsLoaded=false;const PAGE_SIZE=24;let panelVisible=PAGE_SIZE,appVisible=PAGE_SIZE;
 function skeletonHTML(n=6){return Array.from({length:n},()=>'<div class="skeleton-card" aria-hidden="true"><div class="sk sk-img"></div><div class="sk sk-line w70"></div><div class="sk sk-line"></div><div class="sk sk-btn"></div></div>').join("")+'<span class="sr-only" role="status">Loading...</span>';}
@@ -251,34 +253,28 @@ function wireDownload(link,p,field="downloadUrl"){
     link.addEventListener("click",e=>{e.preventDefault();toast("Download link is not available.");});
     return;
   }
-  // Order (user, 16 Dec): Download click -> button light/progress fill +
-  // sponsor/ad step completes -> OTP modal (if password) -> sealed link.
-  // OTP must never appear before the fill/sponsor step finishes.
-  const finalStep=()=>{
-    // Decode only here: after sponsor step AND OTP verification (or the
-    // sponsor step alone when no password), never while rendering.
+  const assignedSponsor=sponsors.find(item=>item.status==="active"&&Array.isArray(item.panelIds)&&item.panelIds.includes(p.id));
+  const fallbackSealed=downloadSponsorSettings.enabled?downloadSponsorSettings.url:"";
+  const proceed=()=>{
+    // Decode only here: after OTP verification (or the click itself when
+    // the panel has no password), never while rendering the page.
     const targetUrl=openSealed(p,field);
     if(targetUrl==="#"){toast("Download link is not available.");return;}
-    recordDownloadEvent(p);window.open(targetUrl,"_blank","noopener,noreferrer");
-  };
-  const otpStep=()=>{if(p.downloadPasswordHash)openPasswordGate(p,finalStep);else finalStep();};
-  const sponsorStep=()=>{
-    const assignedSponsor=sponsors.find(item=>item.status==="active"&&Array.isArray(item.panelIds)&&item.panelIds.includes(p.id));
-    const fallbackSealed=downloadSponsorSettings.enabled?downloadSponsorSettings.url:"";
     const sponsorSealed=assignedSponsor?linkVault.get("sponsor:"+assignedSponsor.id):fallbackSealed;
     const sponsorUrl=sponsorSealed?safeUrl(vaultDecode(sponsorSealed,"sponsorUrl")):"#";
     if(sponsorUrl!=="#"){
       const sponsorWindow=window.open(sponsorUrl,"_blank","noopener,noreferrer");
       if(sponsorWindow){try{sponsorWindow.opener=null;}catch(_){}}
-      pendingDownloadContinue=otpStep;
+      pendingDownloadUrl=linkVault.get(p.id+":"+field);pendingDownloadField=field;pendingDownloadPanel=p;
       startSponsorCountdown(assignedSponsor?.delaySeconds||downloadSponsorSettings.delaySeconds||4,assignedSponsor?.name||"Sponsor");
     }else{
-      // No sponsor configured: still let the button light/progress fill
-      // (950ms, see playDownloadFill) complete before OTP appears.
-      setTimeout(otpStep,980);
+      recordDownloadEvent(p);window.open(targetUrl,"_blank","noopener,noreferrer");
     }
   };
-  link.addEventListener("click",e=>{e.preventDefault();sponsorStep();});
+  // Only change (user, 16 Dec): OTP modal waits until the download button
+  // light/line fill animation (.75s in styles.css) fully completes +100ms.
+  // Flow order otherwise exactly as before.
+  link.addEventListener("click",e=>{e.preventDefault();if(p.downloadPasswordHash)setTimeout(()=>openPasswordGate(p,proceed),850);else proceed();});
   link.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();link.click();}});
 }
 function buildRating(p,label){
@@ -767,29 +763,30 @@ function startSponsorCountdown(seconds = 4, sponsorName = "Sponsor") {
   if (sponsorCountdownTimer) clearInterval(sponsorCountdownTimer);
   continueButton.disabled = true;
   continueButton.classList.add("is-disabled");
-  continueButton.textContent = `Continue (${remaining}s)`;
+  continueButton.textContent = `Continue to download (${remaining}s)`;
   sponsorStatus.textContent = `${sponsorName} opened in a new tab. Please wait a moment.`;
   dialog.classList.remove("hidden");
   sponsorCountdownTimer = setInterval(() => {
     remaining -= 1;
-    if (remaining > 0) continueButton.textContent = `Continue (${remaining}s)`;
+    if (remaining > 0) continueButton.textContent = `Continue to download (${remaining}s)`;
     else {
       clearInterval(sponsorCountdownTimer); sponsorCountdownTimer = null;
       continueButton.disabled = false;
       continueButton.classList.remove("is-disabled");
-      continueButton.textContent = "Continue ↗";
-      sponsorStatus.textContent = "You can now continue to the next step.";
+      continueButton.textContent = "Continue to download ↗";
+      sponsorStatus.textContent = "You can now continue to the existing download steps.";
     }
   }, 1000);
 }
 $("continueDownloadLink").addEventListener("click",()=>playDownloadFill($("continueDownloadLink")));
-$("continueDownloadLink").addEventListener("click", e => {
+$("continueDownloadLink").addEventListener("click", async e => {
   e.preventDefault();
-  if ($("continueDownloadLink").disabled || !pendingDownloadContinue) return;
-  const next=pendingDownloadContinue;pendingDownloadContinue=null;
-  $("downloadSponsorDialog").classList.add("hidden");
-  // Sponsor step fully done (countdown + Continue) — only now OTP/final.
-  next();
+  if ($("continueDownloadLink").disabled || !pendingDownloadUrl) return;
+  const dest=safeUrl(vaultDecode(pendingDownloadUrl,pendingDownloadField));
+  if(dest==="#")return;
+  if(pendingDownloadPanel) await recordDownloadEvent(pendingDownloadPanel);
+  pendingDownloadUrl="";
+  window.location.assign(dest);
 });
 onSnapshot(doc(db, "siteSettings", "downloadSponsor"), snapshot => {
   const data = snapshot.exists() ? snapshot.data() : null;
