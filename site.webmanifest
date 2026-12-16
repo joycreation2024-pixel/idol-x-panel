@@ -4,8 +4,8 @@
  "description": "Latest Free Fire gaming panels, updates and downloads.",
  "start_url": "/idol-x-panel/",
  "display": "standalone",
- "background_color": "#09070f",
- "theme_color": "#09070f",
+ "background_color": "#0b0614",
+ "theme_color": "#0b0614",
  "icons": [
   {
    "src": "/idol-x-panel/idol-x-logo.jpg",
