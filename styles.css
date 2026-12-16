@@ -1213,3 +1213,23 @@ html[data-view="home"] #apps{display:none!important}
 
 /* YouTube video per panel/app (16 Dec 2026) */
 .panel-image{position:relative}.yt-badge{position:absolute;right:10px;bottom:10px;z-index:3;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#ff0033;color:#fff;font-size:11px;line-height:1;box-shadow:0 4px 14px #0009;border:1px solid #ffffff55;pointer-events:none}.app-tile{position:relative}.app-tile .yt-badge{right:6px;top:6px;bottom:auto;width:22px;height:22px;font-size:9px}.yt-video-sec{margin-top:18px}.yt-embed{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#000}.yt-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.yt-watch-btn{margin-top:12px;display:inline-flex}
+
+/* ===== v48: Panels grid compact 2-col mobile (16 Dec 2026) ===== */
+#panelGrid .panel-card p,#panelGrid .panel-meta,#panelGrid .panel-rate-toggle,#panelGrid .panel-review-form{display:none!important}
+#panelGrid .panel-image{height:auto;aspect-ratio:16/9}
+#panelGrid .panel-image img{width:100%;height:100%;object-fit:cover;aspect-ratio:16/9}
+#panelGrid .panel-card-body{padding:10px 12px 12px;position:relative}
+#panelGrid .panel-card h3{font-size:14px;line-height:1.3;min-height:36px;margin:0 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#panelGrid .panel-rating-meta{font-size:11px;margin:0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#panelGrid .download-btn{padding:8px 6px;font-size:12px;min-height:0;border-radius:999px}
+#panelGrid .panel-share-btn{position:absolute;top:8px;right:8px;width:30px;height:30px;padding:0;margin:0;border-radius:50%;font-size:13px;display:grid;place-items:center}
+#panelGrid .skeleton-card{min-height:190px}
+@media(max-width:700px){
+  #panelGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px}
+  #panelGrid .panel-card-body{padding:8px 9px 10px}
+  #panelGrid .panel-card h3{font-size:13px;min-height:34px}
+  #panelGrid .panel-rating-meta{font-size:10px;margin-bottom:7px}
+  #panelGrid .download-btn{padding:7px 4px;font-size:11px}
+  #panelGrid .panel-tag{left:7px;top:7px;padding:4px 7px;font-size:7px}
+}
+#appGrid .panel-card-body{position:relative}#appGrid .panel-share-btn{position:absolute;top:6px;right:6px;width:28px;height:28px;padding:0;margin:0;border-radius:50%;display:grid;place-items:center}
