@@ -836,6 +836,8 @@ function buildAppLatestRow(p){
 }
 function renderAppShowcase(apps){
   const wrap=$("appShowcase");if(!wrap)return;
+  wrap.classList.toggle("hidden",!apps.length);
+  if(!apps.length)return;
   const byNew=(a,b)=>appTime(b)-appTime(a);
   const fill=(secId,rowId,items,build)=>{
     const sec=$(secId),row=$(rowId);if(!sec||!row)return;
