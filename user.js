@@ -874,9 +874,10 @@ function renderAppShowcase(apps){
   fill("appLatestSec","appLatestList",[...apps].sort(byNew).slice(0,8),p=>buildAppLatestRow(p));
 }
 function renderApps(){
-  const grid=$("appGrid");if(!grid)return;
+  const grid=$("appGrid");
   const apps=panels.filter(isApp);
   renderAppShowcase(apps);
+  if(!grid)return;
   const cats=[...new Set(apps.map(p=>p.category||"Other"))].sort();
   const select=$("appCategoryFilter");
   if(select){const old=select.value;select.innerHTML='<option value="all">All categories</option>';cats.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;select.append(o);});select.value=cats.includes(old)?old:"all";}
