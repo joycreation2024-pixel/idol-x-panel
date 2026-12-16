@@ -32,7 +32,7 @@
   <link rel="manifest" href="/idol-x-panel/site.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="/idol-x-panel/styles.css?v=36" />
+  <link rel="stylesheet" href="/idol-x-panel/styles.css?v=37" />
   <!-- Google Analytics 4 -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-MDSBV1TXQD"></script>
   <script>
@@ -90,6 +90,14 @@ html,body{background:#000!important}#idol-intro{position:fixed;inset:0;width:100
     <section class="maintenance-screen hidden" id="maintenanceScreen"><div class="maintenance-panel"><div class="eyebrow"><i></i> SYSTEM UPDATE</div><h1 id="maintenancePublicTitle">We’ll be back soon</h1><p id="maintenancePublicMessage">IDOL X PANEL is currently being updated.</p><small id="maintenancePublicReturn"></small></div></section>
     <section class="panel-detail-loading" id="panelDetailLoading" role="status"><span class="loader"></span> Loading panel…</section>
     <section class="panel-detail hidden" id="panelDetail" aria-live="polite"></section>
+        <section class="banner-slider-wrap" id="bannerSliderWrap" aria-label="Featured banners">
+      <div class="banner-slider" id="bannerSlider">
+        <div class="banner-track" id="bannerTrack"></div>
+        <button type="button" class="banner-arrow banner-prev" id="bannerPrev" aria-label="Previous banner">‹</button>
+        <button type="button" class="banner-arrow banner-next" id="bannerNext" aria-label="Next banner">›</button>
+      </div>
+      <div class="banner-dots" id="bannerDots" role="tablist" aria-label="Banner slides"></div>
+    </section>
     <section class="notification-center" id="notificationCenter"><div class="notification-head"><div><div class="eyebrow"><i></i> COMMUNITY UPDATES</div><h2>Latest <span>Announcements</span></h2></div><span id="notificationCount" class="count-pill">0</span></div><div id="notificationList" class="notification-list"><p class="muted">Loading updates...</p></div></section>
     <section class="hero">
     <div class="hero-copy">
@@ -246,6 +254,6 @@ html,body{background:#000!important}#idol-intro{position:fixed;inset:0;width:100
   <div class="toast" id="toast" role="status"></div>
   <button id="backToTop" class="back-to-top" aria-label="Back to top">↑</button>
   <script defer src="/idol-x-panel/pro.js?v=17"></script>
-  <script type="module" src="/idol-x-panel/user.js?v=34"></script>
+  <script type="module" src="/idol-x-panel/user.js?v=35"></script>
 <script src="/idol-x-panel/i18n.js?v=15" defer></script></body>
 </html>

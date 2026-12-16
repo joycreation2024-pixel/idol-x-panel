@@ -63,19 +63,24 @@ $("logoutBtn").addEventListener("click", () => signOut(auth));
 
 // ---- Separate admin sections: Panels tab / Apps tab (15 Dec 2026) ----
 function switchAdminTab(tab){
-  const apps=tab==="apps";
-  $("panelsSection")?.classList.toggle("hidden",apps);
+  const apps=tab==="apps",banners=tab==="banners";
+  $("panelsSection")?.classList.toggle("hidden",apps||banners);
   $("appsSection")?.classList.toggle("hidden",!apps);
-  $("panelsOnlyTools")?.classList.toggle("hidden",apps); // Sponsor/Ad/platform tools: Panels tab only, Apps = apps only
-  $("tabPanelsBtn")?.classList.toggle("active",!apps);
+  $("bannersSection")?.classList.toggle("hidden",!banners);
+  $("panelsOnlyTools")?.classList.toggle("hidden",apps||banners); // Sponsor/Ad/platform tools: Panels tab only
+  $("tabPanelsBtn")?.classList.toggle("active",!apps&&!banners);
   $("tabAppsBtn")?.classList.toggle("active",apps);
-  $("tabPanelsBtn")?.setAttribute("aria-selected",String(!apps));
+  $("tabBannersBtn")?.classList.toggle("active",banners);
+  $("tabPanelsBtn")?.setAttribute("aria-selected",String(!apps&&!banners));
   $("tabAppsBtn")?.setAttribute("aria-selected",String(apps));
-  try{history.replaceState(null,"",apps?"#apps":"#panels");}catch(e){}
+  $("tabBannersBtn")?.setAttribute("aria-selected",String(banners));
+  try{history.replaceState(null,"",apps?"#apps":banners?"#banners":"#panels");}catch(e){}
 }
 $("tabPanelsBtn")?.addEventListener("click",()=>switchAdminTab("panels"));
 $("tabAppsBtn")?.addEventListener("click",()=>switchAdminTab("apps"));
+$("tabBannersBtn")?.addEventListener("click",()=>switchAdminTab("banners"));
 if(location.hash==="#apps")switchAdminTab("apps");
+if(location.hash==="#banners")switchAdminTab("banners");
 
 function subscribePanels() {
   const q=query(collection(db,"panels"),orderBy("createdAt","desc"));
@@ -275,14 +280,15 @@ async function removePanel(p){
 function subscribeAds() {
   onSnapshot(collection(db, "advertisements"), snap => {
     currentAds = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (Number(a.priority)||1) - (Number(b.priority)||1));
-    renderAds();
+    renderAds(); renderBannerAdmin();
   }, err => { $("adList").textContent = "Could not load advertisements. Check Firestore rules."; console.error(err); });
 }
 function renderAds() {
-  $("adCount").textContent = currentAds.length;
+  const directAds = currentAds.filter(a => a.position !== "banner_slider");
+  $("adCount").textContent = directAds.length;
   const list = $("adList"); list.innerHTML = "";
-  if (!currentAds.length) { list.innerHTML = '<p class="muted">No advertisements added yet.</p>'; return; }
-  currentAds.forEach(ad => {
+  if (!directAds.length) { list.innerHTML = '<p class="muted">No advertisements added yet.</p>'; return; }
+  directAds.forEach(ad => {
     const row = document.createElement("div"); row.className = "manage-item";
     const thumb = document.createElement("div"); thumb.className = "manage-thumb";
     if (ad.imageUrl) { const img = document.createElement("img"); img.src = ad.imageUrl; img.alt = ""; img.loading = "lazy"; thumb.append(img); } else thumb.textContent = "AD";
@@ -541,3 +547,123 @@ async function exportBackup(){const btn=$("exportBackupBtn");btn.disabled=true;m
 async function previewBackup(e){const file=e.target.files?.[0];pendingRestore=null;$("confirmRestoreBtn").classList.add("hidden");$("restorePreview").classList.add("hidden");if(!file)return;if(file.size>15*1024*1024){message("backupMessage","Backup file is larger than 15 MB.",true);return;}try{const parsed=JSON.parse(await file.text());if(parsed.format!=="idol-x-panel-firestore-backup"||parsed.version!==1||parsed.projectId!=="idol-x-panel"||!parsed.collections||typeof parsed.collections!=="object")throw new Error("This is not a supported IDOL X PANEL backup.");const allowed=BACKUP_COLLECTIONS;const summary=Object.entries(parsed.collections).filter(([k,v])=>allowed.includes(k)&&Array.isArray(v)).map(([k,v])=>`${k}: ${v.length} records`);if(!summary.length)throw new Error("No supported collections found.");pendingRestore=parsed;$("restorePreview").textContent=`Backup from ${parsed.exportedAt||"unknown date"}\n${summary.join("\n")}\n\nRestore mode: SAFE MERGE (existing documents not in this backup will remain untouched).`;$("restorePreview").classList.remove("hidden");$("confirmRestoreBtn").classList.remove("hidden");message("backupMessage","Backup validated. Review the preview before confirming.");}catch(err){message("backupMessage",err.message||"Invalid backup file.",true);}}
 async function confirmRestore(){if(!pendingRestore||!currentUser||!ADMIN_UIDS.includes(currentUser.uid))return;if(!confirm("Restore this backup using safe merge? Existing records not included in the backup will NOT be deleted. Continue?"))return;const btn=$("confirmRestoreBtn");btn.disabled=true;let total=0;try{for(const [name,records] of Object.entries(pendingRestore.collections)){if(!BACKUP_COLLECTIONS.includes(name)||!Array.isArray(records))continue;for(let i=0;i<records.length;i+=400){const batch=writeBatch(db);for(const rec of records.slice(i,i+400)){if(!rec||typeof rec.id!=="string"||!rec.id||!rec.data||typeof rec.data!=="object")continue;if(name==="siteSettings"&&!(["downloadSponsor","maintenance"].includes(rec.id)))continue;batch.set(doc(db,name,rec.id),decodeBackupValue(rec.data),{merge:true});total++;}await batch.commit();}}await logAdminAction("backup.restore","application-data","Restored application backup using merge",{records:total});message("backupMessage",`Restore complete. ${total} documents merged. No unrelated documents were deleted.`);toast("Backup restored safely.");pendingRestore=null;$("confirmRestoreBtn").classList.add("hidden");$("restorePreview").classList.add("hidden");}catch(e){console.error(e);message("backupMessage",`Restore stopped after ${total} documents. ${e.message||"Check Firestore Rules."}`,true);}finally{btn.disabled=false;}}
 
+
+// --- Home banner slider admin (16 Dec 2026): stored as advertisements docs
+// position="banner_slider"; defaults mirror user.js DEFAULT_BANNERS. ---
+const DEFAULT_BANNERS_ADMIN=[
+ {bannerKey:"welcome",theme:"welcome",icon:"X",kicker:"WELCOME",name:"IDOL X PANEL",subtitle:"Free Fire Panel & Gaming Tech Hub",buttonText:"Explore Panels →",targetUrl:"/panels",priority:1,status:"active"},
+ {bannerKey:"ob56",theme:"ob56",icon:"🔥",kicker:"NEW UPDATE",name:"OB56 PANELS",subtitle:"Latest headshot panels & mod APK",buttonText:"Download Now →",targetUrl:"/panels",priority:2,status:"active"},
+ {bannerKey:"glory",theme:"glory",icon:"🤖",kicker:"GUILD GLORY",name:"GLORY BOT",subtitle:"Guild glory bot — free & pro",buttonText:"Use Bot →",targetUrl:"https://idol-x-glory-fresh.ethiodeploy.app/",priority:3,status:"active"},
+ {bannerKey:"whatsapp",theme:"whatsapp",icon:"💬",kicker:"JOIN US",name:"WHATSAPP CHANNEL",subtitle:"Daily update, key & password সবার আগে",buttonText:"Join Channel →",targetUrl:"https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q",priority:4,status:"active"},
+ {bannerKey:"instagram",theme:"instagram",icon:"📸",kicker:"FOLLOW US",name:"INSTAGRAM",subtitle:"@idol_x_panel — reels & update প্রতিদিন",buttonText:"Follow Now →",targetUrl:"https://www.instagram.com/idol_x_panel",priority:5,status:"active"},
+ {bannerKey:"telegram",theme:"telegram",icon:"✈️",kicker:"JOIN US",name:"TELEGRAM",subtitle:"@IDOLx_PANEL — fast update & file",buttonText:"Join Telegram →",targetUrl:"https://t.me/IDOLx_PANEL",priority:6,status:"active"},
+ {bannerKey:"youtube",theme:"youtube",icon:"▶️",kicker:"SUBSCRIBE",name:"YOUTUBE",subtitle:"IDOL X PANEL — panel video & documentary",buttonText:"Subscribe →",targetUrl:"https://youtube.com/@idolxpanel",priority:7,status:"active"}
+];
+let selectedBannerImage="";
+function mergedBannersAdmin(){
+  const overrides=new Map(currentAds.filter(a=>a.position==="banner_slider").map(a=>[a.bannerKey||a.id,a]));
+  const merged=DEFAULT_BANNERS_ADMIN.map(d=>({...d,...(overrides.get(d.bannerKey)||{}),bannerKey:d.bannerKey,isDefault:!overrides.has(d.bannerKey)}));
+  overrides.forEach((a,key)=>{if(!DEFAULT_BANNERS_ADMIN.some(d=>d.bannerKey===key))merged.push({...a,bannerKey:key,isDefault:false});});
+  return merged.sort((a,b)=>(Number(a.priority)||99)-(Number(b.priority)||99));
+}
+function renderBannerAdmin(){
+  const list=$("bannerList");if(!list)return;
+  const banners=mergedBannersAdmin();
+  $("bannerCount").textContent=banners.filter(b=>b.status!=="inactive").length+" on";
+  list.innerHTML="";
+  banners.forEach(b=>{
+    const row=document.createElement("div");row.className="manage-item";
+    const thumb=document.createElement("div");thumb.className="manage-thumb";
+    if(b.imageUrl){const img=document.createElement("img");img.src=b.imageUrl;img.alt="";img.loading="lazy";thumb.append(img);}else thumb.textContent=b.icon||"🎞️";
+    const info=document.createElement("div");info.className="manage-info";
+    const name=document.createElement("b");name.textContent=`${b.priority||"–"}. ${b.name||"Banner"}`;
+    const sub=document.createElement("small");sub.textContent=`${b.status==="inactive"?"Off":"On"}${b.isDefault?" · default":" · edited"} · ${b.targetUrl||""}`;
+    info.append(name,sub);
+    const actions=document.createElement("div");actions.className="manage-actions";
+    const edit=document.createElement("button");edit.className="mini-btn";edit.textContent="Edit";edit.addEventListener("click",()=>editBanner(b));
+    const toggle=document.createElement("button");toggle.className="mini-btn";toggle.textContent=b.status==="inactive"?"On koro":"Off koro";
+    toggle.addEventListener("click",async()=>{await saveBannerDoc({...b,status:b.status==="inactive"?"active":"inactive"});});
+    actions.append(edit,toggle);
+    if(!b.isDefault){
+      const reset=document.createElement("button");reset.className="mini-btn danger-btn";reset.textContent=DEFAULT_BANNERS_ADMIN.some(d=>d.bannerKey===b.bannerKey)?"Reset":"Delete";
+      reset.addEventListener("click",async()=>{
+        if(!confirm(`"${b.name}" ${reset.textContent.toLowerCase()} korba?`))return;
+        try{await deleteDoc(doc(db,"advertisements",b.id));await logAdminAction("banner.delete",b.id,"Reset/deleted banner: "+b.name);toast("Banner "+reset.textContent.toLowerCase()+" hoye gese.");}
+        catch(e){console.error(e);toast("Failed. Check admin permissions.");}
+      });
+      actions.append(reset);
+    }
+    row.append(thumb,info,actions);list.append(row);
+  });
+}
+function editBanner(b){
+  $("bannerId").value=b.isDefault?"":(b.id||"");$("bannerKey").value=b.bannerKey||"";
+  $("bannerKicker").value=b.kicker||"";$("bannerIcon").value=b.icon||"";
+  $("bannerName").value=b.name||"";$("bannerSubtitle").value=b.subtitle||"";
+  $("bannerButton").value=b.buttonText||"";$("bannerTheme").value=b.theme||"welcome";
+  $("bannerLink").value=b.targetUrl||"";$("bannerPriority").value=b.priority||8;
+  $("bannerStatus").value=b.status==="inactive"?"inactive":"active";
+  selectedBannerImage=b.imageUrl||"";
+  $("bannerImageUrl").value=/^https?:\/\//.test(selectedBannerImage)?selectedBannerImage:"";
+  $("bannerImageClear").checked=false;$("bannerImage").value="";
+  if(selectedBannerImage){$("bannerImagePreview").src=selectedBannerImage;$("bannerImagePreviewWrap").classList.remove("hidden");}
+  else $("bannerImagePreviewWrap").classList.add("hidden");
+  $("bannerFormTitle").textContent="Edit banner: "+(b.name||"");
+  $("saveBannerBtn").textContent="Save changes ↗";$("cancelBannerEdit").classList.remove("hidden");
+  switchAdminTab("banners");window.scrollTo({top:0,behavior:"smooth"});
+}
+function resetBannerForm(){
+  $("bannerForm").reset();$("bannerId").value="";$("bannerKey").value="";$("bannerPriority").value="8";
+  selectedBannerImage="";$("bannerImagePreviewWrap").classList.add("hidden");
+  $("bannerFormTitle").textContent="Add / edit banner";$("saveBannerBtn").textContent="Save banner ↗";
+  $("cancelBannerEdit").classList.add("hidden");message("bannerMessage","");
+}
+async function compressBannerImage(file){
+  if(!file)return "";
+  if(!("createImageBitmap" in window))throw new Error("Your browser cannot process this image. Try Chrome.");
+  const bitmap=await createImageBitmap(file);
+  const scale=Math.min(1,1600/bitmap.width,700/bitmap.height);
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+  ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+  let quality=.78,dataUrl=canvas.toDataURL("image/webp",quality);
+  while(dataUrl.length>700000&&quality>.35){quality-=.08;dataUrl=canvas.toDataURL("image/webp",quality);}
+  if(dataUrl.length>750000)throw new Error("Image too large after compression. Chhoto image dao.");
+  return dataUrl;
+}
+async function saveBannerDoc(b){
+  if(!currentUser||!ADMIN_UIDS.includes(currentUser.uid)){message("bannerMessage","Admin access required.",true);return false;}
+  const data={position:"banner_slider",type:"banner",bannerKey:b.bannerKey||("custom-"+Date.now()),
+    name:String(b.name||"Banner").slice(0,60),kicker:String(b.kicker||"").slice(0,30),icon:String(b.icon||"✦").slice(0,4),
+    subtitle:String(b.subtitle||"").slice(0,120),buttonText:String(b.buttonText||"Open →").slice(0,30),
+    theme:b.theme||"welcome",targetUrl:b.targetUrl,imageUrl:b.imageUrl||"",
+    priority:Math.round(Math.max(1,Math.min(99,Number(b.priority)||8))),
+    status:b.status==="inactive"?"inactive":"active",updatedAt:serverTimestamp()};
+  try{
+    if(b.id&&!b.isDefault){await updateDoc(doc(db,"advertisements",b.id),data);await logAdminAction("banner.update",b.id,"Updated banner: "+data.name);}
+    else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"advertisements"),data);await logAdminAction("banner.create",created.id,"Created banner: "+data.name);}
+    toast("Banner live hoye gese ✓");return true;
+  }catch(err){console.error(err);message("bannerMessage",err?.code==="permission-denied"?"Permission denied. Check admin Rules.":(err.message||"Save failed."),true);return false;}
+}
+$("cancelBannerEdit")?.addEventListener("click",resetBannerForm);
+$("bannerImage")?.addEventListener("change",async()=>{
+  const file=$("bannerImage").files[0];if(!file)return;
+  try{selectedBannerImage=await compressBannerImage(file);$("bannerImagePreview").src=selectedBannerImage;$("bannerImagePreviewWrap").classList.remove("hidden");message("bannerMessage","Image ready ✓");}
+  catch(err){message("bannerMessage",err.message,true);$("bannerImage").value="";}
+});
+$("bannerForm")?.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const link=$("bannerLink").value.trim();
+  if(!validHttpUrl(link)&&!/^\/[^\/]/.test(link)){message("bannerMessage","Valid link dao: https://... or /panels",true);return;}
+  const urlImage=$("bannerImageUrl").value.trim();
+  if(urlImage&&!validHttpUrl(urlImage)){message("bannerMessage","Image URL valid na.",true);return;}
+  $("saveBannerBtn").disabled=true;message("bannerMessage","Saving banner...");
+  const ok=await saveBannerDoc({id:$("bannerId").value,bannerKey:$("bannerKey").value,
+    kicker:$("bannerKicker").value.trim(),icon:$("bannerIcon").value.trim(),name:$("bannerName").value.trim(),
+    subtitle:$("bannerSubtitle").value.trim(),buttonText:$("bannerButton").value.trim(),theme:$("bannerTheme").value,
+    targetUrl:link,imageUrl:$("bannerImageClear").checked?"":(urlImage||selectedBannerImage),
+    priority:$("bannerPriority").value,status:$("bannerStatus").value});
+  $("saveBannerBtn").disabled=false;
+  if(ok)resetBannerForm();
+});

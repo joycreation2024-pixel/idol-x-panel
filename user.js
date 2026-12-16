@@ -464,7 +464,103 @@ function isAdInDateRange(ad) {
   const localToday = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
   return (!ad.startDate || ad.startDate <= localToday) && (!ad.endDate || ad.endDate >= localToday);
 }
+
+// --- Home banner slider (16 Dec 2026): defaults + admin overrides stored as
+// advertisements docs with position="banner_slider" (existing public-read /
+// admin-write collection; no Firestore rules change). Admin edit wins by
+// bannerKey; status "inactive" hides that banner; priority = order. ---
+const DEFAULT_BANNERS=[
+ {bannerKey:"welcome",theme:"welcome",icon:"X",kicker:"WELCOME",name:"IDOL X PANEL",subtitle:"Free Fire Panel & Gaming Tech Hub",buttonText:"Explore Panels →",targetUrl:"/panels",priority:1,status:"active"},
+ {bannerKey:"ob56",theme:"ob56",icon:"🔥",kicker:"NEW UPDATE",name:"OB56 PANELS",subtitle:"Latest headshot panels & mod APK",buttonText:"Download Now →",targetUrl:"/panels",priority:2,status:"active"},
+ {bannerKey:"glory",theme:"glory",icon:"🤖",kicker:"GUILD GLORY",name:"GLORY BOT",subtitle:"Guild glory bot — free & pro",buttonText:"Use Bot →",targetUrl:"https://idol-x-glory-fresh.ethiodeploy.app/",priority:3,status:"active"},
+ {bannerKey:"whatsapp",theme:"whatsapp",icon:"💬",kicker:"JOIN US",name:"WHATSAPP CHANNEL",subtitle:"Daily update, key & password সবার আগে",buttonText:"Join Channel →",targetUrl:"https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q",priority:4,status:"active"},
+ {bannerKey:"instagram",theme:"instagram",icon:"📸",kicker:"FOLLOW US",name:"INSTAGRAM",subtitle:"@idol_x_panel — reels & update প্রতিদিন",buttonText:"Follow Now →",targetUrl:"https://www.instagram.com/idol_x_panel",priority:5,status:"active"},
+ {bannerKey:"telegram",theme:"telegram",icon:"✈️",kicker:"JOIN US",name:"TELEGRAM",subtitle:"@IDOLx_PANEL — fast update & file",buttonText:"Join Telegram →",targetUrl:"https://t.me/IDOLx_PANEL",priority:6,status:"active"},
+ {bannerKey:"youtube",theme:"youtube",icon:"▶️",kicker:"SUBSCRIBE",name:"YOUTUBE",subtitle:"IDOL X PANEL — panel video & documentary",buttonText:"Subscribe →",targetUrl:"https://youtube.com/@idolxpanel",priority:7,status:"active"}
+];
+let bannerIndex=0,bannerTimer=null,bannerSignature="",bannerCount=0;
+function bannerLink(value){
+  const v=String(value||"").trim();
+  if(/^\/[^\/]/.test(v)||v==="/")return v;
+  try{const u=new URL(v);return["https:","http:"].includes(u.protocol)?u.href:"#";}catch{return"#";}
+}
+function bannerImage(value){
+  const v=String(value||"").trim();
+  if(/^data:image\/(png|jpe?g|webp|gif);base64,/.test(v))return v;
+  return bannerLink(v)==="#"?"":bannerLink(v);
+}
+function mergedBanners(){
+  const overrides=new Map(advertisements.filter(a=>a.position==="banner_slider").map(a=>[a.bannerKey||a.id,a]));
+  const merged=DEFAULT_BANNERS.map(d=>({...d,...(overrides.get(d.bannerKey)||{}),bannerKey:d.bannerKey}));
+  overrides.forEach((a,key)=>{if(!DEFAULT_BANNERS.some(d=>d.bannerKey===key))merged.push({theme:"welcome",icon:"✦",kicker:"FEATURED",buttonText:"Open →",...a,bannerKey:key});});
+  return merged.filter(b=>b.status!=="inactive"&&isAdInDateRange(b)&&bannerLink(b.targetUrl)!=="#")
+    .sort((a,b)=>(Number(a.priority)||99)-(Number(b.priority)||99));
+}
+function bannerGo(i){
+  if(!bannerCount)return;
+  bannerIndex=((i%bannerCount)+bannerCount)%bannerCount;
+  const track=$("bannerTrack");if(track)track.style.transform=`translateX(-${bannerIndex*100}%)`;
+  document.querySelectorAll("#bannerDots .banner-dot").forEach((d,j)=>{d.classList.toggle("on",j===bannerIndex);d.setAttribute("aria-selected",String(j===bannerIndex));});
+}
+function bannerAuto(){
+  clearInterval(bannerTimer);
+  if(bannerCount<2||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  bannerTimer=setInterval(()=>{if(!document.hidden)bannerGo(bannerIndex+1);},3200);
+}
+function renderBannerSlider(){
+  const wrap=$("bannerSliderWrap"),track=$("bannerTrack"),dots=$("bannerDots");
+  if(!wrap||!track||!dots)return;
+  const banners=mergedBanners();
+  const sig=JSON.stringify(banners.map(b=>[b.bannerKey,b.name,b.kicker,b.subtitle,b.buttonText,b.targetUrl,b.imageUrl,b.icon,b.theme,b.priority]));
+  if(sig===bannerSignature)return;
+  bannerSignature=sig;bannerCount=banners.length;bannerIndex=0;
+  wrap.classList.toggle("hidden",bannerCount===0);
+  track.replaceChildren();dots.replaceChildren();
+  banners.forEach((b,i)=>{
+    const slide=document.createElement("section");
+    slide.className=`banner-slide banner-theme-${/^[a-z0-9-]+$/i.test(b.theme||"")?b.theme:"welcome"}`;
+    slide.setAttribute("role","group");slide.setAttribute("aria-label",`${i+1} of ${bannerCount}: ${b.name||"Banner"}`);
+    const imgSrc=bannerImage(b.imageUrl);
+    if(imgSrc){const img=document.createElement("img");img.className="banner-bg";img.src=imgSrc;img.alt="";img.loading=i?"lazy":"eager";img.decoding="async";img.referrerPolicy="no-referrer";const shade=document.createElement("div");shade.className="banner-shade";slide.append(img,shade);}
+    const kicker=document.createElement("div");kicker.className="banner-kicker";kicker.textContent=b.kicker||"FEATURED";
+    const title=document.createElement("h2");title.textContent=b.name||"IDOL X PANEL";
+    const sub=document.createElement("p");sub.textContent=b.subtitle||"";
+    const btn=document.createElement("a");btn.className="banner-btn";btn.textContent=b.buttonText||"Open →";btn.href=bannerLink(b.targetUrl);
+    if(/^https?:\/\//.test(btn.href)){btn.target="_blank";btn.rel="noopener";}
+    btn.addEventListener("click",e=>e.stopPropagation());
+    const icon=document.createElement("div");icon.className="banner-icon";icon.setAttribute("aria-hidden","true");icon.textContent=b.icon||"X";
+    slide.append(kicker,title,sub,btn,icon);
+    slide.addEventListener("click",()=>{if(/^https?:\/\//.test(btn.href))window.open(btn.href,"_blank","noopener");else location.href=btn.href;});
+    track.append(slide);
+    const dot=document.createElement("button");dot.type="button";dot.className="banner-dot";dot.setAttribute("role","tab");
+    dot.setAttribute("aria-label",`Show banner ${i+1}: ${b.name||""}`);
+    dot.addEventListener("click",()=>{bannerGo(i);bannerAuto();});
+    dots.append(dot);
+  });
+  bannerGo(0);bannerAuto();
+}
+(function initBannerSlider(){
+  const slider=$("bannerSlider");if(!slider)return;
+  renderBannerSlider();
+  $("bannerPrev")?.addEventListener("click",()=>{bannerGo(bannerIndex-1);bannerAuto();});
+  $("bannerNext")?.addEventListener("click",()=>{bannerGo(bannerIndex+1);bannerAuto();});
+  slider.addEventListener("mouseenter",()=>clearInterval(bannerTimer));
+  slider.addEventListener("mouseleave",bannerAuto);
+  slider.addEventListener("focusin",()=>clearInterval(bannerTimer));
+  slider.addEventListener("focusout",bannerAuto);
+  let startX=null;
+  slider.addEventListener("pointerdown",e=>{startX=e.clientX;clearInterval(bannerTimer);});
+  slider.addEventListener("pointerup",e=>{
+    if(startX===null)return;
+    const dx=e.clientX-startX;startX=null;
+    if(Math.abs(dx)>42)bannerGo(bannerIndex+(dx<0?1:-1));
+    bannerAuto();
+  });
+  slider.addEventListener("pointercancel",()=>{startX=null;bannerAuto();});
+})();
+
 function renderAdvertisements() {
+  renderBannerSlider();
   document.querySelectorAll("[data-ad-position]").forEach(slot => {
     const position = slot.dataset.adPosition;
     slot.replaceChildren(); slot.classList.add("hidden");

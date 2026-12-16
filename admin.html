@@ -6,7 +6,7 @@
      like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=64c7345f-9852-4387-a16f-4ee8fe2a0c15
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. --><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex,nofollow" /><meta name="theme-color" content="#09070f" />
-  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="/idol-x-panel/idol-x-logo.jpg" /><link rel="stylesheet" href="/idol-x-panel/styles.css?v=36" />
+  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="/idol-x-panel/idol-x-logo.jpg" /><link rel="stylesheet" href="/idol-x-panel/styles.css?v=37" />
 </head>
 <body class="admin-body">
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -40,6 +40,7 @@
             <div class="admin-tabs" role="tablist" aria-label="Admin sections">
         <button type="button" class="admin-tab active" id="tabPanelsBtn" role="tab" aria-selected="true">🎮 Panels</button>
         <button type="button" class="admin-tab" id="tabAppsBtn" role="tab" aria-selected="false">📱 Apps</button>
+        <button type="button" class="admin-tab" id="tabBannersBtn" role="tab" aria-selected="false">🎞️ Banners</button>
       </div>
       <section id="panelsSection">
       <div class="dashboard-grid">
@@ -91,6 +92,34 @@
         <section class="card-surface manage-card">
           <div class="card-title"><div><span class="eyebrow">LIVE APPS</span><h2>Published apps</h2></div><span class="count-pill" id="appCount">0</span></div>
           <div class="manage-list" id="appManageList"><p class="muted">Loading apps...</p></div>
+        </section>
+      </div>
+      </section>
+      <section id="bannersSection" class="hidden">
+      <div class="dashboard-grid">
+        <section class="card-surface editor-card">
+          <div class="card-title"><div><span class="eyebrow">🎞️ BANNERS SECTION</span><h2 id="bannerFormTitle">Add / edit banner</h2></div><span class="plus-icon">＋</span></div>
+          <p class="muted">Home page-er banner slider ekhan theke control koro — title, subtitle, button, link, order, on/off, image. Default 7-ta banner Edit kore Save korlei live bodle jabe.</p>
+          <form id="bannerForm" class="form-stack">
+            <input type="hidden" id="bannerId" /><input type="hidden" id="bannerKey" />
+            <div class="two-fields"><label>Chhoto lekha (kicker)<input id="bannerKicker" maxlength="30" placeholder="e.g. JOIN US" /></label><label>Icon / emoji<input id="bannerIcon" maxlength="4" placeholder="e.g. 🔥" /></label></div>
+            <label>Banner title<input id="bannerName" maxlength="60" required placeholder="e.g. WHATSAPP CHANNEL" /></label>
+            <label>Subtitle<input id="bannerSubtitle" maxlength="120" placeholder="e.g. Daily update সবার আগে" /></label>
+            <div class="two-fields"><label>Button lekha<input id="bannerButton" maxlength="30" placeholder="e.g. Join Channel →" /></label><label>Colour theme<select id="bannerTheme"><option value="welcome">Purple (Welcome)</option><option value="ob56">Purple-Gold (OB56)</option><option value="glory">Green (Glory)</option><option value="whatsapp">Blue (WhatsApp)</option><option value="instagram">Pink (Instagram)</option><option value="telegram">Sky (Telegram)</option><option value="youtube">Red (YouTube)</option></select></label></div>
+            <label>Link (click korle jekhane jabe)<input id="bannerLink" required placeholder="https://... or /panels" /></label>
+            <label>Banner image upload (optional)<input id="bannerImage" type="file" accept="image/png,image/jpeg,image/webp" /><small class="field-hint">Wide image best (1600×700). Auto resize hobe. Image dile text-er pichone bosbe.</small></label>
+            <label>…or banner image URL<input id="bannerImageUrl" type="url" placeholder="https://.../banner.jpg (optional, upload wins)" /></label>
+            <div class="image-preview hidden" id="bannerImagePreviewWrap"><img id="bannerImagePreview" alt="Banner image preview" /></div>
+            <label class="check-label"><input id="bannerImageClear" type="checkbox" /> Image soriye dao (shudhu colour thakuk)</label>
+            <div class="two-fields"><label>Order (1 = age)<input id="bannerPriority" type="number" min="1" max="99" value="8" /></label><label>Status<select id="bannerStatus"><option value="active">On — dekhabe</option><option value="inactive">Off — lukano</option></select></label></div>
+            <div class="form-buttons"><button class="primary-btn" type="submit" id="saveBannerBtn">Save banner ↗</button><button class="secondary-btn hidden" type="button" id="cancelBannerEdit">Cancel edit</button></div>
+            <p class="form-message" id="bannerMessage"></p>
+          </form>
+        </section>
+        <section class="card-surface manage-card">
+          <div class="card-title"><div><span class="eyebrow">LIVE SLIDER</span><h2>Home banners</h2></div><span class="count-pill" id="bannerCount">0</span></div>
+          <div class="manage-list" id="bannerList"><p class="muted">Loading banners...</p></div>
+          <p class="field-hint" style="margin-top:12px">Reset = default banner ferot asbe. Off korle slider theke lukiye jabe.</p>
         </section>
       </div>
       </section>
@@ -209,6 +238,6 @@
   </main>
   <div class="toast" id="toast" role="status"></div>
   <script>(()=>{const panel=document.getElementById("loginPanel"),chain=document.getElementById("lampChain"),ff=panel.querySelector(".lamp-fireflies");for(let i=0;i<22;i++){const d=document.createElement("i");d.style.left=(8+Math.random()*84)+"%";d.style.top=(18+Math.random()*68)+"%";d.style.animationDelay=(Math.random()*4)+"s";ff.append(d);}chain.onclick=()=>{chain.classList.remove("pulling");void chain.offsetWidth;chain.classList.add("pulling");setTimeout(()=>{const on=panel.classList.toggle("lamp-on");chain.setAttribute("aria-pressed",on);panel.querySelector(".lamp-hint").textContent=on?"💡 Abar tanle light off hobe":"💡 Chain-ta tano — light jalao";window.dispatchEvent(new CustomEvent("lamp-toggle",{detail:{on}}));},180);};})();</script>
-  <script type="module" src="/idol-x-panel/admin.js?v=29"></script>
+  <script type="module" src="/idol-x-panel/admin.js?v=30"></script>
 </body>
 </html>
