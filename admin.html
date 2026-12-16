@@ -247,6 +247,6 @@
   </main>
   <div class="toast" id="toast" role="status"></div>
   <script>(()=>{const panel=document.getElementById("loginPanel"),chain=document.getElementById("lampChain"),ff=panel.querySelector(".lamp-fireflies");for(let i=0;i<22;i++){const d=document.createElement("i");d.style.left=(8+Math.random()*84)+"%";d.style.top=(18+Math.random()*68)+"%";d.style.animationDelay=(Math.random()*4)+"s";ff.append(d);}chain.onclick=()=>{chain.classList.remove("pulling");void chain.offsetWidth;chain.classList.add("pulling");setTimeout(()=>{const on=panel.classList.toggle("lamp-on");chain.setAttribute("aria-pressed",on);panel.querySelector(".lamp-hint").textContent=on?"💡 Abar tanle light off hobe":"💡 Chain-ta tano — light jalao";window.dispatchEvent(new CustomEvent("lamp-toggle",{detail:{on}}));},180);};})();</script>
-  <script type="module" src="/idol-x-panel/admin.js?v=36"></script>
+  <script type="module" src="/idol-x-panel/admin.js?v=37"></script>
 </body>
 </html>
