@@ -552,8 +552,8 @@ async function confirmRestore(){if(!pendingRestore||!currentUser||!ADMIN_UIDS.in
 // position="banner_slider"; defaults mirror user.js DEFAULT_BANNERS. ---
 const DEFAULT_BANNERS_ADMIN=[
  {bannerKey:"welcome",theme:"welcome",icon:"X",kicker:"WELCOME",name:"IDOL X PANEL",subtitle:"Free Fire Panel & Gaming Tech Hub",buttonText:"Explore Panels →",targetUrl:"/panels",priority:1,status:"active"},
- {bannerKey:"ob56",theme:"ob56",icon:"🔥",kicker:"NEW UPDATE",name:"OB56 PANELS",subtitle:"Latest headshot panels & mod APK",buttonText:"Download Now →",targetUrl:"/panels",priority:2,status:"active"},
- {bannerKey:"glory",theme:"glory",icon:"🤖",kicker:"GUILD GLORY",name:"GLORY BOT",subtitle:"Guild glory bot — free & pro",buttonText:"Use Bot →",targetUrl:"https://idol-x-glory-fresh.ethiodeploy.app/",priority:3,status:"active"},
+ {bannerKey:"ob56",theme:"ob56",icon:"🔥",kicker:"NEW UPDATE",name:"OB56 PANELS",subtitle:"Latest headshot panels & mod APK",buttonText:"OB Panels Dekho →",targetUrl:"/panels?q=OB56%7COB55%7Cv55",priority:2,status:"active"},
+ {bannerKey:"glory",theme:"glory",icon:"🤖",kicker:"GUILD GLORY",name:"GLORY BOT",subtitle:"Sob Guild Glory Bot panel ek jaygay",buttonText:"Sob Glory Bot Dekho →",targetUrl:"/panels?q=glory",priority:3,status:"active"},
  {bannerKey:"whatsapp",theme:"whatsapp",icon:"💬",kicker:"JOIN US",name:"WHATSAPP CHANNEL",subtitle:"Daily update, key & password সবার আগে",buttonText:"Join Channel →",targetUrl:"https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q",priority:4,status:"active"},
  {bannerKey:"instagram",theme:"instagram",icon:"📸",kicker:"FOLLOW US",name:"INSTAGRAM",subtitle:"@idol_x_panel — reels & update প্রতিদিন",buttonText:"Follow Now →",targetUrl:"https://www.instagram.com/idol_x_panel",priority:5,status:"active"},
  {bannerKey:"telegram",theme:"telegram",icon:"✈️",kicker:"JOIN US",name:"TELEGRAM",subtitle:"@IDOLx_PANEL — fast update & file",buttonText:"Join Telegram →",targetUrl:"https://t.me/IDOLx_PANEL",priority:6,status:"active"},

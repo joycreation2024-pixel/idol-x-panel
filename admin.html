@@ -106,7 +106,7 @@
             <label>Banner title<input id="bannerName" maxlength="60" required placeholder="e.g. WHATSAPP CHANNEL" /></label>
             <label>Subtitle<input id="bannerSubtitle" maxlength="120" placeholder="e.g. Daily update সবার আগে" /></label>
             <div class="two-fields"><label>Button lekha<input id="bannerButton" maxlength="30" placeholder="e.g. Join Channel →" /></label><label>Colour theme<select id="bannerTheme"><option value="welcome">Purple (Welcome)</option><option value="ob56">Purple-Gold (OB56)</option><option value="glory">Green (Glory)</option><option value="whatsapp">Blue (WhatsApp)</option><option value="instagram">Pink (Instagram)</option><option value="telegram">Sky (Telegram)</option><option value="youtube">Red (YouTube)</option></select></label></div>
-            <label>Link (click korle jekhane jabe)<input id="bannerLink" required placeholder="https://... or /panels" /></label>
+            <label>Link (click korle jekhane jabe)<input id="bannerLink" required placeholder="https://... or /panels or /panels?q=glory" /></label>
             <label>Banner image upload (optional)<input id="bannerImage" type="file" accept="image/png,image/jpeg,image/webp" /><small class="field-hint">Wide image best (1600×700). Auto resize hobe. Image dile text-er pichone bosbe.</small></label>
             <label>…or banner image URL<input id="bannerImageUrl" type="url" placeholder="https://.../banner.jpg (optional, upload wins)" /></label>
             <div class="image-preview hidden" id="bannerImagePreviewWrap"><img id="bannerImagePreview" alt="Banner image preview" /></div>
@@ -238,6 +238,6 @@
   </main>
   <div class="toast" id="toast" role="status"></div>
   <script>(()=>{const panel=document.getElementById("loginPanel"),chain=document.getElementById("lampChain"),ff=panel.querySelector(".lamp-fireflies");for(let i=0;i<22;i++){const d=document.createElement("i");d.style.left=(8+Math.random()*84)+"%";d.style.top=(18+Math.random()*68)+"%";d.style.animationDelay=(Math.random()*4)+"s";ff.append(d);}chain.onclick=()=>{chain.classList.remove("pulling");void chain.offsetWidth;chain.classList.add("pulling");setTimeout(()=>{const on=panel.classList.toggle("lamp-on");chain.setAttribute("aria-pressed",on);panel.querySelector(".lamp-hint").textContent=on?"💡 Abar tanle light off hobe":"💡 Chain-ta tano — light jalao";window.dispatchEvent(new CustomEvent("lamp-toggle",{detail:{on}}));},180);};})();</script>
-  <script type="module" src="/idol-x-panel/admin.js?v=30"></script>
+  <script type="module" src="/idol-x-panel/admin.js?v=31"></script>
 </body>
 </html>
