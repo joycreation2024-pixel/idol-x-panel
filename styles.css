@@ -1130,3 +1130,17 @@ html[data-view="home"] .app-showcase,html[data-view="home"] .app-all-head{displa
 .app-store-links{display:flex;gap:12px;flex-wrap:wrap}
 .app-store-btn{padding:13px 20px}
 @media(max-width:700px){.app-info-table{grid-template-columns:1fr}.app-store-btn{flex:1}}
+
+/* ===== v41: All Apps cards stay small like store tiles (16 Dec 2026) ===== */
+#appGrid{grid-template-columns:repeat(auto-fill,minmax(150px,180px));justify-content:start}
+#appGrid .panel-card{max-width:180px;width:100%}
+#appGrid .panel-image{height:auto;aspect-ratio:1/1}
+#appGrid .panel-image img{object-fit:cover;padding:0}
+#appGrid .panel-card h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#appGrid .panel-card p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:700px){
+  #appGrid{grid-template-columns:repeat(auto-fill,minmax(132px,150px));gap:12px}
+  #appGrid .panel-card{max-width:150px}
+  #appGrid .panel-card-body{padding:12px}
+  .app-tile-cover{width:176px}.app-cover{width:176px}
+}
