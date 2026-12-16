@@ -7,9 +7,10 @@ const $ = (id) => document.getElementById(id);
 let panels = [];
 let advertisements = [];
 let sponsors = [];
-let downloadSponsorSettings = { enabled: true, url: "https://araplhn.org/4/0df96996a1d64e0ecf6edf9c77af58e6", delaySeconds: 4 };
+let downloadSponsorSettings = { enabled: true, url: "ix1.IRAbHCsbf04PFw1TXlhcGEsEBlpYWwoXFlZYSlZENEMIf1AKXD1CNlcLAQoaUQcFV0JDWRBa", delaySeconds: 4 };
 let sponsorCountdownTimer = null;
-let pendingDownloadUrl = "";
+let pendingDownloadUrl = ""; // sealed (ix1.) value, decoded at Continue click
+let pendingDownloadField = "downloadUrl";
 let pendingDownloadPanel = null;
 let activeFilter = "all";
 let panelsLoaded=false;const PAGE_SIZE=24;let panelVisible=PAGE_SIZE,appVisible=PAGE_SIZE;
@@ -42,6 +43,28 @@ function clickSound() {
   } catch (_) {}
 }
 document.addEventListener("click", (e) => { if (e.target.closest("button,a")) clickSound(); });
+// ---- Download-link vault (16 Dec 2026) ----
+// Deterrent only, NOT real security: a static site must ship everything the
+// browser needs, so a determined person can still decode this or read the
+// public Firestore data in the Network tab. What this stops is the easy
+// Inspect-element / view-source / hover copy of a plain download href before
+// the OTP + sponsor steps, which is how most visitors would bypass ads.
+// Real protection needs a server (e.g. Cloudflare Worker + secret store)
+// that only releases the link after OTP verification.
+const _vk=String.fromCharCode(73,100,111,108,88,33,80,97,110,101,108,35,50,48,50,54,36,118,97,117,108,116);
+function vaultEncode(v,field){const d=new TextEncoder().encode(String(v||""));const k=_vk+":"+field;const x=d.map((b,i)=>b^k.charCodeAt(i%k.length));let s="";x.forEach(b=>s+=String.fromCharCode(b));return "ix1."+btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function vaultDecode(v,field){const s=String(v||"");if(!s.startsWith("ix1."))return s;try{const b=atob(s.slice(4).replace(/-/g,"+").replace(/_/g,"/"));const k=_vk+":"+field;const x=Uint8Array.from(b,(c,i)=>c.charCodeAt(0)^k.charCodeAt(i%k.length));return new TextDecoder().decode(x);}catch{return "";}}
+const linkVault=new Map();
+const SEALED_FIELDS=["downloadUrl","latestUpdateUrl","originalApkUrl"];
+function sealPanelLinks(p){for(const f of SEALED_FIELDS){const v=p[f];if(v){linkVault.set(p.id+":"+f,String(v).startsWith("ix1.")?v:vaultEncode(v,f));p[f]="";}else linkVault.delete(p.id+":"+f);}return p;}
+function hasSealed(p,f){return linkVault.has(p.id+":"+f);}
+function openSealed(p,f){return safeUrl(vaultDecode(linkVault.get(p.id+":"+f)||"",f));}
+function sealSponsor(s){if(s.targetUrl){linkVault.set("sponsor:"+s.id,String(s.targetUrl).startsWith("ix1.")?s.targetUrl:vaultEncode(s.targetUrl,"sponsorUrl"));s.targetUrl="";}return s;}
+// Inspect deterrents (bypassable via browser menu / disabling JS): polite
+// toast instead of silent failure. Inputs keep normal right-click/paste.
+document.addEventListener("contextmenu",e=>{if(e.target.closest("input,textarea,[contenteditable]"))return;e.preventDefault();toast("🔒 IDOL X PANEL — download button diyei download koro");});
+document.addEventListener("keydown",e=>{const k=(e.key||"").toLowerCase();const blocked=e.key==="F12"||((e.ctrlKey||e.metaKey)&&e.shiftKey&&["i","j","c"].includes(k))||((e.ctrlKey||e.metaKey)&&k==="u");if(blocked){e.preventDefault();toast("🔒 IDOL X PANEL — download button diyei download koro");}});
+
 // Background music: original generated loop (music-data.js, lazy-loaded only
 // after first interaction, ~92KB mp3), low volume, preference remembered.
 let bgMusic=null,bgMusicLoading=false;
@@ -223,37 +246,33 @@ function openPasswordGate(p,onOk){
   text.addEventListener("keydown",e=>{if(e.key==="Enter")verify();});
   setTimeout(()=>boxes[0].focus(),80);
 }
-function wireDownload(link,p,url){
+function wireDownload(link,p,field="downloadUrl"){
   link.addEventListener("click",()=>playDownloadFill(link));
-  const targetUrl=safeUrl(url||p.downloadUrl);
-  if(link.href.endsWith("#")||targetUrl==="#"){
-    link.removeAttribute("target");
+  link.removeAttribute("href");link.setAttribute("role","button");link.tabIndex=0;
+  if(!hasSealed(p,field)){
     link.addEventListener("click",e=>{e.preventDefault();toast("Download link is not available.");});
     return;
   }
   const assignedSponsor=sponsors.find(item=>item.status==="active"&&Array.isArray(item.panelIds)&&item.panelIds.includes(p.id));
-  const fallbackEnabled=downloadSponsorSettings.enabled&&safeUrl(downloadSponsorSettings.url)!=="#";
+  const fallbackSealed=downloadSponsorSettings.enabled?downloadSponsorSettings.url:"";
   const proceed=()=>{
-  if(assignedSponsor||fallbackEnabled){
-    {
-      const sponsorUrl=assignedSponsor?safeUrl(assignedSponsor.targetUrl):safeUrl(downloadSponsorSettings.url);
-      if(sponsorUrl!=="#"){
-        const sponsorWindow=window.open(sponsorUrl,"_blank","noopener,noreferrer");
-        if(sponsorWindow){try{sponsorWindow.opener=null;}catch(_){}}
-      }
-      pendingDownloadUrl=targetUrl;pendingDownloadPanel=p;
+    // Decode only here: after OTP verification (or the click itself when
+    // the panel has no password), never while rendering the page.
+    const targetUrl=openSealed(p,field);
+    if(targetUrl==="#"){toast("Download link is not available.");return;}
+    const sponsorSealed=assignedSponsor?linkVault.get("sponsor:"+assignedSponsor.id):fallbackSealed;
+    const sponsorUrl=sponsorSealed?safeUrl(vaultDecode(sponsorSealed,"sponsorUrl")):"#";
+    if(sponsorUrl!=="#"){
+      const sponsorWindow=window.open(sponsorUrl,"_blank","noopener,noreferrer");
+      if(sponsorWindow){try{sponsorWindow.opener=null;}catch(_){}}
+      pendingDownloadUrl=linkVault.get(p.id+":"+field);pendingDownloadField=field;pendingDownloadPanel=p;
       startSponsorCountdown(assignedSponsor?.delaySeconds||downloadSponsorSettings.delaySeconds||4,assignedSponsor?.name||"Sponsor");
+    }else{
+      recordDownloadEvent(p);window.open(targetUrl,"_blank","noopener,noreferrer");
     }
-  }else{
-    recordDownloadEvent(p);window.open(targetUrl,"_blank","noopener,noreferrer");
-  }
   };
-  if(p.downloadPasswordHash){
-    link.addEventListener("click",e=>{e.preventDefault();openPasswordGate(p,proceed);});
-  }else if(assignedSponsor||fallbackEnabled){
-    // sponsor flow already wired below via proceed click
-    link.addEventListener("click",e=>{e.preventDefault();proceed();});
-  }
+  link.addEventListener("click",e=>{e.preventDefault();if(p.downloadPasswordHash)openPasswordGate(p,proceed);else proceed();});
+  link.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();link.click();}});
 }
 function buildRating(p,label){
   const rateBtn=document.createElement("button");rateBtn.type="button";rateBtn.className="panel-rate-toggle";
@@ -291,16 +310,16 @@ function showPanelDetail(p){
   meta.textContent=`${p.category||(isApp(p)?"APP":"PANEL")} · ${p.version?"VERSION "+p.version:"LATEST UPDATE"}${p.size?" · "+p.size:""} · ↓ ${downloadCounts[p.id]||0} downloads${rating?.count?` · ★ ${rating.avg.toFixed(1)} (${rating.count})`:""}`;
   const row=document.createElement("div");row.className="detail-actions";
   const dl=document.createElement("a");dl.className="download-btn";dl.textContent=isApp(p)?"⬇ Download APK ↗":"Download panel ↗";
-  dl.href=safeUrl(p.downloadUrl);dl.target="_blank";dl.rel="noopener noreferrer";wireDownload(dl,p);
+  wireDownload(dl,p);
   const share=document.createElement("button");share.type="button";share.className="secondary-btn detail-share";share.textContent="🔗 Copy / Share";
   share.onclick=()=>sharePanel(p);
   const {rateBtn,rateForm}=buildRating(p,isApp(p)?"Rating app":"Rating panel");
   rateBtn.classList.add("detail-rate");
   row.append(dl,share,rateBtn,rateForm);
-  if(isApp(p)&&(safeUrl(p.latestUpdateUrl)!=="#"||safeUrl(p.originalApkUrl)!=="#"||p.updateInfo)){
+  if(isApp(p)&&(hasSealed(p,"latestUpdateUrl")||hasSealed(p,"originalApkUrl")||p.updateInfo)){
     const extra=document.createElement("div");extra.className="detail-actions app-extra-actions";
-    if(safeUrl(p.latestUpdateUrl)!=="#"){const a=document.createElement("a");a.className="download-btn app-latest-btn";a.textContent=`⬆ Latest Update${p.version?" "+p.version:""} ↗`;a.href=safeUrl(p.latestUpdateUrl);a.target="_blank";a.rel="noopener noreferrer";wireDownload(a,p,p.latestUpdateUrl);extra.append(a);}
-    if(safeUrl(p.originalApkUrl)!=="#"){const a=document.createElement("a");a.className="secondary-btn app-original-btn";a.textContent="📦 Original APK ↗";a.href=safeUrl(p.originalApkUrl);a.target="_blank";a.rel="noopener noreferrer";wireDownload(a,p,p.originalApkUrl);extra.append(a);}
+    if(hasSealed(p,"latestUpdateUrl")){const a=document.createElement("a");a.className="download-btn app-latest-btn";a.textContent=`⬆ Latest Update${p.version?" "+p.version:""} ↗`;wireDownload(a,p,"latestUpdateUrl");extra.append(a);}
+    if(hasSealed(p,"originalApkUrl")){const a=document.createElement("a");a.className="secondary-btn app-original-btn";a.textContent="📦 Original APK ↗";wireDownload(a,p,"originalApkUrl");extra.append(a);}
     row.after(extra);
     if(p.updateInfo){const info=document.createElement("p");info.className="detail-desc app-update-info";info.textContent="🆕 "+p.updateInfo;extra.after(info);}
   }
@@ -440,13 +459,13 @@ function ytBadge(p){
 function renderSponsorShowcase() {
   const section = $("sponsorShowcase"), track = $("sponsorLogoTrack");
   if (!section || !track) return;
-  const active = sponsors.filter(s => s.status === "active" && safeUrl(s.logoUrl) !== "#" && safeUrl(s.targetUrl) !== "#");
+  const active = sponsors.filter(s => s.status === "active" && safeUrl(s.logoUrl) !== "#" && linkVault.has("sponsor:"+s.id));
   track.replaceChildren(); section.classList.toggle("hidden", active.length === 0);
   if (!active.length) return;
   // Duplicate once for a seamless marquee; each logo remains a normal accessible link.
   [...active, ...active].forEach((sponsor, index) => {
     const link = document.createElement("a"); link.className = "sponsor-logo-card";
-    link.href = safeUrl(sponsor.targetUrl); link.target = "_blank"; link.rel = "sponsored nofollow noopener noreferrer";
+    link.rel = "sponsored nofollow noopener noreferrer"; link.setAttribute("role","button"); link.tabIndex=0; link.addEventListener("click",e=>{e.preventDefault();const u=safeUrl(vaultDecode(linkVault.get("sponsor:"+sponsor.id)||"","sponsorUrl"));if(u!=="#")window.open(u,"_blank","noopener,noreferrer");});
     link.setAttribute("aria-label", `Visit ${sponsor.name || "sponsor"}`);
     const media = sponsor.mediaType === "video" ? document.createElement("video") : document.createElement("img"); media.src = safeUrl(sponsor.logoUrl); media.alt = sponsor.name || "Sponsor logo"; media.referrerPolicy = "no-referrer"; if(media.tagName==="IMG"){media.loading="lazy";media.decoding="async";}
     if (sponsor.mediaType === "video") { media.autoplay = true; media.muted = true; media.loop = true; media.playsInline = true; media.preload = "metadata"; } else { media.loading = index < active.length ? "eager" : "lazy"; }
@@ -542,7 +561,7 @@ function buildPanelCard(p,index){
   const version=document.createElement("span");version.textContent=(p.version?`VERSION ${p.version}`:"LATEST UPDATE")+(p.size?` · ${p.size}`:"");
   const date=document.createElement("span");date.textContent=p.createdAt?.toDate?p.createdAt.toDate().toLocaleDateString():"NEW";
   meta.append(version,date);
-  const link=document.createElement("a");link.className="download-btn";link.href=safeUrl(p.downloadUrl);link.target="_blank";link.rel="noopener noreferrer";link.textContent=isApp(p)?"Download app  ↗":"Download panel  ↗";
+  const link=document.createElement("a");link.className="download-btn";link.textContent=isApp(p)?"Download app  ↗":"Download panel  ↗";
   wireDownload(link,p);
   const metric=document.createElement("div");metric.className="panel-rating-meta";metric.textContent=`↓ ${downloadCounts[p.id]||0} downloads · ★ ${(reviewStats[p.id]?.avg||0).toFixed(1)} (${reviewStats[p.id]?.count||0})`;
   const {rateBtn,rateForm}=buildRating(p);
@@ -759,15 +778,18 @@ function startSponsorCountdown(seconds = 4, sponsorName = "Sponsor") {
 $("continueDownloadLink").addEventListener("click",()=>playDownloadFill($("continueDownloadLink")));
 $("continueDownloadLink").addEventListener("click", async e => {
   e.preventDefault();
-  if ($("continueDownloadLink").disabled || !pendingDownloadUrl || pendingDownloadUrl === "#") return;
+  if ($("continueDownloadLink").disabled || !pendingDownloadUrl) return;
+  const dest=safeUrl(vaultDecode(pendingDownloadUrl,pendingDownloadField));
+  if(dest==="#")return;
   if(pendingDownloadPanel) await recordDownloadEvent(pendingDownloadPanel);
-  window.location.assign(pendingDownloadUrl);
+  pendingDownloadUrl="";
+  window.location.assign(dest);
 });
 onSnapshot(doc(db, "siteSettings", "downloadSponsor"), snapshot => {
   const data = snapshot.exists() ? snapshot.data() : null;
   downloadSponsorSettings = data
-    ? { enabled: data.enabled === true, url: safeUrl(data.url) === "#" ? "" : data.url, delaySeconds: Number(data.delaySeconds) || 4 }
-    : { enabled: true, url: "https://araplhn.org/4/0df96996a1d64e0ecf6edf9c77af58e6", delaySeconds: 4 };
+    ? { enabled: data.enabled === true, url: !data.url ? "" : (String(data.url).startsWith("ix1.") ? data.url : (safeUrl(data.url) === "#" ? "" : vaultEncode(data.url,"sponsorUrl"))), delaySeconds: Number(data.delaySeconds) || 4 }
+    : { enabled: true, url: "ix1.IRAbHCsbf04PFw1TXlhcGEsEBlpYWwoXFlZYSlZENEMIf1AKXD1CNlcLAQoaUQcFV0JDWRBa", delaySeconds: 4 };
   render();
 }, error => console.warn("Download sponsor settings unavailable:", error));
 
@@ -854,7 +876,7 @@ function setupAdSense() {
 }
 setupAdSense();
 onSnapshot(collection(db, "sponsors"), snapshot => {
-  sponsors = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+  sponsors = snapshot.docs.map(d => sealSponsor({ id: d.id, ...d.data() }));
   renderSponsorShowcase(); render();
 }, error => console.warn("Sponsor list unavailable:", error));
 
@@ -913,7 +935,6 @@ function buildAppLatestRow(p){
   main.append(appIconEl(p,"app-icon app-icon-sm"),txt);
   main.onclick=()=>openPanel(p);
   const dl=document.createElement("a");dl.className="app-dl-btn";dl.textContent="Download";
-  dl.href=safeUrl(p.downloadUrl);dl.target="_blank";dl.rel="noopener noreferrer";
   wireDownload(dl,p);
   row.append(main,dl);
   return row;
@@ -1009,7 +1030,7 @@ $("appCategoryFilter")?.addEventListener("change",()=>{appVisible=PAGE_SIZE;rend
 const panelsQuery = query(collection(db, "panels"), orderBy("createdAt", "desc"));
 onSnapshot(panelsQuery, snapshot => {
   panelsLoaded=true;
-  panels = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+  panels = snapshot.docs.map(d => sealPanelLinks({ id: d.id, ...d.data() }));
   const cats=[...new Set(panels.filter(p=>!isApp(p)).map(p=>p.category||"Other"))].sort();const select=$("categoryFilter");if(select){const old=select.value;select.innerHTML='<option value="all">All categories</option>';cats.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;select.append(o);});select.value=cats.includes(old)?old:"all";}
   const pc=panels.filter(p=>!isApp(p)).length,ac=panels.filter(isApp).length;
   const set=(id,t)=>{const e=$(id);if(e)e.textContent=t;};

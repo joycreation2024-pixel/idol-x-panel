@@ -8,6 +8,13 @@ function message(id, text, error=false) { const el=$(id); el.textContent=text; e
 async function pwHash(pw){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("idolx:"+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 function youtubeId(v){const s=String(v||"").trim();if(!s)return "";let m=s.match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#].*)?$/);if(m)return m[1];if(/^[A-Za-z0-9_-]{11}$/.test(s))return s;return null;}
 async function passwordField(inputId,clearId,existingId){if($(clearId)?.checked)return "";const v=$(inputId)?.value.trim();if(v)return pwHash(v);if(existingId){try{const s=await getDoc(doc(db,"panels",existingId));return s.data()?.downloadPasswordHash||"";}catch(_){return "";}}return "";}
+
+// Download links are stored sealed (ix1.) so the public Firestore read does
+// not hand out plain URLs; user.js decodes only after OTP/sponsor steps.
+// Deterrent, not encryption — see the note in user.js.
+const _vk=String.fromCharCode(73,100,111,108,88,33,80,97,110,101,108,35,50,48,50,54,36,118,97,117,108,116);
+function vaultEncode(v,field){const s=String(v||"").trim();if(!s||s.startsWith("ix1."))return s;const d=new TextEncoder().encode(s);const k=_vk+":"+field;const x=d.map((b,i)=>b^k.charCodeAt(i%k.length));let t="";x.forEach(b=>t+=String.fromCharCode(b));return "ix1."+btoa(t).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function vaultDecode(v,field){const s=String(v||"");if(!s.startsWith("ix1."))return s;try{const b=atob(s.slice(4).replace(/-/g,"+").replace(/_/g,"/"));const k=_vk+":"+field;const x=Uint8Array.from(b,(c,i)=>c.charCodeAt(0)^k.charCodeAt(i%k.length));return new TextDecoder().decode(x);}catch{return "";}}
 function toast(text) { const el=$("toast"); el.textContent=text; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2800); }
 // Lamp gate first (15 Dec 2026): even with a saved Firebase session, the
 // dark lamp room shows first. Dashboard/login reveal only after chain pull.
@@ -119,7 +126,7 @@ function renderManageList() {
 function editPanel(p) {
   switchAdminTab("panels");
   $("panelId").value=p.id; $("panelName").value=p.name||""; $("panelDescription").value=p.description||"";
-  $("panelPassword").value="";$("panelPasswordClear").checked=false;$("panelPassword").placeholder=p.downloadPasswordHash?"🔐 Password set ache — notun likhle change hobe":"e.g. 5454 — blank = no password";$("panelCategory").value=p.category||""; $("panelVersion").value=p.version||""; $("panelDownload").value=p.downloadUrl||""; if($("panelYoutube"))$("panelYoutube").value=p.youtubeUrl||"";
+  $("panelPassword").value="";$("panelPasswordClear").checked=false;$("panelPassword").placeholder=p.downloadPasswordHash?"🔐 Password set ache — notun likhle change hobe":"e.g. 5454 — blank = no password";$("panelCategory").value=p.category||""; $("panelVersion").value=p.version||""; $("panelDownload").value=vaultDecode(p.downloadUrl,"downloadUrl"); if($("panelYoutube"))$("panelYoutube").value=p.youtubeUrl||"";
   selectedImageUrl=p.logoUrl||""; $("imagePreviewWrap").classList.toggle("hidden",!selectedImageUrl);
   if(selectedImageUrl)$("imagePreview").src=selectedImageUrl;
   $("formTitle").textContent="Edit panel";$("savePanelBtn").textContent="Save changes ↗";
@@ -149,8 +156,8 @@ function editApp(p) {
   switchAdminTab("apps");
   $("appId").value=p.id; $("appName").value=p.name||""; $("appDescription").value=p.description||"";
   $("appPassword").value="";$("appPasswordClear").checked=false;$("appPassword").placeholder=p.downloadPasswordHash?"🔐 Password set ache — notun likhle change hobe":"e.g. 5454 — blank = no password";setAppCategory(p.category||""); $("appVersion").value=p.version||""; $("appSize").value=p.size||"";
-  $("appDownload").value=p.downloadUrl||""; if($("appYoutube"))$("appYoutube").value=p.youtubeUrl||""; $("appLatestUrl").value=p.latestUpdateUrl||"";
-  $("appOriginalUrl").value=p.originalApkUrl||""; $("appUpdateInfo").value=p.updateInfo||"";
+  $("appDownload").value=vaultDecode(p.downloadUrl,"downloadUrl"); if($("appYoutube"))$("appYoutube").value=p.youtubeUrl||""; $("appLatestUrl").value=vaultDecode(p.latestUpdateUrl,"latestUpdateUrl");
+  $("appOriginalUrl").value=vaultDecode(p.originalApkUrl,"originalApkUrl"); $("appUpdateInfo").value=p.updateInfo||"";
   if($("appAbout"))$("appAbout").value=p.about||"";
   if($("appDeveloper"))$("appDeveloper").value=p.developer||"";
   if($("appEdition"))$("appEdition").value=p.edition||"";
@@ -285,7 +292,7 @@ $("panelForm").addEventListener("submit",async e=>{
   $("savePanelBtn").disabled=true;message("panelMessage",file?"Compressing logo and publishing...":"Publishing panel...");
   try{
     const logoUrl=await compressLogo(file,selectedImageUrl);
-    const data={downloadPasswordHash:await passwordField("panelPassword","panelPasswordClear",$("panelId").value),name,description:$("panelDescription").value.trim(),category:$("panelCategory").value.trim(),version:$("panelVersion").value.trim(),type:"panel",downloadUrl,youtubeUrl,logoUrl,updatedAt:serverTimestamp()};
+    const data={downloadPasswordHash:await passwordField("panelPassword","panelPasswordClear",$("panelId").value),name,description:$("panelDescription").value.trim(),category:$("panelCategory").value.trim(),version:$("panelVersion").value.trim(),type:"panel",downloadUrl:vaultEncode(downloadUrl,"downloadUrl"),youtubeUrl,logoUrl,updatedAt:serverTimestamp()};
     const id=$("panelId").value;
     if(id){await updateDoc(doc(db,"panels",id),data);await logAdminAction("panel.update",id,"Updated panel: "+data.name);toast("Panel updated successfully.");}
     else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("panel.create",created.id,"Created panel: "+data.name);toast("Panel published successfully.");}
@@ -316,7 +323,7 @@ $("appForm")?.addEventListener("submit",async e=>{
     let coverUrl=(coverFile&&processedAppCover&&processedAppCover.file===coverFile)?processedAppCover.dataUrl:await compressCover(coverFile,selectedAppCoverUrl);
     const coverUrlField=$("appCoverUrl")?.value.trim();
     if(!coverFile&&coverUrlField){if(!validHttpUrl(coverUrlField)){message("appMessage","Cover URL must be a valid http or https link.",true);return;} coverUrl=coverUrlField;}
-    const data={downloadPasswordHash:await passwordField("appPassword","appPasswordClear",$("appId").value),name,description:$("appDescription").value.trim(),category,version:$("appVersion").value.trim(),type:"app",size:$("appSize").value.trim(),latestUpdateUrl:$("appLatestUrl").value.trim(),originalApkUrl:$("appOriginalUrl").value.trim(),updateInfo:$("appUpdateInfo").value.trim(),about:$("appAbout")?.value.trim()||"",developer:$("appDeveloper")?.value.trim()||"",edition:$("appEdition")?.value.trim()||"",playStoreUrl:$("appPlayUrl")?.value.trim()||"",appStoreUrl:$("appStoreUrl")?.value.trim()||"",downloadUrl,youtubeUrl,logoUrl,coverUrl,updatedAt:serverTimestamp()};
+    const data={downloadPasswordHash:await passwordField("appPassword","appPasswordClear",$("appId").value),name,description:$("appDescription").value.trim(),category,version:$("appVersion").value.trim(),type:"app",size:$("appSize").value.trim(),latestUpdateUrl:vaultEncode($("appLatestUrl").value,"latestUpdateUrl"),originalApkUrl:vaultEncode($("appOriginalUrl").value,"originalApkUrl"),updateInfo:$("appUpdateInfo").value.trim(),about:$("appAbout")?.value.trim()||"",developer:$("appDeveloper")?.value.trim()||"",edition:$("appEdition")?.value.trim()||"",playStoreUrl:$("appPlayUrl")?.value.trim()||"",appStoreUrl:$("appStoreUrl")?.value.trim()||"",downloadUrl:vaultEncode(downloadUrl,"downloadUrl"),youtubeUrl,logoUrl,coverUrl,updatedAt:serverTimestamp()};
     const id=$("appId").value;
     if(id){await updateDoc(doc(db,"panels",id),data);await logAdminAction("app.update",id,"Updated app: "+data.name);toast("App updated successfully.");}
     else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("app.create",created.id,"Created app: "+data.name);toast("App published successfully.");}
@@ -447,7 +454,7 @@ function renderSponsors() {
 }
 function editSponsor(sponsor) {
   $("sponsorId").value=sponsor.id; $("sponsorName").value=sponsor.name||"";
-  $("sponsorLogoUrl").value=sponsor.logoUrl||""; $("sponsorMediaType").value=sponsor.mediaType||"image"; $("sponsorTargetUrl").value=sponsor.targetUrl||"";
+  $("sponsorLogoUrl").value=sponsor.logoUrl||""; $("sponsorMediaType").value=sponsor.mediaType||"image"; $("sponsorTargetUrl").value=vaultDecode(sponsor.targetUrl,"sponsorUrl");
   $("sponsorDelaySeconds").value=sponsor.delaySeconds||4; $("sponsorStatus").value=sponsor.status||"active";
   renderSponsorPanelChoices(Array.isArray(sponsor.panelIds)?sponsor.panelIds:[]);
   $("saveSponsorBtn").textContent="Save sponsor changes ↗"; $("cancelSponsorEdit").classList.remove("hidden");
@@ -471,7 +478,7 @@ $("sponsorForm").addEventListener("submit",async e=>{
   const conflict=panelIds.map(pid=>assignedSponsorForPanel(pid,id)).find(Boolean);
   if(conflict){message("sponsorMessage",`One selected panel is already assigned to ${conflict.name}. Edit that sponsor first.`,true);return;}
   const delaySeconds=Math.round(Math.max(3,Math.min(10,Number($("sponsorDelaySeconds").value)||4)));
-  const data={name,logoUrl,mediaType,targetUrl,panelIds,delaySeconds,status:$("sponsorStatus").value,updatedAt:serverTimestamp()};
+  const data={name,logoUrl,mediaType,targetUrl:vaultEncode(targetUrl,"sponsorUrl"),panelIds,delaySeconds,status:$("sponsorStatus").value,updatedAt:serverTimestamp()};
   const btn=$("saveSponsorBtn"); btn.disabled=true; message("sponsorMessage","Saving sponsor...");
   try {
     if(id){await updateDoc(doc(db,"sponsors",id),data);await logAdminAction("sponsor.update",id,"Updated sponsor: "+name);toast("Sponsor updated.");}
@@ -487,7 +494,7 @@ async function loadSponsorSettings() {
     const snap = await getDoc(doc(db, "siteSettings", "downloadSponsor"));
     const data = snap.exists() ? snap.data() : {};
     $("sponsorEnabled").checked = data.enabled === true;
-    $("sponsorUrl").value = data.url || "";
+    $("sponsorUrl").value = vaultDecode(data.url,"sponsorUrl");
     $("sponsorDelay").value = data.delaySeconds || 4;
     message("sponsorSettingsMessage", "Sponsor settings loaded.");
   } catch (err) {
@@ -506,7 +513,7 @@ $("sponsorSettingsForm").addEventListener("submit", async e => {
   message("sponsorSettingsMessage", "Saving sponsor settings...");
   try {
     await setDoc(doc(db, "siteSettings", "downloadSponsor"), {
-      enabled, url: url || "", delaySeconds, updatedAt: serverTimestamp(), updatedBy: currentUser.uid
+      enabled, url: vaultEncode(url,"sponsorUrl"), delaySeconds, updatedAt: serverTimestamp(), updatedBy: currentUser.uid
     });
     await logAdminAction("sponsor.settings.update","siteSettings/downloadSponsor",enabled?"Enabled mandatory sponsor visit":"Updated mandatory sponsor visit settings");
     message("sponsorSettingsMessage", "Saved. Sponsor opens first; Continue appears after the countdown and leads to the existing download steps.");
