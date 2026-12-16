@@ -1233,3 +1233,6 @@ html[data-view="home"] #apps{display:none!important}
   #panelGrid .panel-tag{left:7px;top:7px;padding:4px 7px;font-size:7px}
 }
 #appGrid .panel-card-body{position:relative}#appGrid .panel-share-btn{position:absolute;top:6px;right:6px;width:28px;height:28px;padding:0;margin:0;border-radius:50%;display:grid;place-items:center}
+
+/* Banner slider HOME ONLY: hide in detail view even when opened from home */
+body.panel-detail-mode .banner-slider-wrap,html.panel-deep-link .banner-slider-wrap{display:none!important}
