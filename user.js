@@ -190,6 +190,53 @@ function exitDetailMode(pushHome=true,view="home"){
 }
 function playDownloadFill(link){link.classList.remove("is-filling");void link.offsetWidth;link.classList.add("is-filling");setTimeout(()=>link.classList.remove("is-filling"),950);}
 
+
+// OTP typing sounds (user, 17 Dec): soft "tuk" key tap per digit,
+// success chime / error buzz. WebAudio synthesized, no audio file.
+// Respects the site music toggle (soundOn / idolx-music).
+let otpAudioCtx=null;
+function otpCtx(){
+  if(typeof soundOn!=="undefined"&&!soundOn)return null;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+    if(!otpAudioCtx||otpAudioCtx.state==="closed")otpAudioCtx=new AC();
+    if(otpAudioCtx.state!=="running")otpAudioCtx.resume().catch(()=>{});
+    return otpAudioCtx;
+  }catch(e){return null;}
+}
+function otpTone(freq,dur,type="sine",vol=0.12,delay=0,slideTo=null){
+  const ctx=otpCtx();if(!ctx)return;
+  try{
+    const t0=ctx.currentTime+delay;
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type;o.frequency.setValueAtTime(freq,t0);
+    if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t0+dur);
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(vol,t0+0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g).connect(ctx.destination);o.start(t0);o.stop(t0+dur+0.02);
+  }catch(e){}
+}
+function otpTap(pos=0){
+  // short filtered noise "tuk" + soft body tone, pitch rises per position
+  const ctx=otpCtx();if(!ctx)return;
+  try{
+    const t0=ctx.currentTime;
+    const len=Math.max(1,ctx.sampleRate*0.03|0);
+    const buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+    const src=ctx.createBufferSource();src.buffer=buf;
+    const f=ctx.createBiquadFilter();f.type="bandpass";f.frequency.value=1800+pos*220;f.Q.value=1.1;
+    const g=ctx.createGain();g.gain.setValueAtTime(0.16,t0);g.gain.exponentialRampToValueAtTime(0.0001,t0+0.045);
+    src.connect(f).connect(g).connect(ctx.destination);src.start(t0);
+  }catch(e){}
+  otpTone(620+pos*70,0.055,"sine",0.05,0,420+pos*50);
+  try{navigator.vibrate&&navigator.vibrate(8);}catch(e){}
+}
+function otpBack(){otpTone(300,0.06,"sine",0.06,0,210);try{navigator.vibrate&&navigator.vibrate(8);}catch(e){}}
+function otpSuccess(){otpTone(784,0.14,"sine",0.11);otpTone(1175,0.22,"sine",0.11,0.11);try{navigator.vibrate&&navigator.vibrate([12,40,18]);}catch(e){}}
+function otpError(){otpTone(196,0.18,"square",0.045,0,147);otpTone(147,0.22,"square",0.045,0.13,110);try{navigator.vibrate&&navigator.vibrate([25,50,25]);}catch(e){}}
+
 // ---- Download password gate (OTP style, 15 Dec 2026) ----
 async function pwHash(pw){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("idolx:"+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 function openPasswordGate(p,onOk){
@@ -199,8 +246,8 @@ function openPasswordGate(p,onOk){
   document.body.append(ov);
   const boxes=[...ov.querySelectorAll(".pw-boxes input")],text=ov.querySelector(".pw-text"),msg=ov.querySelector(".pw-msg"),card=ov.querySelector(".pw-card");
   let useText=false;
-  boxes.forEach((b,i)=>{b.addEventListener("input",()=>{b.value=b.value.replace(/[^0-9]/g,"");if(b.value&&i<3)boxes[i+1].focus();if(boxes.every(x=>x.value))verify();});
-    b.addEventListener("keydown",e=>{if(e.key==="Backspace"&&!b.value&&i>0)boxes[i-1].focus();if(e.key==="Enter")verify();});});
+  boxes.forEach((b,i)=>{b.addEventListener("input",()=>{const had=b.value;b.value=b.value.replace(/[^0-9]/g,"");if(b.value)otpTap(i);if(b.value&&i<3)boxes[i+1].focus();if(boxes.every(x=>x.value))verify();});
+    b.addEventListener("keydown",e=>{if(e.key==="Backspace"){otpBack();if(!b.value&&i>0)boxes[i-1].focus();}if(e.key==="Enter")verify();});});
   ov.querySelector(".pw-close").onclick=()=>ov.remove();
   ov.addEventListener("click",e=>{if(e.target===ov)ov.remove();});
   // long-press / toggle for non-4-digit passwords
@@ -210,6 +257,7 @@ function openPasswordGate(p,onOk){
     const pw=useText?text.value.trim():boxes.map(b=>b.value).join("");
     if(!pw){msg.textContent="Password dao";return;}
     if(await pwHash(pw)===p.downloadPasswordHash){
+      otpSuccess();
       boxes.forEach(b=>b.blur());
       card.classList.add("pw-orbit");msg.textContent="Verifying…";msg.style.color="#4ade80";
       // Exact video orbit: boxes gather to a diamond around the centre,
@@ -237,13 +285,14 @@ function openPasswordGate(p,onOk){
       setTimeout(()=>{card.classList.add("pw-done");ov.querySelector(".pw-title").textContent="Verified successfully";ov.querySelector(".pw-sub").innerHTML="Your download has been verified.";msg.textContent="";},2150);
       setTimeout(()=>{ov.remove();onOk();},2900);
     }else{
+      otpError();
       card.classList.remove("pw-shake");void card.offsetWidth;card.classList.add("pw-shake");
       msg.textContent="❌ Wrong password — video-te dekho";msg.style.color="#fda4af";
       boxes.forEach(b=>b.value="");text.value="";(useText?text:boxes[0]).focus();
     }
   }
   ov.querySelector(".pw-verify").onclick=verify;
-  text.addEventListener("keydown",e=>{if(e.key==="Enter")verify();});
+  text.addEventListener("keydown",e=>{if(e.key==="Enter")verify();else if(e.key==="Backspace")otpBack();else if(e.key.length===1)otpTap(Math.min(text.value.length,3));});
   setTimeout(()=>boxes[0].focus(),80);
 }
 function wireDownload(link,p,field="downloadUrl"){
