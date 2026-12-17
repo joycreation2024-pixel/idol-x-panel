@@ -8,9 +8,27 @@
   <meta name="robots" content="noindex,nofollow" /><meta name="theme-color" content="#0b0614" />
   <meta name="mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" /><meta name="apple-mobile-web-app-title" content="IDOL X Admin" />
   <link rel="manifest" href="/admin.webmanifest" /><link rel="apple-touch-icon" href="/idol-x-logo.jpg" />
-  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="/icon.svg" type="image/svg+xml" /><link rel="stylesheet" href="/idol-x-panel/styles.css?v=53" />
+  <title>Admin Dashboard — IDOL X PANEL</title><link rel="icon" href="/icon.svg" type="image/svg+xml" /><style id="idol-critical">
+html,body{background:#0b0614;margin:0}
+body.admin-body{opacity:1}
+#idolSplash{position:fixed;inset:0;z-index:9999;background:radial-gradient(120% 90% at 50% 38%,#1d0b33 0%,#0b0614 62%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .5s ease,visibility .5s}
+#idolSplash .ix-ring{width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 52px/1 Arial,sans-serif;color:#f5c542;background:radial-gradient(circle at 50% 42%,#2a1150,#120826 72%);border:3px solid transparent;background-clip:padding-box;box-shadow:0 0 0 3px #7b2ff7,0 0 34px rgba(123,47,247,.55),0 0 54px rgba(245,197,66,.25);animation:ixPulse 1.6s ease-in-out infinite}
+#idolSplash .ix-name{color:#f3eaff;font:700 17px/1.2 Arial,sans-serif;letter-spacing:.14em}
+#idolSplash .ix-bar{width:120px;height:3px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
+#idolSplash .ix-bar i{display:block;height:100%;width:40%;border-radius:3px;background:linear-gradient(90deg,#7b2ff7,#f5c542);animation:ixSlide 1.1s ease-in-out infinite}
+@keyframes ixPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes ixSlide{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
+body.ix-ready #idolSplash{opacity:0;visibility:hidden;pointer-events:none}
+body.ix-ready .admin-header,body.ix-ready .admin-main{animation:ixEnter .55s cubic-bezier(.22,.9,.3,1) both}
+@keyframes ixEnter{from{opacity:0;transform:translateY(14px) scale(.995)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#idolSplash,#idolSplash .ix-ring,#idolSplash .ix-bar i,body.ix-ready .admin-header,body.ix-ready .admin-main{animation:none;transition:none}}
+</style>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+<link rel="preload" href="/idol-x-panel/styles.css?v=54" as="style" />
+<link rel="stylesheet" href="/idol-x-panel/styles.css?v=54" />
 </head>
 <body class="admin-body">
+  <div id="idolSplash" aria-hidden="true"><div class="ix-ring">X</div><div class="ix-name">IDOL X Admin</div><div class="ix-bar"><i></i></div></div>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="site-header admin-header"><a class="brand" href="/idol-x-panel/"><img src="/idol-x-panel/idol-x-logo.jpg" alt="" /><span><b>IDOL X</b><small>ADMIN</small></span></a><span style="display:flex;gap:8px;align-items:center"><button class="secondary-btn small-btn hidden" id="installAppBtn" type="button">📲 Install App</button><a class="secondary-btn small-btn" href="/idol-x-panel/">← View website</a></span></header>
   <main class="admin-main">
@@ -248,8 +266,9 @@
     </section>
   </main>
   <div class="toast" id="toast" role="status"></div>
-  <script>(()=>{const panel=document.getElementById("loginPanel"),chain=document.getElementById("lampChain"),ff=panel.querySelector(".lamp-fireflies");for(let i=0;i<22;i++){const d=document.createElement("i");d.style.left=(8+Math.random()*84)+"%";d.style.top=(18+Math.random()*68)+"%";d.style.animationDelay=(Math.random()*4)+"s";ff.append(d);}chain.onclick=()=>{chain.classList.remove("pulling");void chain.offsetWidth;chain.classList.add("pulling");setTimeout(()=>{const on=panel.classList.toggle("lamp-on");chain.setAttribute("aria-pressed",on);panel.querySelector(".lamp-hint").textContent=on?"💡 Abar tanle light off hobe":"💡 Chain-ta tano — light jalao";window.dispatchEvent(new CustomEvent("lamp-toggle",{detail:{on}}));},180);};})();</script>
+  <script>(()=>{const t0=performance.now();const done=()=>{const wait=Math.max(0,420-(performance.now()-t0));setTimeout(()=>{requestAnimationFrame(()=>document.body.classList.add("ix-ready"));},wait);};if(document.readyState==="complete")done();else window.addEventListener("load",done,{once:true});setTimeout(()=>document.body.classList.add("ix-ready"),2600);})();</script>
+  <script>(()=>{const panel=document.getElementById("loginPanel"),chain=document.getElementById("lampChain"),ff=panel.querySelector(".lamp-fireflies");(window.requestIdleCallback||((f)=>setTimeout(f,600)))(()=>{for(let i=0;i<22;i++){const d=document.createElement("i");d.style.left=(8+Math.random()*84)+"%";d.style.top=(18+Math.random()*68)+"%";d.style.animationDelay=(Math.random()*4)+"s";ff.append(d);}});chain.onclick=()=>{chain.classList.remove("pulling");void chain.offsetWidth;chain.classList.add("pulling");setTimeout(()=>{const on=panel.classList.toggle("lamp-on");chain.setAttribute("aria-pressed",on);panel.querySelector(".lamp-hint").textContent=on?"💡 Abar tanle light off hobe":"💡 Chain-ta tano — light jalao";window.dispatchEvent(new CustomEvent("lamp-toggle",{detail:{on}}));},180);};})();</script>
   <script>(()=>{if("serviceWorker"in navigator){navigator.serviceWorker.register("/sw.js").catch(()=>{});}const btn=document.getElementById("installAppBtn");let deferred=null;const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;if(standalone&&btn)btn.classList.add("hidden");window.addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();deferred=e;if(btn&&!standalone)btn.classList.remove("hidden");});if(btn)btn.addEventListener("click",async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice;}catch(_){}deferred=null;btn.classList.add("hidden");});window.addEventListener("appinstalled",()=>{deferred=null;if(btn)btn.classList.add("hidden");});})();</script>
-  <script type="module" src="/idol-x-panel/admin.js?v=38"></script>
+  <script type="module" src="/idol-x-panel/admin.js?v=39"></script>
 </body>
 </html>
