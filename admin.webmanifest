@@ -1,1 +1,32 @@
-{"background_color":"#0b0614","description":"IDOL X PANEL admin dashboard — panels, apps and banners.","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"/icon.svg","type":"image/svg+xml"},{"purpose":"maskable","sizes":"any","src":"/icon-maskable.svg","type":"image/svg+xml"}],"id":"/admin","name":"IDOL X Admin","orientation":"portrait","scope":"/","short_name":"IDOL X Admin","start_url":"/admin","theme_color":"#0b0614"}
+{
+ "name": "IDOL X Admin",
+ "short_name": "IDOL X Admin",
+ "id": "/admin",
+ "description": "IDOL X PANEL admin dashboard \u2014 panels, apps and banners.",
+ "start_url": "/admin",
+ "scope": "/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0b0614",
+ "theme_color": "#0b0614",
+ "icons": [
+  {
+   "src": "/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
