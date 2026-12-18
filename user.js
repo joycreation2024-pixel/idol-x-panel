@@ -401,7 +401,8 @@ function showPanelDetail(p){
   info.append(row);
   if(extraEl&&!(!isApp(p)&&updHist.length))info.append(extraEl);
   if(updateInfoEl)info.append(updateInfoEl);
-  info.append(follow,socials);
+  const legal=document.createElement("p");legal.className="detail-disclaimer";legal.textContent="Idol X Panel is not affiliated with Garena or Free Fire. All game names and trademarks belong to their owners. Content is for review and educational purposes.";const dmca=document.createElement("a");dmca.href="/idol-x-panel/dmca";dmca.textContent=" Copyright / takedown requests";legal.append(dmca);
+  info.append(follow,socials,legal);
   d.append(img,info);
   const ytId=youtubeVideoId(p.youtubeUrl);
   if(ytId){
@@ -873,7 +874,7 @@ onSnapshot(doc(db, "siteSettings", "downloadSponsor"), snapshot => {
 // Shown first inside the existing announcement center and merged with Firestore
 // notices; deduped if the same title is later published from the admin
 // Announcement Manager. Remove this pinned item once the channel is back.
-const PINNED_ANNOUNCEMENT={id:"pinned-yt-appeal-18dec",priority:"important",title:"⚠️ YouTube Channel Update — Appeal in Progress",body:"Our YouTube channel is currently facing an issue and an appeal is in progress. Don't worry — all updates will be posted here on our official website, plus on our Instagram and WhatsApp Channel. Stay connected, and thank you for your support! 💜"};
+const PINNED_ANNOUNCEMENT={id:"pinned-yt-appeal-18dec",priority:"important",title:"⚠️ YouTube Channel Update — Appeal in Progress",body:"Our YouTube channel is currently facing an issue and an appeal is in progress. Don't worry — all updates will be posted here on our website, plus on our Instagram and WhatsApp Channel. Stay connected, and thank you for your support! 💜"};
 function renderAnnouncements(firestoreItems){
   const items=[PINNED_ANNOUNCEMENT,...firestoreItems.filter(n=>String(n.title||"").trim().toLowerCase()!==PINNED_ANNOUNCEMENT.title.toLowerCase())];
   const list=$("notificationList");if(!list)return;list.replaceChildren();$("notificationCount").textContent=items.length;
