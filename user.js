@@ -57,7 +57,7 @@ function vaultDecode(v,field){const s=String(v||"");if(!s.startsWith("ix1."))ret
 const linkVault=new Map();
 const SEALED_FIELDS=["downloadUrl","latestUpdateUrl","originalApkUrl"];
 function sealPanelLinks(p){for(const f of SEALED_FIELDS){const v=p[f];if(v){linkVault.set(p.id+":"+f,String(v).startsWith("ix1.")?v:vaultEncode(v,f));p[f]="";}else linkVault.delete(p.id+":"+f);}return p;}
-function hasSealed(p,f){return linkVault.has(p.id+":"+f);}
+function hasSealed(p,f){const v=linkVault.get(p.id+":"+f);return !!v&&v!=="ix1."&&!!openSealed(p,f);}
 function openSealed(p,f){return safeUrl(vaultDecode(linkVault.get(p.id+":"+f)||"",f));}
 function sealSponsor(s){if(s.targetUrl){linkVault.set("sponsor:"+s.id,String(s.targetUrl).startsWith("ix1.")?s.targetUrl:vaultEncode(s.targetUrl,"sponsorUrl"));s.targetUrl="";}return s;}
 // Inspect deterrents (bypassable via browser menu / disabling JS): polite
@@ -361,25 +361,30 @@ function showPanelDetail(p){
   const rating=reviewStats[p.id];
   meta.textContent=`${p.category||(isApp(p)?"APP":"PANEL")} · ${p.version?"VERSION "+p.version:"LATEST UPDATE"}${p.size?" · "+p.size:""} · ↓ ${downloadCounts[p.id]||0} downloads${rating?.count?` · ★ ${rating.avg.toFixed(1)} (${rating.count})`:""}`;
   const row=document.createElement("div");row.className="detail-actions";
-  const dl=document.createElement("a");dl.className="download-btn";dl.textContent=isApp(p)?"⬇ Download APK ↗":"Download panel ↗";
+  const dl=document.createElement("a");dl.className="download-btn";dl.textContent=isApp(p)?"⬇ Download APK ↗":(hasSealed(p,"latestUpdateUrl")?"⬇ Old Download Link ↗":"Download panel ↗");
   wireDownload(dl,p);
   const share=document.createElement("button");share.type="button";share.className="secondary-btn detail-share";share.textContent="🔗 Copy / Share";
   share.onclick=()=>sharePanel(p);
   const {rateBtn,rateForm}=buildRating(p,isApp(p)?"Rating app":"Rating panel");
   rateBtn.classList.add("detail-rate");
   row.append(dl,share,rateBtn,rateForm);
-  if(isApp(p)&&(hasSealed(p,"latestUpdateUrl")||hasSealed(p,"originalApkUrl")||p.updateInfo)){
-    const extra=document.createElement("div");extra.className="detail-actions app-extra-actions";
-    if(hasSealed(p,"latestUpdateUrl")){const a=document.createElement("a");a.className="download-btn app-latest-btn";a.textContent=`⬆ Latest Update${p.version?" "+p.version:""} ↗`;wireDownload(a,p,"latestUpdateUrl");extra.append(a);}
-    if(hasSealed(p,"originalApkUrl")){const a=document.createElement("a");a.className="secondary-btn app-original-btn";a.textContent="📦 Original APK ↗";wireDownload(a,p,"originalApkUrl");extra.append(a);}
-    row.after(extra);
-    if(p.updateInfo){const info=document.createElement("p");info.className="detail-desc app-update-info";info.textContent="🆕 "+p.updateInfo;extra.after(info);}
+  let extraEl=null,updateInfoEl=null;
+  if(hasSealed(p,"latestUpdateUrl")||(isApp(p)&&hasSealed(p,"originalApkUrl"))||p.updateInfo){
+    extraEl=document.createElement("div");extraEl.className="detail-actions app-extra-actions";
+    if(hasSealed(p,"latestUpdateUrl")){const a=document.createElement("a");a.className="download-btn app-latest-btn";const updAt=p.latestUpdateAt;const updMs=updAt?(typeof updAt.toMillis==="function"?updAt.toMillis():(typeof updAt.seconds==="number"?updAt.seconds*1000:new Date(updAt).getTime())):0;const updDate=updMs?new Date(updMs).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"";a.textContent=isApp(p)?`⬆ Latest Update${p.version?" "+p.version:""} ↗`:`🆕 Updated/New Link${p.version?" "+p.version:""}${updDate?" · "+updDate:""} ↗`;a.title=isApp(p)?"Latest updated version download":"New updated link — eitai use koro";wireDownload(a,p,"latestUpdateUrl");extraEl.append(a);}
+    if(isApp(p)&&hasSealed(p,"originalApkUrl")){const a=document.createElement("a");a.className="secondary-btn app-original-btn";a.textContent="📦 Original APK ↗";wireDownload(a,p,"originalApkUrl");extraEl.append(a);}
+    if(p.updateInfo){updateInfoEl=document.createElement("p");updateInfoEl.className="detail-desc app-update-info";updateInfoEl.textContent="🆕 "+p.updateInfo;}
   }
   const socials=document.createElement("div");socials.className="detail-socials social-row";socials.setAttribute("aria-label","IDOL X PANEL social channels");
   [["YouTube","▶","https://youtube.com/@idolxpanel"],["WhatsApp Channel","✆","https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q"],["Instagram","◎","https://www.instagram.com/idol_x_panel"],["Telegram","✈","https://t.me/IDOLx_PANEL"]].forEach(([label,icon,href])=>{const a=document.createElement("a");a.href=href;a.target="_blank";a.rel="noopener";a.setAttribute("aria-label",label);a.title=label;a.textContent=icon;socials.append(a);});
   const follow=document.createElement("p");follow.className="detail-follow";follow.textContent="Follow IDOL X PANEL for new panels & updates:";
   const topbar=document.createElement("div");topbar.className="detail-topbar";topbar.append(back,eyebrow);
-  const info=document.createElement("div");info.className="detail-info";info.append(topbar,h,desc,meta,row,follow,socials);
+  const info=document.createElement("div");info.className="detail-info";info.append(topbar,h,desc,meta);
+  if(extraEl&&!isApp(p)&&hasSealed(p,"latestUpdateUrl"))info.append(extraEl); // Updated/New first, Old below
+  info.append(row);
+  if(extraEl&&!( !isApp(p)&&hasSealed(p,"latestUpdateUrl")))info.append(extraEl);
+  if(updateInfoEl)info.append(updateInfoEl);
+  info.append(follow,socials);
   d.append(img,info);
   const ytId=youtubeVideoId(p.youtubeUrl);
   if(ytId){
