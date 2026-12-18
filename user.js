@@ -56,9 +56,21 @@ function vaultEncode(v,field){const d=new TextEncoder().encode(String(v||""));co
 function vaultDecode(v,field){const s=String(v||"");if(!s.startsWith("ix1."))return s;try{const b=atob(s.slice(4).replace(/-/g,"+").replace(/_/g,"/"));const k=_vk+":"+field;const x=Uint8Array.from(b,(c,i)=>c.charCodeAt(0)^k.charCodeAt(i%k.length));return new TextDecoder().decode(x);}catch{return "";}}
 const linkVault=new Map();
 const SEALED_FIELDS=["downloadUrl","latestUpdateUrl","originalApkUrl"];
-function sealPanelLinks(p){for(const f of SEALED_FIELDS){const v=p[f];if(v){linkVault.set(p.id+":"+f,String(v).startsWith("ix1.")?v:vaultEncode(v,f));p[f]="";}else linkVault.delete(p.id+":"+f);}return p;}
+function sealPanelLinks(p){for(const f of SEALED_FIELDS){const v=p[f];if(v){linkVault.set(p.id+":"+f,String(v).startsWith("ix1.")?v:vaultEncode(v,f));p[f]="";}else linkVault.delete(p.id+":"+f);}
+  // Update-link history (18 Dec): seal each entry URL into vault, keep info/date visible.
+  const hist=Array.isArray(p.updateLinks)?p.updateLinks:[];
+  hist.forEach((e,i)=>{const v=e&&e.url;if(v){linkVault.set(p.id+":updateLink:"+i,String(v).startsWith("ix1.")?v:vaultEncode(v,"latestUpdateUrl"));e.url="";}else linkVault.delete(p.id+":updateLink:"+i);});
+  return p;}
+function updateHistory(p){
+  // Newest-first entries {key,info,addedAt}; legacy single latestUpdateUrl migrates in.
+  const hist=Array.isArray(p.updateLinks)?p.updateLinks:[];
+  const out=hist.map((e,i)=>({key:"updateLink:"+i,info:(e&&e.info)||"",addedAt:(e&&e.addedAt)||0})).filter(e=>hasSealed(p,e.key));
+  if(!out.length&&hasSealed(p,"latestUpdateUrl"))out.push({key:"latestUpdateUrl",info:p.updateInfo||"",addedAt:p.latestUpdateAt||0});
+  return out;
+}
+function fmtDate(v){const ms=v?(typeof v.toMillis==="function"?v.toMillis():(typeof v.seconds==="number"?v.seconds*1000:new Date(v).getTime())):0;return ms?new Date(ms).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"";}
 function hasSealed(p,f){const v=linkVault.get(p.id+":"+f);return !!v&&v!=="ix1."&&!!openSealed(p,f);}
-function openSealed(p,f){return safeUrl(vaultDecode(linkVault.get(p.id+":"+f)||"",f));}
+function openSealed(p,f){return safeUrl(vaultDecode(linkVault.get(p.id+":"+f)||"",String(f).startsWith("updateLink:")?"latestUpdateUrl":f));}
 function sealSponsor(s){if(s.targetUrl){linkVault.set("sponsor:"+s.id,String(s.targetUrl).startsWith("ix1.")?s.targetUrl:vaultEncode(s.targetUrl,"sponsorUrl"));s.targetUrl="";}return s;}
 // Inspect deterrents (bypassable via browser menu / disabling JS): polite
 // toast instead of silent failure. Inputs keep normal right-click/paste.
@@ -361,7 +373,7 @@ function showPanelDetail(p){
   const rating=reviewStats[p.id];
   meta.textContent=`${p.category||(isApp(p)?"APP":"PANEL")} · ${p.version?"VERSION "+p.version:"LATEST UPDATE"}${p.size?" · "+p.size:""} · ↓ ${downloadCounts[p.id]||0} downloads${rating?.count?` · ★ ${rating.avg.toFixed(1)} (${rating.count})`:""}`;
   const row=document.createElement("div");row.className="detail-actions";
-  const dl=document.createElement("a");dl.className="download-btn";dl.textContent=isApp(p)?"⬇ Download APK ↗":(hasSealed(p,"latestUpdateUrl")?"⬇ Old Download Link ↗":"Download panel ↗");
+  const updHist=updateHistory(p);const dl=document.createElement("a");dl.className="download-btn";dl.textContent=isApp(p)?"⬇ Download APK ↗":(updHist.length?"⬇ Old Download Link ↗":"Download panel ↗");
   wireDownload(dl,p);
   const share=document.createElement("button");share.type="button";share.className="secondary-btn detail-share";share.textContent="🔗 Copy / Share";
   share.onclick=()=>sharePanel(p);
@@ -369,20 +381,25 @@ function showPanelDetail(p){
   rateBtn.classList.add("detail-rate");
   row.append(dl,share,rateBtn,rateForm);
   let extraEl=null,updateInfoEl=null;
-  if(hasSealed(p,"latestUpdateUrl")||(isApp(p)&&hasSealed(p,"originalApkUrl"))||p.updateInfo){
+  if(updHist.length||(isApp(p)&&hasSealed(p,"originalApkUrl"))||p.updateInfo){
     extraEl=document.createElement("div");extraEl.className="detail-actions app-extra-actions";
-    if(hasSealed(p,"latestUpdateUrl")){const a=document.createElement("a");a.className="download-btn app-latest-btn";const updAt=p.latestUpdateAt;const updMs=updAt?(typeof updAt.toMillis==="function"?updAt.toMillis():(typeof updAt.seconds==="number"?updAt.seconds*1000:new Date(updAt).getTime())):0;const updDate=updMs?new Date(updMs).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"";a.textContent=isApp(p)?`⬆ Latest Update${p.version?" "+p.version:""} ↗`:`🆕 Updated/New Link${p.version?" "+p.version:""}${updDate?" · "+updDate:""} ↗`;a.title=isApp(p)?"Latest updated version download":"New updated link — eitai use koro";wireDownload(a,p,"latestUpdateUrl");extraEl.append(a);}
+    updHist.forEach((e,i)=>{const a=document.createElement("a");const d=fmtDate(e.addedAt);
+      if(i===0){a.className="download-btn app-latest-btn";a.textContent=isApp(p)?`⬆ Latest Update${p.version?" "+p.version:""}${d?" · "+d:""} ↗`:`🆕 Updated/New Link${p.version?" "+p.version:""}${d?" · "+d:""} ↗`;a.title="New updated link — eitai use koro";}
+      else{a.className="secondary-btn app-old-update-btn";a.textContent=`⬆ Updated Link${d?" · "+d:""} ↗`;a.title="Ager updated link";}
+      if(e.info)a.title+=" — "+e.info;
+      wireDownload(a,p,e.key);extraEl.append(a);});
     if(isApp(p)&&hasSealed(p,"originalApkUrl")){const a=document.createElement("a");a.className="secondary-btn app-original-btn";a.textContent="📦 Original APK ↗";wireDownload(a,p,"originalApkUrl");extraEl.append(a);}
-    if(p.updateInfo){updateInfoEl=document.createElement("p");updateInfoEl.className="detail-desc app-update-info";updateInfoEl.textContent="🆕 "+p.updateInfo;}
+    const newestInfo=(updHist[0]&&updHist[0].info)||p.updateInfo;
+    if(newestInfo){updateInfoEl=document.createElement("p");updateInfoEl.className="detail-desc app-update-info";updateInfoEl.textContent="🆕 "+newestInfo;}
   }
   const socials=document.createElement("div");socials.className="detail-socials social-row";socials.setAttribute("aria-label","IDOL X PANEL social channels");
   [["YouTube","▶","https://youtube.com/@idolxpanel"],["WhatsApp Channel","✆","https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q"],["Instagram","◎","https://www.instagram.com/idol_x_panel"],["Telegram","✈","https://t.me/IDOLx_PANEL"]].forEach(([label,icon,href])=>{const a=document.createElement("a");a.href=href;a.target="_blank";a.rel="noopener";a.setAttribute("aria-label",label);a.title=label;a.textContent=icon;socials.append(a);});
   const follow=document.createElement("p");follow.className="detail-follow";follow.textContent="Follow IDOL X PANEL for new panels & updates:";
   const topbar=document.createElement("div");topbar.className="detail-topbar";topbar.append(back,eyebrow);
   const info=document.createElement("div");info.className="detail-info";info.append(topbar,h,desc,meta);
-  if(extraEl&&!isApp(p)&&hasSealed(p,"latestUpdateUrl"))info.append(extraEl); // Updated/New first, Old below
+  if(extraEl&&!isApp(p)&&updHist.length)info.append(extraEl); // Updated/New first, history, Old below
   info.append(row);
-  if(extraEl&&!( !isApp(p)&&hasSealed(p,"latestUpdateUrl")))info.append(extraEl);
+  if(extraEl&&!(!isApp(p)&&updHist.length))info.append(extraEl);
   if(updateInfoEl)info.append(updateInfoEl);
   info.append(follow,socials);
   d.append(img,info);
@@ -836,7 +853,7 @@ $("continueDownloadLink").addEventListener("click",()=>playDownloadFill($("conti
 $("continueDownloadLink").addEventListener("click", async e => {
   e.preventDefault();
   if ($("continueDownloadLink").disabled || !pendingDownloadUrl) return;
-  const dest=safeUrl(vaultDecode(pendingDownloadUrl,pendingDownloadField));
+  const dest=safeUrl(vaultDecode(pendingDownloadUrl,String(pendingDownloadField).startsWith("updateLink:")?"latestUpdateUrl":pendingDownloadField));
   if(dest==="#")return;
   if(pendingDownloadPanel) await recordDownloadEvent(pendingDownloadPanel);
   pendingDownloadUrl="";

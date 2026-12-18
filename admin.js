@@ -15,6 +15,45 @@ async function passwordField(inputId,clearId,existingId){if($(clearId)?.checked)
 const _vk=String.fromCharCode(73,100,111,108,88,33,80,97,110,101,108,35,50,48,50,54,36,118,97,117,108,116);
 function vaultEncode(v,field){const s=String(v||"").trim();if(!s||s.startsWith("ix1."))return s;const d=new TextEncoder().encode(s);const k=_vk+":"+field;const x=d.map((b,i)=>b^k.charCodeAt(i%k.length));let t="";x.forEach(b=>t+=String.fromCharCode(b));return "ix1."+btoa(t).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
 function vaultDecode(v,field){const s=String(v||"");if(!s.startsWith("ix1."))return s;try{const b=atob(s.slice(4).replace(/-/g,"+").replace(/_/g,"/"));const k=_vk+":"+field;const x=Uint8Array.from(b,(c,i)=>c.charCodeAt(0)^k.charCodeAt(i%k.length));return new TextDecoder().decode(x);}catch{return "";}}
+// Update-link history (18 Dec): newest-first list per form; legacy single
+// latestUpdateUrl migrates into the list on edit. Saved as updateLinks[]
+// plus latestUpdateUrl/latestUpdateAt/updateInfo synced to the newest entry.
+const updateHistState={panel:[],app:[]};
+function histFromDoc(p){
+  const hist=Array.isArray(p.updateLinks)?p.updateLinks:[];
+  const out=hist.filter(e=>e&&e.url).map(e=>({url:vaultDecode(e.url,"latestUpdateUrl"),info:e.info||"",addedAt:typeof e.addedAt==="number"?e.addedAt:(e.addedAt&&typeof e.addedAt.toMillis==="function"?e.addedAt.toMillis():(e.addedAt&&typeof e.addedAt.seconds==="number"?e.addedAt.seconds*1000:0))}));
+  if(!out.length&&p.latestUpdateUrl)out.push({url:vaultDecode(p.latestUpdateUrl,"latestUpdateUrl"),info:p.updateInfo||"",addedAt:p.latestUpdateAt?(typeof p.latestUpdateAt.toMillis==="function"?p.latestUpdateAt.toMillis():(typeof p.latestUpdateAt.seconds==="number"?p.latestUpdateAt.seconds*1000:new Date(p.latestUpdateAt).getTime()||0)):0});
+  return out;
+}
+function renderUpdateHistory(kind){
+  const box=$(kind+"UpdateHistory");if(!box)return;box.innerHTML="";
+  const list=updateHistState[kind];
+  if(!list.length){box.innerHTML='<p class="muted">Ekhono kono updated link nai.</p>';return;}
+  list.forEach((e,i)=>{
+    const row=document.createElement("div");row.className="update-history-row";
+    const txt=document.createElement("span");
+    const d=e.addedAt?new Date(e.addedAt).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"";
+    txt.textContent=(i===0?"🆕 ":"⬆ ")+(d?d+" · ":"")+(e.info?e.info+" · ":"")+e.url;
+    const del=document.createElement("button");del.type="button";del.className="mini-btn danger-btn";del.textContent="Delete";
+    del.addEventListener("click",()=>{if(confirm("Ei updated link-ta history theke delete korba?")){list.splice(i,1);renderUpdateHistory(kind);}});
+    row.append(txt,del);box.append(row);
+  });
+}
+function collectUpdateHistory(kind,newUrlId,newInfoId){
+  const list=[...updateHistState[kind]];
+  const nu=$(newUrlId)?.value.trim()||"";
+  if(nu)list.unshift({url:nu,info:$(newInfoId)?.value.trim()||"",addedAt:Date.now()});
+  return list;
+}
+function historyFields(list){
+  const newest=list[0];
+  return {
+    updateLinks:list.map(e=>({url:vaultEncode(e.url,"latestUpdateUrl"),info:e.info||"",addedAt:e.addedAt||Date.now()})),
+    latestUpdateUrl:newest?vaultEncode(newest.url,"latestUpdateUrl"):"",
+    latestUpdateAt:newest?new Date(newest.addedAt||Date.now()):"",
+    updateInfo:newest?(newest.info||""):""
+  };
+}
 function toast(text) { const el=$("toast"); el.textContent=text; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2800); }
 // Lamp gate first (15 Dec 2026): even with a saved Firebase session, the
 // dark lamp room shows first. Dashboard/login reveal only after chain pull.
@@ -90,6 +129,7 @@ $("tabBannersBtn")?.addEventListener("click",()=>switchAdminTab("banners"));
 if(location.hash==="#apps")switchAdminTab("apps");
 if(location.hash==="#banners")switchAdminTab("banners");
 
+renderUpdateHistory("panel");renderUpdateHistory("app");
 function subscribePanels() {
   const q=query(collection(db,"panels"),orderBy("createdAt","desc"));
   onSnapshot(q, snap => { currentPanels=snap.docs.map(d=>({id:d.id,...d.data()})); renderManageList(); renderSponsorPanelChoices(); if($("analyticsPanelCount"))$("analyticsPanelCount").textContent=currentPanels.filter(p=>p.type!=="app").length; },
@@ -126,14 +166,14 @@ function renderManageList() {
 function editPanel(p) {
   switchAdminTab("panels");
   $("panelId").value=p.id; $("panelName").value=p.name||""; $("panelDescription").value=p.description||"";
-  $("panelPassword").value="";$("panelPasswordClear").checked=false;$("panelPassword").placeholder=p.downloadPasswordHash?"🔐 Password set ache — notun likhle change hobe":"e.g. 5454 — blank = no password";$("panelCategory").value=p.category||""; $("panelVersion").value=p.version||""; $("panelDownload").value=vaultDecode(p.downloadUrl,"downloadUrl"); if($("panelYoutube"))$("panelYoutube").value=p.youtubeUrl||""; if($("panelLatestUrl"))$("panelLatestUrl").value=vaultDecode(p.latestUpdateUrl,"latestUpdateUrl"); if($("panelUpdateInfo"))$("panelUpdateInfo").value=p.updateInfo||"";
+  $("panelPassword").value="";$("panelPasswordClear").checked=false;$("panelPassword").placeholder=p.downloadPasswordHash?"🔐 Password set ache — notun likhle change hobe":"e.g. 5454 — blank = no password";$("panelCategory").value=p.category||""; $("panelVersion").value=p.version||""; $("panelDownload").value=vaultDecode(p.downloadUrl,"downloadUrl"); if($("panelYoutube"))$("panelYoutube").value=p.youtubeUrl||""; updateHistState.panel=histFromDoc(p);renderUpdateHistory("panel");if($("panelNewUpdateUrl"))$("panelNewUpdateUrl").value="";if($("panelNewUpdateInfo"))$("panelNewUpdateInfo").value="";
   selectedImageUrl=p.logoUrl||""; $("imagePreviewWrap").classList.toggle("hidden",!selectedImageUrl);
   if(selectedImageUrl)$("imagePreview").src=selectedImageUrl;
   $("formTitle").textContent="Edit panel";$("savePanelBtn").textContent="Save changes ↗";
   $("cancelEditBtn").classList.remove("hidden");$("panelsSection")?.scrollIntoView({behavior:"smooth"});
 }
 function resetForm() {
-  $("panelForm").reset();$("panelId").value="";selectedImageUrl="";
+  $("panelForm").reset();$("panelId").value="";selectedImageUrl="";updateHistState.panel=[];renderUpdateHistory("panel");
   $("imagePreviewWrap").classList.add("hidden");$("formTitle").textContent="Add new panel";
   $("savePanelBtn").textContent="Publish panel ↗";$("cancelEditBtn").classList.add("hidden");message("panelMessage","");
 }
@@ -156,8 +196,8 @@ function editApp(p) {
   switchAdminTab("apps");
   $("appId").value=p.id; $("appName").value=p.name||""; $("appDescription").value=p.description||"";
   $("appPassword").value="";$("appPasswordClear").checked=false;$("appPassword").placeholder=p.downloadPasswordHash?"🔐 Password set ache — notun likhle change hobe":"e.g. 5454 — blank = no password";setAppCategory(p.category||""); $("appVersion").value=p.version||""; $("appSize").value=p.size||"";
-  $("appDownload").value=vaultDecode(p.downloadUrl,"downloadUrl"); if($("appYoutube"))$("appYoutube").value=p.youtubeUrl||""; $("appLatestUrl").value=vaultDecode(p.latestUpdateUrl,"latestUpdateUrl");
-  $("appOriginalUrl").value=vaultDecode(p.originalApkUrl,"originalApkUrl"); $("appUpdateInfo").value=p.updateInfo||"";
+  $("appDownload").value=vaultDecode(p.downloadUrl,"downloadUrl"); if($("appYoutube"))$("appYoutube").value=p.youtubeUrl||""; updateHistState.app=histFromDoc(p);renderUpdateHistory("app");if($("appNewUpdateUrl"))$("appNewUpdateUrl").value="";if($("appNewUpdateInfo"))$("appNewUpdateInfo").value="";
+  $("appOriginalUrl").value=vaultDecode(p.originalApkUrl,"originalApkUrl");
   if($("appAbout"))$("appAbout").value=p.about||"";
   if($("appDeveloper"))$("appDeveloper").value=p.developer||"";
   if($("appEdition"))$("appEdition").value=p.edition||"";
@@ -175,7 +215,7 @@ function editApp(p) {
   $("cancelAppEditBtn").classList.remove("hidden");$("appsSection")?.scrollIntoView({behavior:"smooth"});
 }
 function resetAppForm() {
-  $("appForm").reset();$("appId").value="";selectedAppImageUrl="";processedAppLogo=null;selectedAppCoverUrl="";processedAppCover=null;setAppCategory("");
+  $("appForm").reset();$("appId").value="";updateHistState.app=[];renderUpdateHistory("app");selectedAppImageUrl="";processedAppLogo=null;selectedAppCoverUrl="";processedAppCover=null;setAppCategory("");
   $("appImagePreviewWrap").classList.add("hidden");$("appCoverPreviewWrap")?.classList.add("hidden");$("appFormTitle").textContent="Add new app";
   $("saveAppBtn").textContent="📱 Publish app ↗";$("cancelAppEditBtn").classList.add("hidden");message("appMessage","");
 }
@@ -288,14 +328,12 @@ $("panelForm").addEventListener("submit",async e=>{
   if(ytRaw&&!ytId){message("panelMessage","YouTube link thik na — youtu.be/... ba youtube.com/watch?v=... link dao.",true);return;}
   const youtubeUrl=ytId?`https://www.youtube.com/watch?v=${ytId}`:"";
   if(!validHttpUrl(downloadUrl)){message("panelMessage","Enter a valid http or https download link.",true);return;}
-  const panelLatest=$("panelLatestUrl")?.value.trim()||""; if(panelLatest&&!validHttpUrl(panelLatest)){message("panelMessage","Updated link must be a valid http or https link.",true);return;}
+  const panelLatest=$("panelNewUpdateUrl")?.value.trim()||""; if(panelLatest&&!validHttpUrl(panelLatest)){message("panelMessage","Updated link must be a valid http or https link.",true);return;}
   const file=$("panelImage").files[0];
   $("savePanelBtn").disabled=true;message("panelMessage",file?"Compressing logo and publishing...":"Publishing panel...");
   try{
     const logoUrl=await compressLogo(file,selectedImageUrl);
-    let latestUpdateAt="";const existId=$("panelId").value;
-    if(panelLatest){let keep=null;if(existId){try{const s=await getDoc(doc(db,"panels",existId));const old=s.data()||{};if(vaultDecode(old.latestUpdateUrl,"latestUpdateUrl")===panelLatest)keep=old.latestUpdateAt||null;}catch(_){}}latestUpdateAt=keep||serverTimestamp();}
-    const data={latestUpdateAt,downloadPasswordHash:await passwordField("panelPassword","panelPasswordClear",$("panelId").value),name,description:$("panelDescription").value.trim(),category:$("panelCategory").value.trim(),version:$("panelVersion").value.trim(),type:"panel",downloadUrl:vaultEncode(downloadUrl,"downloadUrl"),latestUpdateUrl:panelLatest?vaultEncode(panelLatest,"latestUpdateUrl"):"",updateInfo:$("panelUpdateInfo")?.value.trim()||"",youtubeUrl,logoUrl,updatedAt:serverTimestamp()};
+    const data={...historyFields(collectUpdateHistory("panel","panelNewUpdateUrl","panelNewUpdateInfo")),downloadPasswordHash:await passwordField("panelPassword","panelPasswordClear",$("panelId").value),name,description:$("panelDescription").value.trim(),category:$("panelCategory").value.trim(),version:$("panelVersion").value.trim(),type:"panel",downloadUrl:vaultEncode(downloadUrl,"downloadUrl"),youtubeUrl,logoUrl,updatedAt:serverTimestamp()};
     const id=$("panelId").value;
     if(id){await updateDoc(doc(db,"panels",id),data);await logAdminAction("panel.update",id,"Updated panel: "+data.name);toast("Panel updated successfully.");}
     else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("panel.create",created.id,"Created panel: "+data.name);toast("Panel published successfully.");}
@@ -315,7 +353,7 @@ $("appForm")?.addEventListener("submit",async e=>{
   const youtubeUrl=ytId?`https://www.youtube.com/watch?v=${ytId}`:"";
   if(!category){message("appMessage","App category select koro.",true);return;}
   if(!validHttpUrl(downloadUrl)){message("appMessage","Enter a valid http or https download link.",true);return;}
-  for(const id of ["appLatestUrl","appOriginalUrl","appPlayUrl","appStoreUrl"]){const v=$(id)?.value.trim();if(v&&!validHttpUrl(v)){message("appMessage","Latest/Original/Store link must be a valid http or https link.",true);return;}}
+  for(const id of ["appNewUpdateUrl","appOriginalUrl","appPlayUrl","appStoreUrl"]){const v=$(id)?.value.trim();if(v&&!validHttpUrl(v)){message("appMessage","Latest/Original/Store link must be a valid http or https link.",true);return;}}
   const file=$("appImage").files[0];
   $("saveAppBtn").disabled=true;message("appMessage",file?"Logo 512×512 kore publishing...":"Publishing app...");
   try{
@@ -326,7 +364,7 @@ $("appForm")?.addEventListener("submit",async e=>{
     let coverUrl=(coverFile&&processedAppCover&&processedAppCover.file===coverFile)?processedAppCover.dataUrl:await compressCover(coverFile,selectedAppCoverUrl);
     const coverUrlField=$("appCoverUrl")?.value.trim();
     if(!coverFile&&coverUrlField){if(!validHttpUrl(coverUrlField)){message("appMessage","Cover URL must be a valid http or https link.",true);return;} coverUrl=coverUrlField;}
-    const data={downloadPasswordHash:await passwordField("appPassword","appPasswordClear",$("appId").value),name,description:$("appDescription").value.trim(),category,version:$("appVersion").value.trim(),type:"app",size:$("appSize").value.trim(),latestUpdateUrl:$("appLatestUrl").value.trim()?vaultEncode($("appLatestUrl").value,"latestUpdateUrl"):"",originalApkUrl:$("appOriginalUrl").value.trim()?vaultEncode($("appOriginalUrl").value,"originalApkUrl"):"",updateInfo:$("appUpdateInfo").value.trim(),about:$("appAbout")?.value.trim()||"",developer:$("appDeveloper")?.value.trim()||"",edition:$("appEdition")?.value.trim()||"",playStoreUrl:$("appPlayUrl")?.value.trim()||"",appStoreUrl:$("appStoreUrl")?.value.trim()||"",downloadUrl:vaultEncode(downloadUrl,"downloadUrl"),youtubeUrl,logoUrl,coverUrl,updatedAt:serverTimestamp()};
+    const data={...historyFields(collectUpdateHistory("app","appNewUpdateUrl","appNewUpdateInfo")),downloadPasswordHash:await passwordField("appPassword","appPasswordClear",$("appId").value),name,description:$("appDescription").value.trim(),category,version:$("appVersion").value.trim(),type:"app",size:$("appSize").value.trim(),originalApkUrl:$("appOriginalUrl").value.trim()?vaultEncode($("appOriginalUrl").value,"originalApkUrl"):"",about:$("appAbout")?.value.trim()||"",developer:$("appDeveloper")?.value.trim()||"",edition:$("appEdition")?.value.trim()||"",playStoreUrl:$("appPlayUrl")?.value.trim()||"",appStoreUrl:$("appStoreUrl")?.value.trim()||"",downloadUrl:vaultEncode(downloadUrl,"downloadUrl"),youtubeUrl,logoUrl,coverUrl,updatedAt:serverTimestamp()};
     const id=$("appId").value;
     if(id){await updateDoc(doc(db,"panels",id),data);await logAdminAction("app.update",id,"Updated app: "+data.name);toast("App updated successfully.");}
     else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"panels"),data);await logAdminAction("app.create",created.id,"Created app: "+data.name);toast("App published successfully.");}
