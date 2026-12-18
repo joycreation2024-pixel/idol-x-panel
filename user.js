@@ -4,6 +4,10 @@ import { addDoc, collection, doc, onSnapshot, orderBy, query, where, limit, serv
 import { ADSENSE_PUBLISHER_ID, ADSENSE_AUTO_ADS_ENABLED } from "./ads-config.js";
 
 const $ = (id) => document.getElementById(id);
+// LOW-PROFILE MODE (18 Dec 2026, user-approved): downloads temporarily paused.
+// Re-enable later by setting this to false and bumping user.js?v= in the HTML.
+const DOWNLOADS_PAUSED = true;
+const DOWNLOADS_PAUSED_TEXT = "⏸ Downloads temporarily paused — update coming";
 let panels = [];
 let advertisements = [];
 let sponsors = [];
@@ -252,6 +256,7 @@ function otpError(){otpTone(196,0.18,"square",0.045,0,147);otpTone(147,0.22,"squ
 // ---- Download password gate (OTP style, 15 Dec 2026) ----
 async function pwHash(pw){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("idolx:"+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 function openPasswordGate(p,onOk){
+  if(DOWNLOADS_PAUSED){toast(DOWNLOADS_PAUSED_TEXT);return;}
   document.querySelector(".pw-overlay")?.remove();
   const ov=document.createElement("div");ov.className="pw-overlay";
   ov.innerHTML=`<div class="pw-card" role="dialog" aria-modal="true"><span class="pw-notch"></span><button class="pw-close" aria-label="Close">✕</button><h2 class="pw-title">Let's verify your download</h2><p class="pw-sub">Video-te deya 4-digit password-ta dao.<br>It'll auto-verify once entered.<br><b>${(p.name||"").replace(/</g,"&lt;")}</b></p><div class="pw-stage"><div class="pw-boxes">${"<input inputmode='numeric' maxlength='1' aria-label='Password digit'>".repeat(4)}</div><div class="pw-success"><span class="pw-ring"></span><span class="pw-check">✓</span><b>Verified &amp; Secured 🛡️</b></div></div><input class="pw-text hidden" placeholder="Password" autocomplete="off"><p class="pw-msg"></p><button class="primary-btn full-btn pw-verify hidden">Verify & Download ↗</button><small>Password na janle video-ta dekho 👀</small></div>`;
@@ -308,8 +313,14 @@ function openPasswordGate(p,onOk){
   setTimeout(()=>boxes[0].focus(),80);
 }
 function wireDownload(link,p,field="downloadUrl"){
-  link.addEventListener("click",()=>playDownloadFill(link));
   link.removeAttribute("href");link.setAttribute("role","button");link.tabIndex=0;
+  if(DOWNLOADS_PAUSED){
+    link.textContent=DOWNLOADS_PAUSED_TEXT;link.classList.add("is-paused");link.setAttribute("aria-disabled","true");
+    link.addEventListener("click",e=>{e.preventDefault();toast(DOWNLOADS_PAUSED_TEXT);});
+    link.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toast(DOWNLOADS_PAUSED_TEXT);}});
+    return;
+  }
+  link.addEventListener("click",()=>playDownloadFill(link));
   if(!hasSealed(p,field)){
     link.addEventListener("click",e=>{e.preventDefault();toast("Download link is not available.");});
     return;
@@ -853,6 +864,7 @@ function startSponsorCountdown(seconds = 4, sponsorName = "Sponsor") {
 $("continueDownloadLink").addEventListener("click",()=>playDownloadFill($("continueDownloadLink")));
 $("continueDownloadLink").addEventListener("click", async e => {
   e.preventDefault();
+  if (DOWNLOADS_PAUSED) { toast(DOWNLOADS_PAUSED_TEXT); return; }
   if ($("continueDownloadLink").disabled || !pendingDownloadUrl) return;
   const dest=safeUrl(vaultDecode(pendingDownloadUrl,String(pendingDownloadField).startsWith("updateLink:")?"latestUpdateUrl":pendingDownloadField));
   if(dest==="#")return;
