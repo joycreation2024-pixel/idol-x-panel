@@ -869,12 +869,20 @@ onSnapshot(doc(db, "siteSettings", "downloadSponsor"), snapshot => {
 
 
 // Public announcement center. Only active and unexpired notices are displayed.
+// Pinned announcement (18 Dec 2026): YouTube channel issue, appeal in progress.
+// Shown first inside the existing announcement center and merged with Firestore
+// notices; deduped if the same title is later published from the admin
+// Announcement Manager. Remove this pinned item once the channel is back.
+const PINNED_ANNOUNCEMENT={id:"pinned-yt-appeal-18dec",priority:"important",title:"⚠️ YouTube Channel Update — Appeal in Progress",body:"Our YouTube channel is currently facing an issue and an appeal is in progress. Don't worry — all updates will be posted here on our official website, plus on our Instagram and WhatsApp Channel. Stay connected, and thank you for your support! 💜"};
+function renderAnnouncements(firestoreItems){
+  const items=[PINNED_ANNOUNCEMENT,...firestoreItems.filter(n=>String(n.title||"").trim().toLowerCase()!==PINNED_ANNOUNCEMENT.title.toLowerCase())];
+  const list=$("notificationList");if(!list)return;list.replaceChildren();$("notificationCount").textContent=items.length;
+  $("notificationCenter").classList.remove("is-empty");items.forEach(n=>{const card=document.createElement("article");card.className=`notification-card priority-${n.priority||"normal"}`;const title=document.createElement("b");title.textContent=n.title||"Announcement";const body=document.createElement("p");body.textContent=n.body||"";const tag=document.createElement("small");tag.textContent=(n.priority||"normal").toUpperCase();card.append(tag,title,body);list.append(card);});
+}
 onSnapshot(query(collection(db,"notifications"),where("status","==","active"),orderBy("createdAt","desc"),limit(20)),snap=>{
   const now=new Date().toISOString().slice(0,10);const items=snap.docs.map(d=>({id:d.id,...d.data()})).filter(n=>n.status==="active"&&(!n.expiryDate||n.expiryDate>=now));
-  const list=$("notificationList");list.replaceChildren();$("notificationCount").textContent=items.length;
-  if(!items.length){list.innerHTML='<p class="muted">No new announcements right now.</p>';$("notificationCenter").classList.add("is-empty");return;}
-  $("notificationCenter").classList.remove("is-empty");items.forEach(n=>{const card=document.createElement("article");card.className=`notification-card priority-${n.priority||"normal"}`;const title=document.createElement("b");title.textContent=n.title||"Announcement";const body=document.createElement("p");body.textContent=n.body||"";const tag=document.createElement("small");tag.textContent=(n.priority||"normal").toUpperCase();card.append(tag,title,body);list.append(card);});
-},err=>console.warn("Announcements unavailable",err));
+  renderAnnouncements(items);
+},err=>{console.warn("Announcements unavailable",err);renderAnnouncements([]);});
 
 // Maintenance mode is public-readable; admin.html remains independent and accessible.
 onSnapshot(doc(db,"siteSettings","maintenance"),snap=>{
