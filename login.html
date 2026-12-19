@@ -63,6 +63,13 @@ h1{text-align:center;font-size:27px;font-weight:700;margin-bottom:7px}
 .mascot.shy{animation:none;transform:rotate(-5deg) translateY(3px)}
 .mascot.shy .lid{animation:none;transform:scaleY(1)}
 .mascot.shy .lid::after{animation:none;opacity:1}
+.mascot.angry{animation:angryshake .75s ease}
+.mascot.angry img{filter:drop-shadow(0 3px 6px rgba(220,38,38,.55)) saturate(1.35) hue-rotate(-12deg)}
+.mascot.angry .lid{animation:none;transform:scaleY(.62)}
+.mascot.angry .lid.l{transform:scaleY(.62) rotate(18deg)}
+.mascot.angry .lid.r{transform:scaleY(.62) rotate(-18deg)}
+.mascot.angry .lid::after{animation:none;opacity:1}
+@keyframes angryshake{0%,100%{transform:translate(0,0) rotate(0)}12%{transform:translate(-5px,-8px) rotate(-7deg) scale(1.06)}28%{transform:translate(5px,-2px) rotate(7deg)}44%{transform:translate(-5px,-9px) rotate(-6deg) scale(1.07)}60%{transform:translate(5px,-2px) rotate(6deg)}78%{transform:translate(-3px,-5px) rotate(-3deg)}}
 .bubble{position:absolute;right:86px;bottom:calc(100% + 62px);z-index:6;background:#fff;color:#4c1d95;font-weight:700;font-size:13px;padding:8px 13px;border-radius:16px 16px 4px 16px;box-shadow:0 10px 24px rgba(90,80,120,.22);white-space:nowrap;animation:bob 2.4s ease-in-out infinite}
 @media(max-width:480px){.form-panel{padding:34px 26px}.auth-card{min-height:710px}.bg1{width:130px;height:130px;left:-30px}.bg2{width:100px;height:100px;right:-24px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -106,7 +113,7 @@ function flip(){document.getElementById('card').classList.toggle('flipped')}
 function togglePw(id,el){const i=document.getElementById(id);i.type=i.type==='password'?'text':'password';el.textContent=i.type==='password'?'👁':'🙈'}
 function wireMascot(mid,bid,pwids,msgs){const m=document.getElementById(mid),b=document.getElementById(bid);let n=0;
 setInterval(()=>{if(!m.classList.contains('shy')){n=(n+1)%msgs.length;b.textContent=msgs[n]}},2600);
-m.onclick=()=>{m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop')};
+m.onclick=()=>{m.classList.remove('hop','angry');void m.offsetWidth;m.classList.add('angry');b.textContent='আরে! 😡';try{navigator.vibrate&&navigator.vibrate([50,30,70])}catch(e){}try{const AC=window.AudioContext||window.webkitAudioContext;const ctx=m._ac||(m._ac=new AC());if(ctx.state==='suspended')ctx.resume();const t=ctx.currentTime;[[520,170,0,.28],[390,130,.16,.3]].forEach(([f1,f2,d,dur])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.setValueAtTime(f1,t+d);o.frequency.exponentialRampToValueAtTime(f2,t+d+dur);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.16,t+d+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d+dur);o.connect(g).connect(ctx.destination);o.start(t+d);o.stop(t+d+dur+.02)})}catch(e){}setTimeout(()=>{m.classList.remove('angry');b.textContent=msgs[n]},850)};
 pwids.forEach(id=>{const el=document.getElementById(id);el.addEventListener('focus',()=>{m.classList.add('shy');b.textContent='আমি দেখছি না 🙈'});el.addEventListener('blur',()=>{m.classList.remove('shy');b.textContent=msgs[n]})});}
 wireMascot('mascot','bubble',['pw'],['Hi! 👋','Login করো! 🔥','আমি আছি পাশে 💜','Booyah! 😊']);
 wireMascot('mascot2','bubble2',['pw2','pw3'],['Hi! 👋','Account বানাও! 🔥','আমি আছি পাশে 💜','Booyah! 😊']);
