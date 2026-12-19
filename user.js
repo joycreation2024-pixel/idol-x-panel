@@ -26,6 +26,18 @@ let reviewStats = {};
 let publicReviews = [];
 let soundOn = true;
 let audioContext;
+// Login-required download gate (user, 19 Dec 2026): wait for Firebase to
+// restore any existing session before deciding, so logged-in users are
+// never bounced to /login by a slow auth check.
+let _authReadyResolve;const authReady=new Promise(r=>{_authReadyResolve=r;});
+async function requireLoginForDownload(){
+  await Promise.race([authReady,new Promise(r=>setTimeout(r,3500))]);
+  if(auth.currentUser)return true;
+  toast("Download korte age login koro 🔐");
+  const next=encodeURIComponent(location.pathname+location.search);
+  setTimeout(()=>{location.href="/login?next="+next;},650);
+  return false;
+}
 
 function toast(message) {
   const el = $("toast"); el.textContent = message; el.classList.add("show");
@@ -114,6 +126,7 @@ $("userChip").addEventListener("click", async () => {
   if (confirm("Sign out from IDOL X PANEL?")) await signOut(auth);
 });
 onAuthStateChanged(auth, user => {
+  _authReadyResolve(user);
   $("googleLogin").classList.toggle("hidden", !!user);
   $("userChip").classList.toggle("hidden", !user);
   if (user) {
@@ -343,7 +356,7 @@ function wireDownload(link,p,field="downloadUrl"){
   // Only change (user, 16 Dec): OTP modal waits until the download button
   // light/line fill animation (.75s in styles.css) fully completes +100ms.
   // Flow order otherwise exactly as before.
-  link.addEventListener("click",e=>{e.preventDefault();if(p.downloadPasswordHash)setTimeout(()=>openPasswordGate(p,proceed),850);else proceed();});
+  link.addEventListener("click",async e=>{e.preventDefault();if(!(await requireLoginForDownload()))return;if(p.downloadPasswordHash)setTimeout(()=>openPasswordGate(p,proceed),850);else proceed();});
   link.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();link.click();}});
 }
 function buildRating(p,label){
@@ -863,6 +876,7 @@ $("continueDownloadLink").addEventListener("click", async e => {
   e.preventDefault();
   if (DOWNLOADS_PAUSED) { toast(DOWNLOADS_PAUSED_TEXT); return; }
   if ($("continueDownloadLink").disabled || !pendingDownloadUrl) return;
+  if(!(await requireLoginForDownload()))return;
   const dest=safeUrl(vaultDecode(pendingDownloadUrl,String(pendingDownloadField).startsWith("updateLink:")?"latestUpdateUrl":pendingDownloadField));
   if(dest==="#")return;
   if(pendingDownloadPanel) await recordDownloadEvent(pendingDownloadPanel);

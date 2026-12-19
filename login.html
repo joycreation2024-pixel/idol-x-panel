@@ -106,7 +106,8 @@ pw.addEventListener('blur',()=>{m.classList.remove('shy');b.textContent=msgs[n]}
 import {auth,googleProvider} from "/firebase.js";
 import {signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,updateProfile,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 const msg=document.getElementById('authMsg');const say=t=>msg.textContent=t;
-const done=()=>{say('Login successful ✅');setTimeout(()=>location.href='/',700)};
+const _next=(()=>{try{const n=new URLSearchParams(location.search).get('next')||'/';return (n.startsWith('/')&&!n.startsWith('//'))?n:'/'}catch{return '/'}})();
+const done=()=>{say('Login successful ✅');setTimeout(()=>location.href=_next,700)};
 onAuthStateChanged(auth,u=>{if(u)say('Signed in as '+(u.displayName||u.email))});
 document.getElementById('googleBtn').onclick=async()=>{try{await signInWithPopup(auth,googleProvider);done()}catch(e){say(e.code==='auth/popup-closed-by-user'?'Sign-in cancelled':'Google sign-in failed')}};
 document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,loginEmail.value.trim(),pw.value);done()}catch(err){say('Login failed — email/password check koro, or Google diye login koro')}};
