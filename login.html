@@ -36,7 +36,7 @@ h1{text-align:center;font-size:27px;font-weight:700;margin-bottom:7px}
 .btn-wrap{position:relative}
 .main-btn{position:relative;isolation:isolate;width:100%;height:55px;border:none;border-radius:17px;background:#e8ecf1;color:#7c3aed;font-size:16px;font-weight:700;letter-spacing:.4px;cursor:pointer;overflow:hidden;box-shadow:8px 8px 16px rgba(163,177,198,.65),-8px -8px 16px rgba(255,255,255,.95);transition:.35s ease}
 .main-btn::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,#7c3aed,#a855f7 55%,#f59e0b);transform:translateX(-101%);transition:transform .45s ease}
-.main-btn:hover{color:#fff;transform:translateY(-3px);box-shadow:0 18px 28px rgba(124,58,237,.35)}
+.main-btn:hover{color:#fff;transform:translateY(-1px);box-shadow:0 18px 28px rgba(124,58,237,.35)}
 .main-btn:hover::before{transform:translateX(0)}
 .main-btn:active{transform:scale(.97)}
 .switch-area{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:27px;font-size:13px;color:#7d8797}
@@ -44,7 +44,12 @@ h1{text-align:center;font-size:27px;font-weight:700;margin-bottom:7px}
 .switch-circle:hover{background:#7c3aed;color:#fff;transform:rotate(180deg) scale(1.08);box-shadow:0 8px 25px rgba(124,58,237,.35)}
 .switch-circle:active{transform:scale(.93)}
 /* animated mascot sitting on Login button */
-.mascot{position:absolute;right:4px;bottom:calc(100% - 14px);width:86px;aspect-ratio:360/439;z-index:5;cursor:pointer;transform-origin:50% 92%;animation:bob 2.4s ease-in-out infinite;filter:drop-shadow(0 10px 12px rgba(80,60,40,.28))}
+.mascot{position:absolute;right:2px;bottom:calc(100% - 36px);width:94px;aspect-ratio:360/439;z-index:5;cursor:pointer;transform-origin:50% 82%;animation:sitbob 2.6s ease-in-out infinite}
+.mascot::before{content:"";position:absolute;left:13%;right:13%;bottom:24%;height:13px;border-radius:50%;background:radial-gradient(ellipse,rgba(60,40,90,.42),rgba(60,40,90,0) 70%);filter:blur(2px);z-index:0;animation:sitshadow 2.6s ease-in-out infinite}
+.mascot img{position:relative;z-index:2;filter:drop-shadow(0 3px 3px rgba(80,60,40,.22))}
+.mascot .lid{z-index:3}
+@keyframes sitbob{0%,100%{transform:translateY(0) rotate(-.8deg) scaleY(1)}50%{transform:translateY(-2.5px) rotate(.8deg) scaleY(1.012)}}
+@keyframes sitshadow{0%,100%{transform:scaleX(1);opacity:.9}50%{transform:scaleX(.9);opacity:.7}}
 .mascot img{width:100%;height:100%;display:block;pointer-events:none}
 .mascot .lid{position:absolute;width:9%;height:6%;top:23.1%;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#f7ead0,#ecd3ae 70%,#e2c69c);transform-origin:50% 0;transform:scaleY(0);animation:blink 4.8s ease-in-out infinite;filter:blur(.4px)}
 .mascot .lid.l{left:35.1%}.mascot .lid.r{left:55.6%}
