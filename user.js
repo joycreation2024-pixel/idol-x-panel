@@ -6,7 +6,7 @@ import { ADSENSE_PUBLISHER_ID, ADSENSE_AUTO_ADS_ENABLED } from "./ads-config.js"
 const $ = (id) => document.getElementById(id);
 // LOW-PROFILE MODE (18 Dec 2026, user-approved): downloads temporarily paused.
 // Re-enable later by setting this to false and bumping user.js?v= in the HTML.
-const DOWNLOADS_PAUSED = true;
+const DOWNLOADS_PAUSED = false; // resumed 19 Dec 2026 at user order
 const DOWNLOADS_PAUSED_TEXT = "⏸ Downloads temporarily paused — update coming";
 let panels = [];
 let advertisements = [];
@@ -109,10 +109,7 @@ $("soundToggle").addEventListener("click", () => {
 });
 $("year").textContent = new Date().getFullYear();
 
-$("googleLogin").addEventListener("click", async () => {
-  try { await signInWithPopup(auth, googleProvider); toast("Signed in successfully"); }
-  catch (e) { toast(e.code === "auth/popup-closed-by-user" ? "Sign-in cancelled" : "Google sign-in failed. Check Firebase settings."); }
-});
+$("googleLogin").addEventListener("click", () => { location.href = "/login"; });
 $("userChip").addEventListener("click", async () => {
   if (confirm("Sign out from IDOL X PANEL?")) await signOut(auth);
 });
@@ -886,9 +883,9 @@ onSnapshot(doc(db, "siteSettings", "downloadSponsor"), snapshot => {
 // Shown first inside the existing announcement center and merged with Firestore
 // notices; deduped if the same title is later published from the admin
 // Announcement Manager. Remove this pinned item once the channel is back.
-const PINNED_ANNOUNCEMENT={id:"pinned-yt-appeal-18dec",priority:"important",title:"⚠️ YouTube Channel Update — Appeal in Progress",body:"Our YouTube channel is currently facing an issue and an appeal is in progress. Don't worry — all updates will be posted here on our website, plus on our Instagram and WhatsApp Channel. Stay connected, and thank you for your support! 💜"};
+const PINNED_ANNOUNCEMENT=null; // removed 19 Dec, all back to normal
 function renderAnnouncements(firestoreItems){
-  const items=[PINNED_ANNOUNCEMENT,...firestoreItems.filter(n=>String(n.title||"").trim().toLowerCase()!==PINNED_ANNOUNCEMENT.title.toLowerCase())];
+  const items=firestoreItems;
   const list=$("notificationList");if(!list)return;list.replaceChildren();$("notificationCount").textContent=items.length;
   $("notificationCenter").classList.remove("is-empty");items.forEach(n=>{const card=document.createElement("article");card.className=`notification-card priority-${n.priority||"normal"}`;const title=document.createElement("b");title.textContent=n.title||"Announcement";const body=document.createElement("p");body.textContent=n.body||"";const tag=document.createElement("small");tag.textContent=(n.priority||"normal").toUpperCase();card.append(tag,title,body);list.append(card);});
 }
