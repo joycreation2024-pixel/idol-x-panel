@@ -17,6 +17,8 @@
   let busy = false;       // chain-pull sequence running
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const W = () => scene.clientWidth;
+  const H = () => scene.clientHeight;
+  const S = () => Math.max(.8, Math.min(1.6, H()/560)); // scale motion to room height
   const pw = () => putul.offsetWidth;
   const floorY = 0;
   const clampX = (v) => Math.max(6, Math.min(W() - pw() - 6, v));
@@ -37,34 +39,34 @@
     if (dist < 4) return true;
     face(target > x ? 1 : -1);
     putul.classList.add("running");
-    const dur = Math.max(280, dist / speed);
+    const dur = Math.max(320, dist / (speed * S()));
     const anim = putul.animate(
-      [{ transform: `translate(${x}px,${floorY}px)` },
-       { transform: `translate(${target}px,${floorY}px)` }],
+      [{ transform: `translate3d(${x}px,${floorY}px,0)` },
+       { transform: `translate3d(${target}px,${floorY}px,0)` }],
       { duration: dur, easing: "cubic-bezier(.45,.05,.35,1)", fill: "forwards" });
     try { await anim.finished; } catch (e) { return false; }
     if (my !== token) return false;
     x = target;
-    putul.style.transform = `translate(${x}px,${floorY}px)`;
+    putul.style.transform = `translate3d(${x}px,${floorY}px,0)`;
     anim.cancel();
     putul.classList.remove("running");
     return true;
   }
 
   /* One squash-and-stretch hop in place (or drifting dx). */
-  async function hop(height = 34, dx = 0, my, dur = 460) {
+  async function hop(height = 34, dx = 0, my, dur = 460) { height *= S(); dx *= S(); dur *= 1.12;
     const from = x, to = clampX(x + dx);
     if (dx) face(dx > 0 ? 1 : -1);
     const anim = putul.animate([
-      { transform: `translate(${from}px,0) scale(1.12,.86)`, offset: 0 },
-      { transform: `translate(${(from + to) / 2}px,${-height}px) scale(.94,1.08)`, offset: .45 },
-      { transform: `translate(${to}px,0) scale(1.14,.84)`, offset: .82 },
-      { transform: `translate(${to}px,0) scale(1,1)`, offset: 1 },
+      { transform: `translate3d(${from}px,0,0) scale(1.12,.86)`, offset: 0 },
+      { transform: `translate3d(${(from + to) / 2}px,${-height}px,0) scale(.94,1.08)`, offset: .45 },
+      { transform: `translate3d(${to}px,0,0) scale(1.14,.84)`, offset: .82 },
+      { transform: `translate3d(${to}px,0,0) scale(1,1)`, offset: 1 },
     ], { duration: dur, easing: "ease-out", fill: "forwards" });
     try { await anim.finished; } catch (e) { return false; }
     if (my !== token) return false;
     x = to;
-    putul.style.transform = `translate(${x}px,0)`;
+    putul.style.transform = `translate3d(${x}px,0,0)`;
     anim.cancel();
     return true;
   }
@@ -79,7 +81,7 @@
       say("Bol kheli! ⚽", 1600);
       ball.classList.add("show");
       let bx = clampX(x + (x < W() / 2 ? 90 : -110));
-      const place = (v, y = 0) => { ball.style.transform = `translate(${v}px,${y}px)`; };
+      const place = (v, y = 0) => { ball.style.transform = `translate3d(${v}px,${y}px,0)`; };
       place(bx);
       for (let kick = 0; kick < 3 && my === token; kick++) {
         if (!(await runTo(bx + (bx > x ? -pw() * .55 : pw() * .55), .36, my))) break;
@@ -87,11 +89,11 @@
         const dir = bx >= x ? 1 : -1;
         const to = clampX(bx + dir * (70 + Math.random() * 70));
         const fly = ball.animate([
-          { transform: `translate(${bx}px,0) rotate(0deg)` },
-          { transform: `translate(${(bx + to) / 2}px,-86px) rotate(${dir * 260}deg)`, offset: .5 },
-          { transform: `translate(${to}px,0) rotate(${dir * 520}deg)`, offset: .82 },
-          { transform: `translate(${to + dir * 14}px,-16px) rotate(${dir * 600}deg)`, offset: .92 },
-          { transform: `translate(${to + dir * 20}px,0) rotate(${dir * 640}deg)` },
+          { transform: `translate3d(${bx}px,0,0) rotate(0deg)` },
+          { transform: `translate3d(${(bx + to) / 2}px,${-120*S()}px,0) rotate(${dir * 260}deg)`, offset: .5 },
+          { transform: `translate3d(${to}px,0,0) rotate(${dir * 520}deg)`, offset: .82 },
+          { transform: `translate3d(${to + dir * 14}px,${-22*S()}px,0) rotate(${dir * 600}deg)`, offset: .92 },
+          { transform: `translate3d(${to + dir * 20}px,0,0) rotate(${dir * 640}deg)` },
         ], { duration: 720, easing: "cubic-bezier(.3,.6,.4,1)", fill: "forwards" });
         await wait(180); putul.classList.remove("kicking");
         try { await fly.finished; } catch (e) { break; }
@@ -108,10 +110,10 @@
       spark.classList.add("show"); say("Projapoti! 🦋", 1800);
       for (let i = 0; i < 3 && my === token; i++) {
         const sx = randX();
-        spark.animate([{ transform: spark.style.transform || "translate(40px,-120px)" },
-          { transform: `translate(${sx}px,${-120 - Math.random() * 70}px)` }],
+        spark.animate([{ transform: spark.style.transform || "translate3d(40px,-160px,0)" },
+          { transform: `translate3d(${sx}px,${-(150 + Math.random() * 90) * S()}px,0)` }],
           { duration: 900, easing: "ease-in-out", fill: "forwards" });
-        spark.style.transform = `translate(${sx}px,-150px)`;
+        spark.style.transform = `translate3d(${sx}px,${-190*S()}px,0)`;
         if (!(await runTo(sx - pw() / 3, .3, my))) break;
         await hop(40, 0, my, 420);
       }
@@ -158,27 +160,27 @@
     const my = ++token;
     try { const m = new DOMMatrixReadOnly(getComputedStyle(putul).transform); x = clampX(m.e); } catch (e) {}
     putul.getAnimations().forEach((a) => a.cancel());
-    putul.style.transform = `translate(${x}px,0)`;
+    putul.style.transform = `translate3d(${x}px,0,0)`;
     ball.classList.remove("show"); spark.classList.remove("show");
     putul.classList.remove("waving", "dancing", "peeking", "sleepy", "kicking");
     say("Light jalai! 💡", 2200);
-    const chainX = W() / 2 + 42 + 14;               // chain knob centre
+    const chainX = W() / 2 + 60 + 14;               // chain knob centre
     await runTo(chainX - pw() * .72, .42, my);
     face(1);
     /* jump up and grab the knob, hang a beat, pull down */
     const grab = putul.animate([
-      { transform: `translate(${x}px,0) scale(1.12,.86)`, offset: 0 },
-      { transform: `translate(${x + 8}px,-92px) scale(.95,1.07) rotate(4deg)`, offset: .38 },
-      { transform: `translate(${x + 8}px,-84px) scale(1,1) rotate(2deg)`, offset: .55 },
-      { transform: `translate(${x + 8}px,-30px) scale(.97,1.05) rotate(-2deg)`, offset: .8 },
-      { transform: `translate(${x + 8}px,0) scale(1.14,.84)`, offset: .93 },
-      { transform: `translate(${x + 8}px,0) scale(1,1)`, offset: 1 },
-    ], { duration: 980, easing: "ease-out", fill: "forwards" });
-    await wait(430);
+      { transform: `translate3d(${x}px,0,0) scale(1.12,.86)`, offset: 0 },
+      { transform: `translate3d(${x + 8}px,${-128*S()}px,0) scale(.95,1.07) rotate(4deg)`, offset: .38 },
+      { transform: `translate3d(${x + 8}px,${-118*S()}px,0) scale(1,1) rotate(2deg)`, offset: .55 },
+      { transform: `translate3d(${x + 8}px,${-42*S()}px,0) scale(.97,1.05) rotate(-2deg)`, offset: .8 },
+      { transform: `translate3d(${x + 8}px,0,0) scale(1.14,.84)`, offset: .93 },
+      { transform: `translate3d(${x + 8}px,0,0) scale(1,1)`, offset: 1 },
+    ], { duration: 1080, easing: "ease-out", fill: "forwards" });
+    await wait(480);
     chain.click();                                   // existing lamp toggle + sound
     try { await grab.finished; } catch (e) {}
     x = clampX(x + 8);
-    putul.style.transform = `translate(${x}px,0)`;
+    putul.style.transform = `translate3d(${x}px,0,0)`;
     grab.cancel();
     const on = panel.classList.contains("lamp-on");
     say(on ? "Light jole gelo! ✨" : "Light off! 🌙", 2200);
@@ -189,6 +191,6 @@
 
   putul.addEventListener("click", pullChain);
   x = clampX(W() * .16);
-  putul.style.transform = `translate(${x}px,0)`;
+  putul.style.transform = `translate3d(${x}px,0,0)`;
   if (!reduced) { say("Amake click koro! 💡", 2600); setTimeout(loop, 900); }
 })();
