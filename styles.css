@@ -1409,3 +1409,17 @@ footer,.pro-footer{border-top:1px solid rgba(245,197,66,.16)}
  .lamp-chain{top:calc(7% + 44px)}
  .lamp-base{bottom:12.5%}
 }
+
+/* === Admin putul childlike play v63 (21 Dec 2026): physics-driven, JS transforms === */
+.putul{width:clamp(165px,26vw,235px)}
+.putul-body{animation:none;transform-origin:50% 96%;will-change:transform}
+.putul-shadow{will-change:transform,opacity}
+.lamp-chain{height:222px;--pull:0px}
+.lamp-chain:before{height:calc(182px + var(--pull))}
+.lamp-chain i{top:calc(182px + var(--pull));width:19px;height:19px;left:7px}
+.lamp-chain.grabbed i{animation:none;box-shadow:0 0 20px 4px #f5c542cc}
+.putul-ball{bottom:8.2%}
+.putul-spark{bottom:9%;left:0}
+.putul-dust{position:absolute;bottom:7.5%;border-radius:50%;pointer-events:none;z-index:4;background:radial-gradient(circle,#e9d5ff88,transparent 70%)}
+.putul-star{position:absolute;pointer-events:none;z-index:8;font-size:19px;filter:drop-shadow(0 0 7px #f5c542)}
+@media(max-width:700px){.putul{width:clamp(155px,46vw,208px)}}
