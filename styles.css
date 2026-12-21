@@ -1612,3 +1612,24 @@ body.panel-detail-mode .rewards-section,html.panel-deep-link .rewards-section{di
 #appGrid .panel-image .yt-badge{right:-7px;bottom:-7px;width:18px;height:18px;font-size:8px;z-index:5}
 #appGrid .app-status-badge{position:static;margin:10px auto 8px}
 #appGrid .panel-card h3{margin-top:2px}
+
+/* === Mobile search bar fix (21 Dec 2026): reserved second row, no banner overlap === */
+.gs-clear{flex:0 0 auto;width:34px;height:34px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.10);color:#fff;font-size:14px;line-height:1;cursor:pointer}
+.gs-clear:hover{background:rgba(245,197,66,.25)}
+.global-search input::-webkit-search-cancel-button{display:none}
+.gs-results{z-index:10003;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media(max-width:760px){
+  .site-header:not(.admin-header){position:sticky;top:0;z-index:10000;height:auto;min-height:126px;padding:10px 12px 68px;align-items:flex-start;gap:8px;background:linear-gradient(180deg,rgba(24,15,42,.99),rgba(11,7,20,.98));isolation:isolate}
+  .site-header:not(.admin-header) .brand,.site-header:not(.admin-header) .header-actions{margin-top:2px}
+  .global-search{left:12px;right:12px;bottom:10px;height:48px;z-index:10002;padding:0 7px 0 14px}
+  .global-search:hover,.global-search:focus-within{transform:none}
+  .global-search input{font-size:16px}
+  .gs-results{top:calc(100% + 8px);left:0;right:0;width:100%;max-height:min(54dvh,var(--gs-max-height,54dvh));padding:8px}
+  .gs-item{min-height:52px}
+  .gs-chip{min-height:38px}
+}
+@media(max-width:400px){
+  .site-header:not(.admin-header){padding:10px 10px 68px;gap:6px}
+  .global-search{left:10px;right:10px}
+}
+@media(prefers-reduced-motion:reduce){.gs-clear{transition:none!important}}
