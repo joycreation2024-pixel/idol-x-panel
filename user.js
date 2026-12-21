@@ -437,8 +437,8 @@ function showPanelDetail(p){
   d.className="panel-detail";d.innerHTML="";
   const back=document.createElement("button");back.type="button";back.className="secondary-btn detail-back";back.textContent=isApp(p)?"← All apps":"← All panels";
   back.onclick=()=>{exitDetailMode(true,isApp(p)?"apps":"panels");window.scrollTo({top:0,behavior:"smooth"});};
-  const img=document.createElement("img");img.decoding="async";img.fetchPriority="high";img.width=960;img.height=540;const useCover=isApp(p)&&p.coverUrl;img.src=(useCover?p.coverUrl:p.logoUrl)||"/idol-x-panel/idol-x-logo.jpg";img.alt=p.name||"";if(useCover)img.className="detail-cover";
-  img.onerror=()=>{img.onerror=null;img.src="/idol-x-panel/idol-x-logo.jpg";};
+  const img=document.createElement("img");img.decoding="async";img.fetchPriority="high";img.width=960;img.height=540;const useCover=isApp(p)&&p.coverUrl;img.src=(useCover?p.coverUrl:p.logoUrl)||"/idol-x-panel/idol-x-logo.jpg?v=logo2";img.alt=p.name||"";if(useCover)img.className="detail-cover";
+  img.onerror=()=>{img.onerror=null;img.src="/idol-x-panel/idol-x-logo.jpg?v=logo2";};
   const eyebrow=document.createElement("div");eyebrow.className="eyebrow detail-eyebrow";
   eyebrow.innerHTML=isApp(p)?"<i></i> APP DETAILS":"<i></i> PANEL DETAILS";
   const h=document.createElement("h1");h.textContent=p.name||"Untitled panel";
