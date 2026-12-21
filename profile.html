@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Profile — IDOL X PANEL</title>
+<meta name="description" content="Your IDOL X PANEL membership profile: downloads, reviews, comments and activity.">
+<link rel="stylesheet" href="/styles.css?v=57">
+<link rel="stylesheet" href="/profile.css?v=1">
+</head><body>
+<div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+<header class="site-header">
+  <a class="brand" href="/"><img src="/idol-x-logo.jpg" alt="" onerror="this.style.display='none'"><span><b>IDOL X</b><small>PANEL</small></span></a>
+  <nav class="nav-links"><a href="/">Home</a><a href="/panels">Panels</a><a href="/apps">Mod APK / Apps</a><a href="/profile">My Profile</a></nav>
+</header>
+<main class="profile-main">
+  <p class="eyebrow"><i></i> MEMBERSHIP</p>
+  <h1 class="profile-title">My <span>Profile</span></h1>
+
+  <section id="profileLoading" class="card-surface profile-card"><p class="muted">Loading your profile…</p></section>
+
+  <section id="profileGuest" class="card-surface profile-card hidden">
+    <h2>Login koro 🔐</h2>
+    <p class="muted">Profile dekhte age login korte hobe.</p>
+    <a class="primary-btn" href="/login?next=/profile">Login / Sign up</a>
+  </section>
+
+  <div id="profileBody" class="hidden">
+    <section class="card-surface profile-card profile-head">
+      <div class="profile-avatar"><img id="pPhoto" alt="" referrerpolicy="no-referrer"><span id="pInitial">A</span></div>
+      <div class="profile-id">
+        <h2 id="pName">Member</h2>
+        <p class="muted" id="pEmail"></p>
+        <p class="profile-meta">🗓 Joined: <b id="pJoined">—</b> · <span id="pMemberTime"></span></p>
+        <p class="profile-meta" id="pSubState">▶ Channel subscribe: not verified yet</p>
+      </div>
+      <span class="member-badge">⭐ MEMBER</span>
+    </section>
+
+    <section class="profile-stats">
+      <div class="card-surface stat-card"><strong id="statDownloads">0</strong><span>⬇ DOWNLOADS</span></div>
+      <div class="card-surface stat-card"><strong id="statReviews">0</strong><span>★ REVIEWS</span></div>
+      <div class="card-surface stat-card"><strong id="statComments">0</strong><span>💬 COMMENTS</span></div>
+      <div class="card-surface stat-card"><strong id="statDays">0</strong><span>🗓 DAYS MEMBER</span></div>
+    </section>
+
+    <section class="card-surface profile-card">
+      <h3>✏️ Edit name</h3>
+      <form id="nameForm" class="profile-form">
+        <input id="nameInput" maxlength="40" placeholder="Your display name" autocomplete="name">
+        <button class="primary-btn" type="submit">Save name</button>
+      </form>
+      <p class="form-message" id="nameMsg"></p>
+    </section>
+
+    <section class="card-surface profile-card">
+      <h3>▶ YouTube Subscribe Verify</h3>
+      <p class="muted">Age channel subscribe koro, tarpor Google diye verify koro — profile-e verified badge ashbe.</p>
+      <div class="profile-actions">
+        <a class="secondary-btn" id="subLink" target="_blank" rel="noopener">Subscribe @IdolXPanelOfficial</a>
+        <button class="primary-btn" id="verifyBtn" type="button">Google diye Verify koro</button>
+      </div>
+      <p class="form-message" id="verifyMsg"></p>
+    </section>
+
+    <section class="card-surface profile-card">
+      <h3>🕘 My Activity</h3>
+      <div class="activity-filters">
+        <button class="filter active" data-f="all" type="button">All</button>
+        <button class="filter" data-f="download" type="button">⬇ Downloads</button>
+        <button class="filter" data-f="review" type="button">★ Reviews</button>
+        <button class="filter" data-f="comment" type="button">💬 Comments</button>
+      </div>
+      <ul id="activityList" class="activity-list"><li class="muted">Loading…</li></ul>
+    </section>
+
+    <section class="card-surface profile-card">
+      <div class="profile-actions">
+        <a class="secondary-btn" href="/panels">🎮 Panels</a>
+        <a class="secondary-btn" href="/apps">📱 Mod APK / Apps</a>
+        <button class="secondary-btn danger-btn" id="signOutBtn" type="button">Sign out</button>
+      </div>
+    </section>
+  </div>
+</main>
+<footer><span class="footer-note">IDOL X <b>PANEL</b> · FAN COMMUNITY</span></footer>
+<div id="toast" class="toast" role="status"></div>
+<script type="module" src="/profile.js?v=1"></script>
+</body></html>

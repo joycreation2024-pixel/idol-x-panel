@@ -1,0 +1,30 @@
+/* Membership profile (21 Dec 2026) — Idol X purple/gold, matches styles.css */
+.profile-main{max-width:860px;margin:44px auto 80px;padding:0 18px}
+.profile-title{font-size:clamp(32px,6vw,46px);letter-spacing:-1.5px;margin:10px 0 24px}
+.profile-title span{background:linear-gradient(95deg,#c084fc,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.profile-card{margin-bottom:16px}
+.profile-head{display:flex;gap:18px;align-items:center;flex-wrap:wrap;border-color:rgba(245,158,11,.35)}
+.profile-avatar{width:84px;height:84px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,#7c3aed,#f59e0b);border:2px solid rgba(245,158,11,.6);box-shadow:0 0 34px rgba(168,85,247,.45);font-size:34px;font-weight:900;color:#fff}
+.profile-avatar img{width:100%;height:100%;object-fit:cover}
+.profile-id{flex:1;min-width:200px}
+.profile-id h2{margin:0 0 4px;font-size:24px}
+.profile-meta{font-size:12px;color:var(--muted);margin:5px 0 0}
+.profile-meta b{color:#fbbf24}
+.member-badge{border:1px solid rgba(245,158,11,.55);color:#fbbf24;background:rgba(245,158,11,.1);padding:7px 13px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:1.5px}
+.profile-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat-card{text-align:center;padding:20px 8px}
+.stat-card strong{display:block;font-size:28px;background:linear-gradient(95deg,#c084fc,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat-card span{font-size:9px;letter-spacing:1.6px;color:var(--muted)}
+.profile-card h3{margin:0 0 14px;font-size:16px}
+.profile-form{display:flex;gap:10px;flex-wrap:wrap}
+.profile-form input{flex:1;min-width:200px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:#0c0a12;color:#fff;padding:12px 14px;font-size:13px;outline:none}
+.profile-form input:focus{border-color:#a855f7}
+.profile-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.activity-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.activity-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.activity-list li{display:flex;gap:12px;align-items:flex-start;border:1px solid rgba(255,255,255,.07);border-radius:11px;background:#100e17;padding:12px 14px;font-size:12.5px}
+.activity-ico{font-size:17px;flex:none}
+.activity-list b{display:block;font-size:13px}
+.activity-list small{color:var(--muted);font-size:11px}
+.activity-when{margin-left:auto;color:#8d829a;font-size:10.5px;white-space:nowrap}
+@media(max-width:600px){.profile-stats{grid-template-columns:repeat(2,1fr)}.profile-head{justify-content:center;text-align:center}.profile-id{text-align:center}}

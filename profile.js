@@ -1,0 +1,117 @@
+import { auth, db } from "./firebase.js";
+import { onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import { collection, doc, getDocs, limit, orderBy, query, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { CHANNEL_URL, ensureMemberProfile, verifySubscribe } from "./member.js";
+
+const $ = (id) => document.getElementById(id);
+const ICON = { download: "⬇", review: "★", comment: "💬", join: "🎉", subscribe: "▶", login: "🔐" };
+let activity = [], filter = "all", currentUser = null;
+
+$("subLink").href = CHANNEL_URL;
+function fmt(v) {
+  const ms = v ? (typeof v.toMillis === "function" ? v.toMillis()
+    : typeof v.seconds === "number" ? v.seconds * 1000 : new Date(v).getTime()) : 0;
+  return ms ? new Date(ms).toLocaleString("en-GB",
+    { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
+}
+function ago(v) {
+  const ms = v?.toMillis ? v.toMillis() : 0;
+  if (!ms) return "";
+  const s = (Date.now() - ms) / 1000;
+  if (s < 3600) return Math.max(1, Math.floor(s / 60)) + "m ago";
+  if (s < 86400) return Math.floor(s / 3600) + "h ago";
+  return Math.floor(s / 86400) + "d ago";
+}
+function renderActivity() {
+  const list = $("activityList"); list.innerHTML = "";
+  const rows = activity.filter(a => filter === "all" || a.type === filter);
+  if (!rows.length) { list.innerHTML = '<li class="muted">Ekhono kichu nai — panel download/review korlei ekhane dekhabe.</li>'; return; }
+  for (const a of rows) {
+    const li = document.createElement("li");
+    const ico = document.createElement("span"); ico.className = "activity-ico"; ico.textContent = ICON[a.type] || "•";
+    const mid = document.createElement("div");
+    const b = document.createElement("b"); b.textContent = a.title || a.type;
+    const sm = document.createElement("small");
+    sm.textContent = [a.panelName, a.detail, fmt(a.createdAt)].filter(Boolean).join(" · ");
+    mid.append(b, sm);
+    const when = document.createElement("span"); when.className = "activity-when"; when.textContent = ago(a.createdAt);
+    li.append(ico, mid, when); list.append(li);
+  }
+}
+document.querySelectorAll(".activity-filters .filter").forEach(btn =>
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".activity-filters .filter").forEach(x => x.classList.remove("active"));
+    btn.classList.add("active"); filter = btn.dataset.f; renderActivity();
+  }));
+
+onAuthStateChanged(auth, async (user) => {
+  currentUser = user;
+  $("profileLoading").classList.add("hidden");
+  if (!user) { $("profileGuest").classList.remove("hidden"); return; }
+  $("profileBody").classList.remove("hidden");
+  const profile = await ensureMemberProfile(user) || {};
+  const name = profile.displayName || user.displayName || "Idol X Member";
+  $("pName").textContent = name;
+  $("nameInput").value = name;
+  $("pEmail").textContent = user.email || "";
+  const photo = profile.photoURL || user.photoURL;
+  if (photo) { $("pPhoto").src = photo; $("pInitial").style.display = "none"; }
+  else { $("pPhoto").style.display = "none"; $("pInitial").textContent = (name.trim()[0] || "A").toUpperCase(); }
+  const joinedMs = profile.joinedAt?.toMillis ? profile.joinedAt.toMillis()
+    : user.metadata?.creationTime ? new Date(user.metadata.creationTime).getTime() : Date.now();
+  const days = Math.max(0, Math.floor((Date.now() - joinedMs) / 86400000));
+  $("pJoined").textContent = fmt(profile.joinedAt || user.metadata?.creationTime);
+  $("pMemberTime").textContent = days === 0 ? "joined today 🎉" : `member for ${days} day${days > 1 ? "s" : ""}`;
+  $("statDays").textContent = days;
+  $("statDownloads").textContent = profile.totalDownloads || 0;
+  $("statReviews").textContent = profile.totalReviews || 0;
+  $("statComments").textContent = profile.totalComments || 0;
+  if (profile.subscribedVerified) {
+    $("pSubState").innerHTML = "▶ Channel subscribe: <b>Verified ✅</b>";
+    $("verifyBtn").textContent = "Verified ✅"; $("verifyBtn").disabled = true;
+  }
+  try {
+    const snap = await getDocs(query(collection(db, "users", user.uid, "activity"),
+      orderBy("createdAt", "desc"), limit(100)));
+    activity = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    // Counters can lag if rules were not live yet; show the larger truth.
+    const count = t => activity.filter(a => a.type === t).length;
+    $("statDownloads").textContent = Math.max(profile.totalDownloads || 0, count("download"));
+    $("statReviews").textContent = Math.max(profile.totalReviews || 0, count("review"));
+    $("statComments").textContent = Math.max(profile.totalComments || 0, count("comment"));
+  } catch (e) { console.warn(e); }
+  renderActivity();
+});
+
+$("nameForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = $("nameInput").value.trim();
+  if (!name || !currentUser) return;
+  try {
+    await updateDoc(doc(db, "users", currentUser.uid),
+      { displayName: name, updatedAt: serverTimestamp() });
+    await updateProfile(currentUser, { displayName: name }).catch(() => {});
+    $("pName").textContent = name;
+    $("nameMsg").textContent = "Name saved ✅";
+  } catch (err) { $("nameMsg").textContent = "Save hoyni — abar try koro."; }
+});
+
+$("verifyBtn").addEventListener("click", async () => {
+  const msg = $("verifyMsg"); msg.textContent = "Google check hocche…";
+  try {
+    const ok = await verifySubscribe();
+    if (ok) {
+      msg.textContent = "Subscribe verified ✅";
+      $("pSubState").innerHTML = "▶ Channel subscribe: <b>Verified ✅</b>";
+      $("verifyBtn").textContent = "Verified ✅"; $("verifyBtn").disabled = true;
+    } else msg.textContent = "Subscribe paoa jayni — age subscribe kore abar verify koro.";
+  } catch (err) {
+    msg.textContent = String(err.message || "").includes("youtube-api")
+      ? "YouTube check ekhono setup hoyni — pore abar try koro."
+      : "Verify hoyni — Google login diye abar try koro.";
+  }
+});
+
+$("signOutBtn").addEventListener("click", async () => {
+  if (confirm("Sign out from IDOL X PANEL?")) { await signOut(auth); location.href = "/"; }
+});
