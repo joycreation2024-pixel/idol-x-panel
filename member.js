@@ -4,7 +4,7 @@
 // Firebase console before live use; until then writes fail silently and
 // the site keeps working exactly as before.
 import { auth, db } from "./firebase.js";
-import { GoogleAuthProvider, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import { GoogleAuthProvider, linkWithPopup, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { addDoc, collection, doc, getDoc, increment, serverTimestamp, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 export const CHANNEL_ID = "UCQtIXHacO1mCvF_TKO8KTFQ"; // @IdolXPanelOfficial
@@ -63,14 +63,26 @@ export async function recordActivity(type, title, extra = {}) {
 // Firestore rules not yet published) so a proven subscriber is not locked
 // out; it never grants access without a passed API check or saved flag.
 const _sessionVerified = new Set();
-export async function isSubscribeVerified(user = auth.currentUser) {
+// Verified state also cached on-device per uid, so after one verify the
+// user is never asked again on this device even before Firestore loads.
+const _lsKey = uid => "idolx-sub-verified-" + uid;
+function _cacheVerified(uid) {
+  _sessionVerified.add(uid);
+  try { localStorage.setItem(_lsKey(uid), "1"); } catch (_) {}
+}
+export function cachedSubscribeVerified(user = auth.currentUser) {
   if (!user) return false;
   if (_sessionVerified.has(user.uid)) return true;
+  try { return localStorage.getItem(_lsKey(user.uid)) === "1"; } catch (_) { return false; }
+}
+export async function isSubscribeVerified(user = auth.currentUser) {
+  if (!user) return false;
+  if (cachedSubscribeVerified(user)) { _sessionVerified.add(user.uid); return true; }
   try {
     const snap = await getDoc(doc(db, "users", user.uid));
     const d = snap.exists() ? snap.data() : null;
     if (d && (d.subscribedVerified === true || d.subscribe_verified === true)) {
-      _sessionVerified.add(user.uid);
+      _cacheVerified(user.uid);
       return true;
     }
   } catch (e) { console.warn("Subscribe state unavailable", e); }
@@ -83,13 +95,11 @@ export async function isSubscribeVerified(user = auth.currentUser) {
 // enabled on the Firebase Google Cloud project; consent screen in Testing
 // mode only allows test users until published/verified; result is stored
 // client-side so it is a soft gate, not server-proof like the bot's.
-export async function verifySubscribe() {
-  const user = auth.currentUser;
+// Finish subscribe check with a token from the SAME Google login popup
+// (login page) — no second login. Returns true/false, throws on API error.
+export async function verifySubscribeWithToken(token, user = auth.currentUser) {
   if (!user) throw new Error("login-required");
-  const provider = new GoogleAuthProvider();
-  provider.addScope("https://www.googleapis.com/auth/youtube.readonly");
-  const cred = await reauthenticateWithPopup(user, provider);
-  const token = GoogleAuthProvider.credentialFromResult(cred)?.accessToken;
+  if (await isSubscribeVerified(user)) return true;
   if (!token) throw new Error("no-token");
   const r = await fetch(
     `https://www.googleapis.com/youtube/v3/subscriptions?part=snippet&mine=true&forChannelId=${CHANNEL_ID}`,
@@ -98,7 +108,7 @@ export async function verifySubscribe() {
   const data = await r.json();
   const subscribed = Array.isArray(data.items) && data.items.length > 0;
   if (subscribed) {
-    _sessionVerified.add(user.uid);
+    _cacheVerified(user.uid);
     try {
       await ensureMemberProfile(user);
       await updateDoc(doc(db, "users", user.uid),
@@ -107,4 +117,21 @@ export async function verifySubscribe() {
     await recordActivity("subscribe", "Subscribed to @IdolXPanelOfficial ✅");
   }
   return subscribed;
+}
+
+// One-time verify for users already logged in (e.g. email/password):
+// already-verified users return instantly with NO popup / re-login.
+export async function verifySubscribe() {
+  const user = auth.currentUser;
+  if (!user) throw new Error("login-required");
+  if (await isSubscribeVerified(user)) return true;
+  const provider = new GoogleAuthProvider();
+  provider.addScope("https://www.googleapis.com/auth/youtube.readonly");
+  if (user.email) provider.setCustomParameters({ login_hint: user.email });
+  const hasGoogle = (user.providerData || []).some(p => p.providerId === "google.com");
+  const cred = hasGoogle
+    ? await reauthenticateWithPopup(user, provider)
+    : await linkWithPopup(user, provider);
+  const token = GoogleAuthProvider.credentialFromResult(cred)?.accessToken;
+  return verifySubscribeWithToken(token, user);
 }

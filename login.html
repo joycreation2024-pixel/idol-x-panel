@@ -134,14 +134,16 @@ wireMascot('mascot','bubble',['pw'],['Hi! 👋','Login করো! 🔥','আম�
 wireMascot('mascot2','bubble2',['pw2','pw3'],['Hi! 👋','Account বানাও! 🔥','আমি আছি পাশে 💜','Booyah! 😊']);
 </script>
 <script type="module">
-import {auth,googleProvider} from "/firebase.js";
+import {auth,googleProvider,authPersistenceReady} from "/firebase.js";
+import {verifySubscribeWithToken} from "/member.js";
+import {GoogleAuthProvider} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import {signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,updateProfile,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 const msg=document.getElementById('authMsg');const say=t=>msg.textContent=t;
 const _next=(()=>{try{const n=new URLSearchParams(location.search).get('next')||'/';return (n.startsWith('/')&&!n.startsWith('//'))?n:'/'}catch{return '/'}})();
 const done=()=>{say('Login successful ✅');setTimeout(()=>location.href=_next,700)};
-onAuthStateChanged(auth,u=>{if(u)say('Signed in as '+(u.displayName||u.email))});
-document.getElementById('googleBtn').onclick=async()=>{try{await signInWithPopup(auth,googleProvider);done()}catch(e){say(e.code==='auth/popup-closed-by-user'?'Sign-in cancelled':'Google sign-in failed')}};
-document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,loginEmail.value.trim(),pw.value);done()}catch(err){say('Login failed — email/password check koro, or Google diye login koro')}};
-document.getElementById('signupForm').onsubmit=async e=>{e.preventDefault();if(pw2.value!==pw3.value){say('Password match hocche na');return}try{const c=await createUserWithEmailAndPassword(auth,suEmail.value.trim(),pw2.value);await updateProfile(c.user,{displayName:suName.value.trim()});done()}catch(err){say(err.code==='auth/email-already-in-use'?'Email already ache — Login koro':'Account create failed')}};
+let _redirected=false,_googleFlow=false;onAuthStateChanged(auth,u=>{if(u&&!_redirected&&!_googleFlow){_redirected=true;say('Already logged in ✅ '+(u.displayName||u.email)+' — niye jacche…');setTimeout(()=>location.href=_next,900)}});
+document.getElementById('googleBtn').onclick=async()=>{try{_googleFlow=true;await authPersistenceReady;const _gp=new GoogleAuthProvider();_gp.addScope('https://www.googleapis.com/auth/youtube.readonly');const c=await signInWithPopup(auth,_gp);say('Login hoyeche ✅ Subscribe check hocche…');try{const t=GoogleAuthProvider.credentialFromResult(c)?.accessToken;const ok=await verifySubscribeWithToken(t,c.user);say(ok?'Login + Subscribe Verified ✅':'Login hoyeche ✅ Channel subscribe kore profile theke verify koro')}catch(_){say('Login hoyeche ✅')}setTimeout(()=>location.href=_next,900)}catch(e){_googleFlow=false;say(e.code==='auth/popup-closed-by-user'?'Sign-in cancelled':'Google sign-in failed')}};
+document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();try{await authPersistenceReady;await signInWithEmailAndPassword(auth,loginEmail.value.trim(),pw.value);done()}catch(err){say('Login failed — email/password check koro, or Google diye login koro')}};
+document.getElementById('signupForm').onsubmit=async e=>{e.preventDefault();if(pw2.value!==pw3.value){say('Password match hocche na');return}try{await authPersistenceReady;const c=await createUserWithEmailAndPassword(auth,suEmail.value.trim(),pw2.value);await updateProfile(c.user,{displayName:suName.value.trim()});done()}catch(err){say(err.code==='auth/email-already-in-use'?'Email already ache — Login koro':'Account create failed')}};
 document.getElementById('forgot').onclick=async e=>{e.preventDefault();if(!loginEmail.value){say('Age email likho');return}try{await sendPasswordResetEmail(auth,loginEmail.value.trim());say('Password reset email pathano hoyeche')}catch{say('Reset email pathano jayni')}};
 </script></body></html>

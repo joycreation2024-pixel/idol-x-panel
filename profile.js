@@ -1,7 +1,7 @@
 import { auth, db } from "./firebase.js";
 import { onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { collection, doc, getDocs, limit, orderBy, query, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
-import { CHANNEL_URL, ensureMemberProfile, verifySubscribe } from "./member.js";
+import { CHANNEL_URL, cachedSubscribeVerified, ensureMemberProfile, isSubscribeVerified, verifySubscribe } from "./member.js";
 
 const $ = (id) => document.getElementById(id);
 const ICON = { download: "⬇", review: "★", comment: "💬", join: "🎉", subscribe: "▶", login: "🔐" };
@@ -66,7 +66,7 @@ onAuthStateChanged(auth, async (user) => {
   $("statDownloads").textContent = profile.totalDownloads || 0;
   $("statReviews").textContent = profile.totalReviews || 0;
   $("statComments").textContent = profile.totalComments || 0;
-  if (profile.subscribedVerified) {
+  if (profile.subscribedVerified || cachedSubscribeVerified(user) || await isSubscribeVerified(user)) {
     $("pSubState").innerHTML = "▶ Channel subscribe: <b>Verified ✅</b>";
     $("verifyBtn").textContent = "Verified ✅"; $("verifyBtn").disabled = true;
   }

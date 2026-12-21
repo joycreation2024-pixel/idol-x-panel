@@ -1316,3 +1316,6 @@ footer,.pro-footer{border-top:1px solid rgba(245,197,66,.16)}
 .site-header{z-index:10000}
 .brand{position:relative;z-index:10001;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 .brand img,.brand span{pointer-events:none}
+
+/* Single-login status badge (21 Dec 2026) */
+.user-meta{display:flex;flex-direction:column;line-height:1.15;text-align:left}.user-meta small{font-size:9px;color:#fbbf24;font-weight:700;white-space:nowrap}.user-meta small.verified{color:#4ade80}

@@ -2,7 +2,7 @@ import { auth, db, googleProvider } from "./firebase.js";
 import { onAuthStateChanged, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { addDoc, collection, doc, onSnapshot, orderBy, query, where, limit, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 import { ADSENSE_PUBLISHER_ID, ADSENSE_AUTO_ADS_ENABLED } from "./ads-config.js";
-import { CHANNEL_URL, ensureMemberProfile, isSubscribeVerified, recordActivity, verifySubscribe } from "./member.js";
+import { CHANNEL_URL, cachedSubscribeVerified, ensureMemberProfile, isSubscribeVerified, recordActivity, verifySubscribe } from "./member.js";
 
 const $ = (id) => document.getElementById(id);
 // LOW-PROFILE MODE (18 Dec 2026, user-approved): downloads temporarily paused.
@@ -50,7 +50,7 @@ function openSubscribeGate(){
   return new Promise(resolve=>{
     document.querySelector(".sub-overlay")?.remove();
     const ov=document.createElement("div");ov.className="pw-overlay sub-overlay";
-    ov.innerHTML=`<div class="pw-card" role="dialog" aria-modal="true"><button class="pw-close" aria-label="Close">✕</button><div class="pw-icon">▶️</div><h2 class="pw-title">Subscribe must 🔥</h2><p class="pw-sub">Download korte hoile age <b>@IdolXPanelOfficial</b> channel subscribe korte hobe.<br>Subscribe na korle download hobe na.</p><a class="primary-btn full-btn" href="${CHANNEL_URL}" target="_blank" rel="noopener" style="display:block;text-decoration:none;margin:14px 0 10px">▶ Channel Subscribe Koro</a><button class="primary-btn full-btn sub-verify" type="button">✅ Subscribe Korechi — Verify Koro</button><p class="pw-msg sub-msg"></p><small>Verify-te Google login lagbe (YouTube check).</small></div>`;
+    ov.innerHTML=`<div class="pw-card" role="dialog" aria-modal="true"><button class="pw-close" aria-label="Close">✕</button><div class="pw-icon">▶️</div><h2 class="pw-title">Subscribe must 🔥</h2><p class="pw-sub">Download korte hoile age <b>@IdolXPanelOfficial</b> channel subscribe korte hobe.<br>Subscribe na korle download hobe na.</p><a class="primary-btn full-btn" href="${CHANNEL_URL}" target="_blank" rel="noopener" style="display:block;text-decoration:none;margin:14px 0 10px">▶ Channel Subscribe Koro</a><button class="primary-btn full-btn sub-verify" type="button">✅ Subscribe Korechi — Verify Koro</button><p class="pw-msg sub-msg"></p><small>Ekbar verify korlei hobe — pore ar login/verify lagbe na.</small></div>`;
     document.body.append(ov);
     const msg=ov.querySelector(".sub-msg"),btn=ov.querySelector(".sub-verify");
     const close=ok=>{ov.remove();resolve(ok);};
@@ -160,12 +160,25 @@ $("year").textContent = new Date().getFullYear();
 
 $("googleLogin").addEventListener("click", () => { location.href = "/login"; });
 $("userChip").addEventListener("click", () => { location.href = "/profile"; });
-onAuthStateChanged(auth, user => {
+function paintUserStatus(user, verified) {
+  const el = $("userStatus"); if (!el || !user) return;
+  el.textContent = verified ? "Verified ✅" : "Logged in · Subscribe baki";
+  el.classList.toggle("verified", !!verified);
+  $("userChip").title = verified
+    ? "Logged in + subscribe verified ✅ — tap for profile"
+    : "Logged in — subscribe verify baki, tap for profile";
+}
+onAuthStateChanged(auth, async user => {
   _authReadyResolve(user);
   $("googleLogin").classList.toggle("hidden", !!user);
   $("userChip").classList.toggle("hidden", !user);
   if (user) {
-    ensureMemberProfile(user);
+    // Instant badge from on-device cache, then confirm from profile doc.
+    paintUserStatus(user, cachedSubscribeVerified(user));
+    ensureMemberProfile(user).then(async p => {
+      const v = !!(p && (p.subscribedVerified || p.subscribe_verified)) || await isSubscribeVerified(user);
+      if (auth.currentUser?.uid === user.uid) paintUserStatus(user, v);
+    });
     const name=user.displayName||"Account";$("userName").textContent=name.split(" ")[0];
     const ph=$("userPhoto"),ini=$("userInitial");ini.textContent=(name.trim()[0]||"A").toUpperCase();
     if(user.photoURL){ph.src=user.photoURL;ph.classList.remove("hidden");ini.classList.add("hidden");ph.onerror=()=>{ph.classList.add("hidden");ini.classList.remove("hidden");};}else{ph.removeAttribute("src");ph.classList.add("hidden");ini.classList.remove("hidden");}
