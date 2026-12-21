@@ -1423,3 +1423,8 @@ footer,.pro-footer{border-top:1px solid rgba(245,197,66,.16)}
 .putul-dust{position:absolute;bottom:7.5%;border-radius:50%;pointer-events:none;z-index:4;background:radial-gradient(circle,#e9d5ff88,transparent 70%)}
 .putul-star{position:absolute;pointer-events:none;z-index:8;font-size:19px;filter:drop-shadow(0 0 7px #f5c542)}
 @media(max-width:700px){.putul{width:clamp(155px,46vw,208px)}}
+
+/* === Admin putul video sprite v64 (21 Dec 2026): user video frames, transparent === */
+.putul{aspect-ratio:224/245}
+.putul-sprite{display:block;width:100%;height:100%;pointer-events:none;background-image:url(/idol-x-panel/putul-sprite.webp?v=1);background-size:800% 1300%;background-repeat:no-repeat;background-position:0 0;filter:drop-shadow(0 6px 10px #0009)}
+.lamp-on .putul-sprite{filter:drop-shadow(0 6px 14px #f5c54266) brightness(1.06)}

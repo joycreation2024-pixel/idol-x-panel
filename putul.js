@@ -9,7 +9,7 @@
   const chain = document.getElementById("lampChain");
   if (!panel || !scene || !putul || !chain) return;
   const body = putul.querySelector(".putul-body");
-  const img = putul.querySelector("img");
+  const img = putul.querySelector(".putul-sprite");
   const bubble = putul.querySelector(".putul-bubble");
   const shadow = putul.querySelector(".putul-shadow");
   const ballEl = scene.querySelector(".putul-ball");
@@ -407,7 +407,33 @@
     }
     chain.style.setProperty("--pull", pull.toFixed(1) + "px");
 
+    spriteStep(dt);
     render();
+  }
+
+
+  /* ---------- video sprite frames (user putul video, 97 frames @12fps) ---------- */
+  const SPR = { cols: 8, rows: 13, total: 97, fps: 12, t: 0, idx: -1 };
+  function setFrame(i) {
+    i = Math.max(0, Math.min(SPR.total - 1, i | 0));
+    if (i === SPR.idx || !img) return;
+    SPR.idx = i;
+    const col = i % SPR.cols, row = (i / SPR.cols) | 0;
+    img.style.backgroundPosition =
+      (col / (SPR.cols - 1) * 100) + "% " + (row / (SPR.rows - 1) * 100) + "%";
+  }
+  function spriteStep(dt) {
+    const hanging = mode && mode.name === "chain" && mode.phase === "hang";
+    const crouching = mode && ((mode.name === "chain" && mode.phase === "crouch") ||
+      (mode.name === "peek" && mode.phase === "hide"));
+    if (hanging) { setFrame(93); return; }          // dui haat upore, chain dhora
+    if (crouching) { setFrame(84); return; }        // jhuke bosha, laf er prostuti
+    SPR.t += dt * SPR.fps * (p.grounded ? 1 : 1.35);
+    if (!p.grounded) {                              // laf er somoy haat upore khushi
+      setFrame(89 + (Math.floor(SPR.t) % 8));
+    } else {                                        // matite bacchar moto nach-khela loop
+      setFrame(Math.floor(SPR.t) % 89);
+    }
   }
 
   function render() {
@@ -434,6 +460,7 @@
 
   putul.addEventListener("click", pullChain);
   addEventListener("resize", () => { p.x = clampX(p.x); });
+  setFrame(reduced ? 93 : 0);
   render();
   if (!reduced) {
     say("Amake click koro! 💡", 2600);
