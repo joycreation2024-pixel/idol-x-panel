@@ -634,7 +634,7 @@ function showPanelDetail(p){
     if(newestInfo){updateInfoEl=document.createElement("p");updateInfoEl.className="detail-desc app-update-info";updateInfoEl.textContent="🆕 "+newestInfo;}
   }
   const socials=document.createElement("div");socials.className="detail-socials social-row";socials.setAttribute("aria-label","IDOL X PANEL social channels");
-  [["YouTube","▶","https://youtube.com/@idolxpanel"],["WhatsApp Channel","✆","https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q"],["Instagram","◎","https://www.instagram.com/idol_x_panel"],["Telegram","✈","https://t.me/IDOLx_PANEL"]].forEach(([label,icon,href])=>{const a=document.createElement("a");a.href=href;a.target="_blank";a.rel="noopener";a.setAttribute("aria-label",label);a.title=label;a.textContent=icon;socials.append(a);});
+  [["YouTube","▶","https://www.youtube.com/@IdolXPanelOfficial"],["WhatsApp Channel","✆","https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q"],["Instagram","◎","https://www.instagram.com/idol_x_panel"],["Telegram","✈","https://t.me/IDOLx_PANEL"]].forEach(([label,icon,href])=>{const a=document.createElement("a");a.href=href;a.target="_blank";a.rel="noopener";a.setAttribute("aria-label",label);a.title=label;a.textContent=icon;socials.append(a);});
   const follow=document.createElement("p");follow.className="detail-follow";follow.textContent="Follow IDOL X PANEL for new panels & updates:";
   const topbar=document.createElement("div");topbar.className="detail-topbar";topbar.append(back,eyebrow);
   const info=document.createElement("div");info.className="detail-info";info.append(topbar,h,desc,meta);
@@ -846,7 +846,10 @@ function buildPanelCard(p,index){
   const image=document.createElement("div");image.className="panel-image";
   if(p.logoUrl){const img=document.createElement("img");img.src=p.logoUrl;img.alt="";img.loading="lazy";img.decoding="async";img.width=512;img.height=512;image.append(img);}
   else{const fallback=document.createElement("span");fallback.className="fallback-x";fallback.textContent="X";image.append(fallback);}
-  if(!isApp(p)){const tag=document.createElement("span");tag.className="panel-tag";tag.textContent=p.category||"PANEL";image.append(tag);}image.append(statusBadge(p),favBtn(p));
+  if(!isApp(p)){const tag=document.createElement("span");tag.className="panel-tag";tag.textContent=p.category||"PANEL";image.append(tag);}
+  const badge=statusBadge(p);
+  if(isApp(p)){badge.classList.add("status-badge-inline","app-status-badge");card.append(favBtn(p,"fav-btn app-fav-btn"));}
+  else image.append(badge,favBtn(p));
   const yb=ytBadge(p);if(yb)image.append(yb);
   if(activeFilter==="trending"&&!isApp(p)){
     const rank=document.createElement("span");rank.className="panel-rank";
@@ -856,6 +859,7 @@ function buildPanelCard(p,index){
     rank.textContent=index===0?"🆕 NEWEST":"🆕 NEW";image.append(rank);
   }
   const body=document.createElement("div");body.className="panel-card-body";
+  if(isApp(p))body.append(badge);
   const title=document.createElement("h3");title.textContent=p.name||(isApp(p)?"Untitled app":"Untitled panel");
   const catLine=document.createElement("div");catLine.className="app-cat-line";catLine.textContent=isApp(p)?(p.category||"App"):"";
   const desc=document.createElement("p");desc.textContent=p.description||(isApp(p)?"Rare app from IDOL X PANEL.":"Latest panel update from IDOL X PANEL.");
@@ -946,7 +950,7 @@ const DEFAULT_BANNERS=[
  {bannerKey:"whatsapp",theme:"whatsapp",icon:"💬",kicker:"JOIN US",name:"WHATSAPP CHANNEL",subtitle:"Daily Updates, Keys & Passwords First",buttonText:"Join Channel →",targetUrl:"https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q",imageUrl:"/banners/whatsapp.svg",priority:4,status:"active"},
  {bannerKey:"instagram",theme:"instagram",icon:"📸",kicker:"FOLLOW US",name:"INSTAGRAM",subtitle:"@idol_x_panel — Reels & Updates Daily",buttonText:"Follow Now →",targetUrl:"https://www.instagram.com/idol_x_panel",imageUrl:"/banners/instagram.svg",priority:5,status:"active"},
  {bannerKey:"telegram",theme:"telegram",icon:"✈️",kicker:"JOIN US",name:"TELEGRAM",subtitle:"@IDOLx_PANEL — Fast Updates & Files",buttonText:"Join Telegram →",targetUrl:"https://t.me/IDOLx_PANEL",imageUrl:"/banners/telegram.svg",priority:6,status:"active"},
- {bannerKey:"youtube",theme:"youtube",icon:"▶️",kicker:"SUBSCRIBE",name:"YOUTUBE",subtitle:"IDOL X PANEL — Panels & Documentary",buttonText:"Subscribe Now →",targetUrl:"https://youtube.com/@idolxpanel",imageUrl:"/banners/youtube.svg",priority:7,status:"active"}
+ {bannerKey:"youtube",theme:"youtube",icon:"▶️",kicker:"SUBSCRIBE",name:"YOUTUBE",subtitle:"IDOL X PANEL — Panels & Documentary",buttonText:"Subscribe Now →",targetUrl:"https://www.youtube.com/@IdolXPanelOfficial",imageUrl:"/banners/youtube.svg",priority:7,status:"active"}
 ];
 let bannerIndex=0,bannerTimer=null,bannerSignature="",bannerCount=0;
 function bannerLink(value){

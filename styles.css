@@ -1532,3 +1532,33 @@ body.panel-detail-mode .personal-section,html.panel-deep-link .personal-section{
 }
 @media(max-width:700px){.personal-section{width:calc(100% - 28px)}.mini-card{flex-basis:148px}}
 @media(prefers-reduced-motion:reduce){.fav-btn,.mini-card,.mobile-bottom-nav a{transition:none!important}}
+
+/* === Apps card: Working badge below icon, logo fully visible (21 Dec 2026) === */
+#appGrid .app-status-badge{display:flex;width:max-content;margin:1px auto 6px}
+#appGrid .app-fav-btn{left:8px;right:auto;top:8px;bottom:auto}
+
+/* === Full audit polish v74 (21 Dec 2026): every section, no overlap/glitch === */
+img{max-width:100%}
+.panel-rank{right:46px;top:8px;z-index:4}
+.panel-card h3,.detail-title,.panel-detail h1,.panel-detail h2{overflow-wrap:anywhere}
+.toast{max-width:calc(100vw - 32px);text-align:center}
+.pw-card,.report-card,.share-card{max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain}
+.pw-overlay,.report-overlay,.share-overlay{overflow-y:auto}
+select,input,textarea{min-width:0}
+.filter-selects select,.sort-select{min-width:0;max-width:100%}
+.info-body .admin-main{margin-bottom:40px}
+.info-body .card-surface p,.info-body .card-surface li{line-height:1.75;overflow-wrap:anywhere}
+#appGrid .app-fav-btn{left:8px;top:8px;z-index:6}
+#appGrid .panel-card{overflow:hidden}
+.detail-actions{flex-wrap:wrap}
+@media(max-width:400px){
+  .site-header:not(.admin-header){padding:0 10px;gap:6px}
+  .site-header:not(.admin-header) .brand span{display:none}
+  .header-actions{gap:5px}
+  .header-actions .lang-select{max-width:56px;padding:0 4px}
+  .header-actions .icon-btn,.header-actions #soundToggle,.site-header:not(.admin-header) .nav-toggle{width:36px;height:36px;flex:0 0 auto}
+  .header-actions .user-chip{padding:5px}
+  .stats-row{padding:16px 6px}
+  .shot-item img{height:92px;max-width:170px}
+}
+@media(max-height:520px){.pw-card{min-height:0;padding-top:28px}}
