@@ -56,6 +56,27 @@ export async function recordActivity(type, title, extra = {}) {
   } catch (e) { console.warn("Activity not recorded", e); }
 }
 
+// Download gate (21 Dec 2026, user order): download korte hoile obossoi
+// subscribe verify korte hobe. Verified state lives on users/{uid}
+// (subscribedVerified, set by verifySubscribe below). Session cache covers
+// the case where the API check passed but the profile write failed (e.g.
+// Firestore rules not yet published) so a proven subscriber is not locked
+// out; it never grants access without a passed API check or saved flag.
+const _sessionVerified = new Set();
+export async function isSubscribeVerified(user = auth.currentUser) {
+  if (!user) return false;
+  if (_sessionVerified.has(user.uid)) return true;
+  try {
+    const snap = await getDoc(doc(db, "users", user.uid));
+    const d = snap.exists() ? snap.data() : null;
+    if (d && (d.subscribedVerified === true || d.subscribe_verified === true)) {
+      _sessionVerified.add(user.uid);
+      return true;
+    }
+  } catch (e) { console.warn("Subscribe state unavailable", e); }
+  return false;
+}
+
 // Real subscribe check, client-side: re-auth with YouTube read-only scope,
 // then ask YouTube API if this Google account subscribes to the channel.
 // Limits: needs Google (not email/password) login; YouTube Data API must be
@@ -77,8 +98,12 @@ export async function verifySubscribe() {
   const data = await r.json();
   const subscribed = Array.isArray(data.items) && data.items.length > 0;
   if (subscribed) {
-    await updateDoc(doc(db, "users", user.uid),
-      { subscribedVerified: true, subscribedVerifiedAt: serverTimestamp() });
+    _sessionVerified.add(user.uid);
+    try {
+      await ensureMemberProfile(user);
+      await updateDoc(doc(db, "users", user.uid),
+        { subscribedVerified: true, subscribe_verified: true, subscribedVerifiedAt: serverTimestamp() });
+    } catch (e) { console.warn("Subscribe flag not saved", e); }
     await recordActivity("subscribe", "Subscribed to @IdolXPanelOfficial ✅");
   }
   return subscribed;

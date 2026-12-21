@@ -2,7 +2,7 @@ import { auth, db, googleProvider } from "./firebase.js";
 import { onAuthStateChanged, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { addDoc, collection, doc, onSnapshot, orderBy, query, where, limit, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 import { ADSENSE_PUBLISHER_ID, ADSENSE_AUTO_ADS_ENABLED } from "./ads-config.js";
-import { ensureMemberProfile, recordActivity } from "./member.js";
+import { CHANNEL_URL, ensureMemberProfile, isSubscribeVerified, recordActivity, verifySubscribe } from "./member.js";
 
 const $ = (id) => document.getElementById(id);
 // LOW-PROFILE MODE (18 Dec 2026, user-approved): downloads temporarily paused.
@@ -38,6 +38,42 @@ async function requireLoginForDownload(){
   const next=encodeURIComponent(location.pathname+location.search);
   setTimeout(()=>{location.href="/login?next="+next;},650);
   return false;
+}
+// Subscribe-verify download gate (user, 21 Dec 2026): download korte hoile
+// obossoi @IdolXPanelOfficial subscribe verify korte hobe. Order: login
+// first, then subscribe verify, then OTP/sponsor/ads as before. Every
+// panel/app path funnels through wireDownload; proceed() and the sponsor
+// Continue re-check so logout/unverify mid-flow cannot bypass it.
+// Admin exempt so the owner is never locked out of his own site.
+const SUBSCRIBE_GATE_ADMIN="joy.creation2024@gmail.com";
+function openSubscribeGate(){
+  return new Promise(resolve=>{
+    document.querySelector(".sub-overlay")?.remove();
+    const ov=document.createElement("div");ov.className="pw-overlay sub-overlay";
+    ov.innerHTML=`<div class="pw-card" role="dialog" aria-modal="true"><button class="pw-close" aria-label="Close">✕</button><div class="pw-icon">▶️</div><h2 class="pw-title">Subscribe must 🔥</h2><p class="pw-sub">Download korte hoile age <b>@IdolXPanelOfficial</b> channel subscribe korte hobe.<br>Subscribe na korle download hobe na.</p><a class="primary-btn full-btn" href="${CHANNEL_URL}" target="_blank" rel="noopener" style="display:block;text-decoration:none;margin:14px 0 10px">▶ Channel Subscribe Koro</a><button class="primary-btn full-btn sub-verify" type="button">✅ Subscribe Korechi — Verify Koro</button><p class="pw-msg sub-msg"></p><small>Verify-te Google login lagbe (YouTube check).</small></div>`;
+    document.body.append(ov);
+    const msg=ov.querySelector(".sub-msg"),btn=ov.querySelector(".sub-verify");
+    const close=ok=>{ov.remove();resolve(ok);};
+    ov.querySelector(".pw-close").onclick=()=>close(false);
+    ov.addEventListener("click",e=>{if(e.target===ov)close(false);});
+    btn.onclick=async()=>{
+      btn.disabled=true;msg.textContent="Checking…";msg.style.color="#b8a9cc";
+      try{
+        const ok=await verifySubscribe();
+        if(ok){toast("Subscribe verified ✅ Download khullo 🔥");close(true);}
+        else{msg.textContent="❌ Subscribe paoa jay nai — age channel subscribe kore abar verify koro";msg.style.color="#fda4af";btn.disabled=false;}
+      }catch(e){
+        console.warn("Subscribe verify failed",e);
+        msg.textContent="❌ Verify hoy nai — Google login diye abar try koro";msg.style.color="#fda4af";btn.disabled=false;
+      }
+    };
+  });
+}
+async function requireSubscribeForDownload(){
+  if(!(await requireLoginForDownload()))return false;
+  if((auth.currentUser.email||"").toLowerCase()===SUBSCRIBE_GATE_ADMIN)return true;
+  if(await isSubscribeVerified())return true;
+  return openSubscribeGate();
 }
 
 function toast(message) {
@@ -342,7 +378,7 @@ function wireDownload(link,p,field="downloadUrl"){
     // (card, detail old/new/update-history, original APK, latest row)
     // funnels through wireDownload, and the final release re-verifies
     // login so logging out during OTP cannot bypass it.
-    if(!(await requireLoginForDownload()))return;
+    if(!(await requireSubscribeForDownload()))return;
     // Decode only here: after OTP verification (or the click itself when
     // the panel has no password), never while rendering the page.
     const targetUrl=openSealed(p,field);
@@ -361,7 +397,7 @@ function wireDownload(link,p,field="downloadUrl"){
   // Only change (user, 16 Dec): OTP modal waits until the download button
   // light/line fill animation (.75s in styles.css) fully completes +100ms.
   // Flow order otherwise exactly as before.
-  link.addEventListener("click",async e=>{e.preventDefault();if(!(await requireLoginForDownload()))return;if(p.downloadPasswordHash)setTimeout(()=>openPasswordGate(p,proceed),850);else proceed();});
+  link.addEventListener("click",async e=>{e.preventDefault();if(!(await requireSubscribeForDownload()))return;if(p.downloadPasswordHash)setTimeout(()=>openPasswordGate(p,proceed),850);else proceed();});
   link.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();link.click();}});
 }
 function buildRating(p,label){
@@ -881,7 +917,7 @@ $("continueDownloadLink").addEventListener("click", async e => {
   e.preventDefault();
   if (DOWNLOADS_PAUSED) { toast(DOWNLOADS_PAUSED_TEXT); return; }
   if ($("continueDownloadLink").disabled || !pendingDownloadUrl) return;
-  if(!(await requireLoginForDownload()))return;
+  if(!(await requireSubscribeForDownload()))return;
   const dest=safeUrl(vaultDecode(pendingDownloadUrl,String(pendingDownloadField).startsWith("updateLink:")?"latestUpdateUrl":pendingDownloadField));
   if(dest==="#")return;
   if(pendingDownloadPanel) await recordDownloadEvent(pendingDownloadPanel);
