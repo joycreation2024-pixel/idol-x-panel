@@ -125,8 +125,8 @@ function fmtDate(v){const ms=v?(typeof v.toMillis==="function"?v.toMillis():(typ
 
 // --- 5 features (21 Dec 2026): status/info, screenshots, broken-link report ---
 function itemTime(p){const c=p.updatedAt||p.createdAt;if(!c)return 0;if(typeof c.toMillis==="function")return c.toMillis();if(typeof c.seconds==="number")return c.seconds*1000;const t=new Date(c).getTime();return Number.isFinite(t)?t:0;}
-function statusOf(p){const v=String(p.workingStatus||p.status||"unknown").toLowerCase();return ["working","testing","broken"].includes(v)?v:"unknown";}
-function statusMeta(p){return {working:{icon:"✅",label:"Working",cls:"is-working"},testing:{icon:"🧪",label:"Testing",cls:"is-testing"},broken:{icon:"⛔",label:"Broken",cls:"is-broken"},unknown:{icon:"❔",label:"Not tested yet",cls:"is-unknown"}}[statusOf(p)];}
+function statusOf(p){const v=String(p.workingStatus||p.status||"working").toLowerCase();return ["testing","broken"].includes(v)?v:"working";}
+function statusMeta(p){return {working:{icon:"✅",label:"Working",cls:"is-working"},testing:{icon:"🧪",label:"Testing",cls:"is-testing"},broken:{icon:"⛔",label:"Broken",cls:"is-broken"}}[statusOf(p)];}
 function statusBadge(p){const m=statusMeta(p);const b=document.createElement("span");b.className="status-badge "+m.cls;b.textContent=m.icon+" "+m.label;b.title="Working status: "+m.label;return b;}
 function itemFacts(p){const upd=itemTime(p)?fmtDate(p.updatedAt||p.createdAt):"";return [p.version?"v"+String(p.version).replace(/^v/i,""):"",p.size||"",upd?"Updated "+upd:""].filter(Boolean).join(" · ");}
 function screenshotsOf(p){

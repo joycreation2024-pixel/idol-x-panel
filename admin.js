@@ -112,17 +112,17 @@ $("logoutBtn").addEventListener("click", () => signOut(auth));
 // --- 5 features admin fields (21 Dec 2026) ---
 function featureFields(prefix){
   const shots=($(prefix+"Screenshots")?.value||"").split(/\n+/).map(x=>x.trim()).filter(Boolean).slice(0,6);
-  return {workingStatus:$(prefix+"WorkingStatus")?.value||"unknown",lastTestedAt:$(prefix+"LastTested")?.value||"",androidVersion:$(prefix+"AndroidVersion")?.value.trim()||"",rootRequired:$(prefix+"RootRequired")?.value||"unknown",screenshots:shots};
+  return {workingStatus:$(prefix+"WorkingStatus")?.value||"working",lastTestedAt:$(prefix+"LastTested")?.value||"",androidVersion:$(prefix+"AndroidVersion")?.value.trim()||"",rootRequired:$(prefix+"RootRequired")?.value||"unknown",screenshots:shots};
 }
 function validScreenshots(prefix){return featureFields(prefix).screenshots.every(validHttpUrl);}
 function fillFeatureFields(prefix,item){
-  if($(prefix+"WorkingStatus"))$(prefix+"WorkingStatus").value=["working","testing","broken"].includes(item.workingStatus)?item.workingStatus:"unknown";
+  if($(prefix+"WorkingStatus"))$(prefix+"WorkingStatus").value=["testing","broken"].includes(item.workingStatus)?item.workingStatus:"working";
   if($(prefix+"LastTested"))$(prefix+"LastTested").value=typeof item.lastTestedAt==="string"?item.lastTestedAt.slice(0,10):"";
   if($(prefix+"AndroidVersion"))$(prefix+"AndroidVersion").value=item.androidVersion||"";
   if($(prefix+"RootRequired"))$(prefix+"RootRequired").value=["yes","no"].includes(item.rootRequired)?item.rootRequired:"unknown";
   if($(prefix+"Screenshots"))$(prefix+"Screenshots").value=(Array.isArray(item.screenshots)?item.screenshots:[]).join("\n");
 }
-function statusLabel(v){return {working:"✅ Working",testing:"🧪 Testing",broken:"⛔ Broken"}[v]||"❔ Not tested";}
+function statusLabel(v){return {testing:"🧪 Testing",broken:"⛔ Broken"}[v]||"✅ Working";}
 
 // ---- Separate admin sections: Panels tab / Apps tab (15 Dec 2026) ----
 function switchAdminTab(tab){
