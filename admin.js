@@ -109,18 +109,15 @@ $("googleAdminLoginBtn").addEventListener("click", async () => {
 $("logoutBtn").addEventListener("click", () => signOut(auth));
 
 
-// --- 5 features admin fields (21 Dec 2026) ---
+// --- feature admin fields (21 Dec 2026): status/info ---
 function featureFields(prefix){
-  const shots=($(prefix+"Screenshots")?.value||"").split(/\n+/).map(x=>x.trim()).filter(Boolean).slice(0,6);
-  return {workingStatus:$(prefix+"WorkingStatus")?.value||"working",lastTestedAt:$(prefix+"LastTested")?.value||"",androidVersion:$(prefix+"AndroidVersion")?.value.trim()||"",rootRequired:$(prefix+"RootRequired")?.value||"unknown",screenshots:shots};
+  return {workingStatus:$(prefix+"WorkingStatus")?.value||"working",lastTestedAt:$(prefix+"LastTested")?.value||"",androidVersion:$(prefix+"AndroidVersion")?.value.trim()||"",rootRequired:$(prefix+"RootRequired")?.value==="yes"?"yes":"no"};
 }
-function validScreenshots(prefix){return featureFields(prefix).screenshots.every(validHttpUrl);}
 function fillFeatureFields(prefix,item){
   if($(prefix+"WorkingStatus"))$(prefix+"WorkingStatus").value=["testing","broken"].includes(item.workingStatus)?item.workingStatus:"working";
   if($(prefix+"LastTested"))$(prefix+"LastTested").value=typeof item.lastTestedAt==="string"?item.lastTestedAt.slice(0,10):"";
   if($(prefix+"AndroidVersion"))$(prefix+"AndroidVersion").value=item.androidVersion||"";
-  if($(prefix+"RootRequired"))$(prefix+"RootRequired").value=["yes","no"].includes(item.rootRequired)?item.rootRequired:"unknown";
-  if($(prefix+"Screenshots"))$(prefix+"Screenshots").value=(Array.isArray(item.screenshots)?item.screenshots:[]).join("\n");
+  if($(prefix+"RootRequired"))$(prefix+"RootRequired").value=item.rootRequired==="yes"?"yes":"no";
 }
 function statusLabel(v){return {testing:"🧪 Testing",broken:"⛔ Broken"}[v]||"✅ Working";}
 
@@ -354,7 +351,6 @@ $("panelForm").addEventListener("submit",async e=>{
   if(ytRaw&&!ytId){message("panelMessage","YouTube link thik na — youtu.be/... ba youtube.com/watch?v=... link dao.",true);return;}
   const youtubeUrl=ytId?`https://www.youtube.com/watch?v=${ytId}`:"";
   if(!validHttpUrl(downloadUrl)){message("panelMessage","Enter a valid http or https download link.",true);return;}
-  if(!validScreenshots("panel")){message("panelMessage","Screenshot URL gula valid http/https link hote hobe, ek line-e ekta.",true);return;}
   const panelLatest=$("panelNewUpdateUrl")?.value.trim()||""; if(panelLatest&&!validHttpUrl(panelLatest)){message("panelMessage","Updated link must be a valid http or https link.",true);return;}
   const file=$("panelImage").files[0];
   $("savePanelBtn").disabled=true;message("panelMessage",file?"Compressing logo and publishing...":"Publishing panel...");
@@ -380,7 +376,6 @@ $("appForm")?.addEventListener("submit",async e=>{
   const youtubeUrl=ytId?`https://www.youtube.com/watch?v=${ytId}`:"";
   if(!category){message("appMessage","App category select koro.",true);return;}
   if(!validHttpUrl(downloadUrl)){message("appMessage","Enter a valid http or https download link.",true);return;}
-  if(!validScreenshots("app")){message("appMessage","Screenshot URL gula valid http/https link hote hobe, ek line-e ekta.",true);return;}
   for(const id of ["appNewUpdateUrl","appOriginalUrl","appPlayUrl","appStoreUrl"]){const v=$(id)?.value.trim();if(v&&!validHttpUrl(v)){message("appMessage","Latest/Original/Store link must be a valid http or https link.",true);return;}}
   const file=$("appImage").files[0];
   $("saveAppBtn").disabled=true;message("appMessage",file?"Logo 512×512 kore publishing...":"Publishing app...");
