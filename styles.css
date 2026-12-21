@@ -1562,3 +1562,47 @@ select,input,textarea{min-width:0}
   .shot-item img{height:92px;max-width:170px}
 }
 @media(max-height:520px){.pw-card{min-height:0;padding-top:28px}}
+
+/* === Rewards + leaderboard + announcement NEW (21 Dec 2026) === */
+.rewards-section{width:min(1180px,calc(100% - 40px));margin:26px auto 6px;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.rewards-card{border:1px solid rgba(216,180,254,.24);border-radius:20px;padding:22px;background:linear-gradient(145deg,rgba(88,28,135,.30),rgba(15,12,24,.96) 58%);box-shadow:0 18px 44px rgba(0,0,0,.32);min-width:0}
+.rewards-card h2{margin:7px 0 12px;font-size:clamp(1.35rem,2.8vw,1.9rem)}
+.rewards-card h2 span{color:#c59aff}
+.reward-points{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.reward-points strong{font-size:2.2rem;line-height:1;color:#f5c542}
+.reward-points>span{font-size:10px;font-weight:900;letter-spacing:.14em;color:#b7a8cc}
+.member-tier{margin-left:auto;font-style:normal;font-weight:900;font-size:12px;padding:7px 12px;border-radius:999px;border:1px solid}
+.tier-bronze{color:#fdba74;border-color:rgba(251,146,60,.55);background:rgba(154,52,18,.25)}
+.tier-silver{color:#e5e7eb;border-color:rgba(229,231,235,.5);background:rgba(107,114,128,.25)}
+.tier-gold{color:#fde68a;border-color:rgba(245,197,66,.65);background:rgba(146,64,14,.28)}
+.tier-vip{color:#f5d0fe;border-color:rgba(232,121,249,.65);background:rgba(134,25,143,.30)}
+.reward-progress{height:10px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:14px 0 8px}
+.reward-progress i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#7c3aed,#a855f7 55%,#f5c542);transition:width .4s ease}
+.reward-note{color:#b7a8cc;font-size:12.5px;line-height:1.55;margin:8px 0}
+.rewards-card .full-btn{width:100%;margin-top:6px}
+.rewards-card .full-btn:disabled{opacity:.65;cursor:default}
+.referral-box{margin-top:16px;padding-top:14px;border-top:1px solid rgba(216,180,254,.18)}
+.referral-row{display:flex;gap:8px;margin:10px 0 4px}
+.referral-row input{flex:1;min-width:0;background:rgba(10,6,20,.7);border:1px solid rgba(216,180,254,.3);border-radius:12px;color:#e9d5ff;padding:11px 12px;font-size:12px}
+.referral-row .secondary-btn{flex:0 0 auto;padding:11px 16px}
+.leaderboard-list{display:grid;gap:8px;margin:4px 0 10px}
+.leader-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:1px solid rgba(216,180,254,.16);background:rgba(10,6,20,.45);min-width:0}
+.leader-row.is-me{border-color:rgba(245,197,66,.65);background:linear-gradient(110deg,rgba(124,58,237,.28),rgba(245,197,66,.12))}
+.leader-rank{flex:0 0 34px;height:34px;display:grid;place-items:center;border-radius:50%;font-weight:900;font-size:14px;background:rgba(168,85,247,.18);color:#e9d5ff}
+.leader-rank.rank-1{background:linear-gradient(135deg,#f5c542,#b45309);color:#1c1005}
+.leader-rank.rank-2{background:linear-gradient(135deg,#e5e7eb,#6b7280);color:#111827}
+.leader-rank.rank-3{background:linear-gradient(135deg,#fdba74,#9a3412);color:#1c1005}
+.leader-main{flex:1;min-width:0}
+.leader-main b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leader-main small{color:#b7a8cc;font-size:11px;font-weight:700}
+.leader-score{flex:0 0 auto;text-align:right}
+.leader-score strong{display:block;color:#f5c542;font-size:16px;line-height:1.1}
+.leader-score small{color:#b7a8cc;font-size:9px;font-weight:900;letter-spacing:.1em}
+.notification-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.notification-new{font-style:normal;font-size:9px;font-weight:900;letter-spacing:.1em;color:#1c1005;background:linear-gradient(110deg,#f5c542,#fda4af);padding:3px 8px;border-radius:999px}
+.notification-date{color:#9d8fb8;font-size:11px;font-weight:700}
+html[data-view="panels"] .rewards-section,html[data-view="apps"] .rewards-section,
+body.panel-detail-mode .rewards-section,html.panel-deep-link .rewards-section{display:none!important}
+@media(max-width:820px){.rewards-section{grid-template-columns:1fr;width:calc(100% - 28px)}.rewards-card{padding:18px}}
+@media(max-width:400px){.referral-row{flex-wrap:wrap}.referral-row input{flex-basis:100%}.member-tier{margin-left:0}}
+@media(prefers-reduced-motion:reduce){.reward-progress i{transition:none!important}}

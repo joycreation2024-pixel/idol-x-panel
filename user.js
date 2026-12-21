@@ -22,6 +22,7 @@ let panelsLoaded=false;const PAGE_SIZE=24;let panelVisible=PAGE_SIZE,appVisible=
 function skeletonHTML(n=6){return Array.from({length:n},()=>'<div class="skeleton-card" aria-hidden="true"><div class="sk sk-img"></div><div class="sk sk-line w70"></div><div class="sk sk-line"></div><div class="sk sk-btn"></div></div>').join("")+'<span class="sr-only" role="status">Loading...</span>';}
 function loadMoreBtn(id,label,fn){let b=document.getElementById(id);if(!b){b=document.createElement("button");b.id=id;b.type="button";b.className="load-more-btn";b.onclick=fn;}b.textContent=label;return b;}
 let downloadCounts = {};
+let leaderDownloads = {}; let leaderReviews = {};
 let downloadRecentCounts = {};
 let reviewStats = {};
 let publicReviews = [];
@@ -315,6 +316,7 @@ function paintUserStatus(user, verified) {
 }
 onAuthStateChanged(auth, async user => {
   _authReadyResolve(user);
+  renderLeaderboard();
   $("googleLogin").classList.toggle("hidden", !!user);
   $("userChip").classList.toggle("hidden", !user);
   if (user) {
@@ -1112,8 +1114,26 @@ onSnapshot(doc(db, "siteSettings", "downloadSponsor"), snapshot => {
 const PINNED_ANNOUNCEMENT=null; // removed 19 Dec, all back to normal
 function renderAnnouncements(firestoreItems){
   const items=firestoreItems;
-  const list=$("notificationList");if(!list)return;list.replaceChildren();$("notificationCount").textContent=items.length;
-  $("notificationCenter").classList.remove("is-empty");items.forEach(n=>{const card=document.createElement("article");card.className=`notification-card priority-${n.priority||"normal"}`;const title=document.createElement("b");title.textContent=n.title||"Announcement";const body=document.createElement("p");body.textContent=n.body||"";const tag=document.createElement("small");tag.textContent=(n.priority||"normal").toUpperCase();card.append(tag,title,body);list.append(card);});
+  const list=$("notificationList");if(!list)return;list.replaceChildren();
+  const seen=new Set(storeGet("idolx-announcements-seen",[]));
+  const unread=items.filter(n=>n.id&&!seen.has(n.id)).length;
+  const pill=$("notificationCount");
+  pill.textContent=unread?`${unread} NEW`:items.length;
+  pill.title=unread?`${unread} new announcement`:`${items.length} announcement`;
+  $("notificationCenter").classList.toggle("is-empty",!items.length);
+  items.forEach(n=>{
+    const card=document.createElement("article");card.className=`notification-card priority-${n.priority||"normal"}`;
+    const meta=document.createElement("div");meta.className="notification-meta";
+    const tag=document.createElement("small");tag.textContent=(n.priority||"normal").toUpperCase();meta.append(tag);
+    if(n.id&&!seen.has(n.id)){const nb=document.createElement("em");nb.className="notification-new";nb.textContent="NEW";meta.append(nb);}
+    const when=fmtDate(n.createdAt);
+    if(when){const d=document.createElement("span");d.className="notification-date";d.textContent="🗓 "+when;meta.append(d);}
+    const title=document.createElement("b");title.textContent=n.title||"Announcement";
+    const body=document.createElement("p");body.textContent=n.body||"";
+    card.append(meta,title,body);list.append(card);
+  });
+  // Mark seen for next visit; NEW badges stay visible during this visit.
+  if(items.length)storeSet("idolx-announcements-seen",items.map(n=>n.id).filter(Boolean).slice(0,40));
 }
 onSnapshot(query(collection(db,"notifications"),where("status","==","active"),orderBy("createdAt","desc"),limit(20)),snap=>{
   const now=new Date().toISOString().slice(0,10);const items=snap.docs.map(d=>({id:d.id,...d.data()})).filter(n=>n.status==="active"&&(!n.expiryDate||n.expiryDate>=now));
@@ -1129,15 +1149,48 @@ onSnapshot(doc(db,"siteSettings","maintenance"),snap=>{
 
 // Approximate, client-reported download events; no personal identifiers are stored.
 onSnapshot(query(collection(db,"downloadEvents"),orderBy("createdAt","desc"),limit(500)),snap=>{
-  downloadCounts={};downloadRecentCounts={};const dayAgo=Date.now()-24*60*60*1000;
-  snap.docs.forEach(d=>{const x=d.data();if(!x.panelId)return;downloadCounts[x.panelId]=(downloadCounts[x.panelId]||0)+1;
+  downloadCounts={};downloadRecentCounts={};leaderDownloads={};const dayAgo=Date.now()-24*60*60*1000;
+  snap.docs.forEach(d=>{const x=d.data();if(x.uid)leaderDownloads[x.uid]=(leaderDownloads[x.uid]||0)+1;if(!x.panelId)return;downloadCounts[x.panelId]=(downloadCounts[x.panelId]||0)+1;
     const t=x.createdAt?.toMillis?x.createdAt.toMillis():(x.createdAt?.seconds?x.createdAt.seconds*1000:0);
     if(t>dayAgo)downloadRecentCounts[x.panelId]=(downloadRecentCounts[x.panelId]||0)+1;});
-  renderTrending();render();renderApps();
+  renderTrending();render();renderApps();renderLeaderboard();
 },err=>console.warn("Download stats unavailable",err));
 onSnapshot(query(collection(db,"panelReviews"),where("status","==","approved"),limit(500)),snap=>{
-  reviewStats={};snap.docs.forEach(d=>{const r=d.data();if(!r.panelId)return;const x=reviewStats[r.panelId]||(reviewStats[r.panelId]={sum:0,count:0,avg:0});x.sum+=Number(r.rating)||0;x.count++;x.avg=x.sum/x.count;});renderTrending();render();renderApps();
+  reviewStats={};leaderReviews={};snap.docs.forEach(d=>{const r=d.data();if(r.uid)leaderReviews[r.uid]=(leaderReviews[r.uid]||0)+1;if(!r.panelId)return;const x=reviewStats[r.panelId]||(reviewStats[r.panelId]={sum:0,count:0,avg:0});x.sum+=Number(r.rating)||0;x.count++;x.avg=x.sum/x.count;});renderTrending();render();renderApps();renderLeaderboard();
 },err=>console.warn("Review stats unavailable",err));
+// Leaderboard (21 Dec 2026): real member activity only — downloads x10 +
+// approved reviews x25, aggregated from the same public snapshots already
+// loaded above (no extra Firestore reads). Names are not public, so members
+// show as Member •••XXXX; the signed-in user's own row is highlighted.
+function leaderTier(score){return score>=700?"👑 VIP":score>=300?"🥇 Gold":score>=100?"🥈 Silver":"🥉 Bronze";}
+function renderLeaderboard(){
+  const host=$("leaderboardList");if(!host)return;
+  const scores=new Map();
+  const add=(uid,pts,kind)=>{if(!uid)return;const x=scores.get(uid)||{uid,score:0,downloads:0,reviews:0};x.score+=pts;x[kind]++;scores.set(uid,x);};
+  Object.entries(leaderDownloads).forEach(([uid,n])=>{for(let i=0;i<n;i++)add(uid,10,"downloads");});
+  Object.entries(leaderReviews).forEach(([uid,n])=>{for(let i=0;i<n;i++)add(uid,25,"reviews");});
+  const ranked=[...scores.values()].sort((a,b)=>b.score-a.score||b.downloads-a.downloads);
+  host.replaceChildren();
+  if(!ranked.length){const e=document.createElement("p");e.className="muted";e.textContent="Ekhono keu rank-e nai — login kore prothom download/review korlei tomar naam uthbe 🏆";host.append(e);return;}
+  const me=auth.currentUser?.uid||"";
+  const row=(x,rank)=>{
+    const r=document.createElement("div");r.className="leader-row"+(x.uid===me?" is-me":"");
+    const rk=document.createElement("span");rk.className="leader-rank rank-"+rank;rk.textContent=rank<=3?["🥇","🥈","🥉"][rank-1]:rank;
+    const main=document.createElement("div");main.className="leader-main";
+    const name=document.createElement("b");name.textContent=x.uid===me?"You 👑":"Member •••"+String(x.uid).slice(-4).toUpperCase();
+    const sub=document.createElement("small");sub.textContent=`${leaderTier(x.score)} · ⬇ ${x.downloads} download · ★ ${x.reviews} review`;
+    main.append(name,sub);
+    const sc=document.createElement("div");sc.className="leader-score";
+    const strong=document.createElement("strong");strong.textContent=x.score;
+    const lab=document.createElement("small");lab.textContent="POINTS";sc.append(strong,lab);
+    r.append(rk,main,sc);return r;
+  };
+  const list=document.createElement("div");list.className="leaderboard-list";
+  ranked.slice(0,8).forEach((x,i)=>list.append(row(x,i+1)));
+  const myIdx=ranked.findIndex(x=>x.uid===me);
+  if(me&&myIdx>=8)list.append(row(ranked[myIdx],myIdx+1));
+  host.append(list);
+}
 function renderTrending(){
   const section=$("trendingSection"),grid=$("trendingGrid");
   if(!section||!grid)return;
