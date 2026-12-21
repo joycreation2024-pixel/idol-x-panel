@@ -222,9 +222,9 @@ function findPanelBySlug(q){
 function setPanelMeta(p){
   const set=(sel,val)=>{const el=document.querySelector(sel);if(el&&val)el.setAttribute("content",val);};
   if(p){
-    document.title=`${p.name||"Panel"} — IDOL X PANEL`;
+    document.title=`${p.name||"Panel"} Download Free Fire OB56 | IDOL X PANEL`;
     set('meta[property="og:title"]',document.title);
-    set('meta[property="og:description"]',p.description||"Latest panel update from IDOL X PANEL.");
+    const d=p.description||`${p.name||'Panel'} download Free Fire OB56 — IDOL X PANEL official.`;set('meta[name="description"]',d);set('meta[property="og:description"]',d);set('meta[name="twitter:title"]',document.title);set('meta[name="twitter:description"]',d);if(p.logoUrl)set('meta[name="twitter:image"]',p.logoUrl);
     set('meta[property="og:url"]',panelUrl(p));
     if(p.logoUrl)set('meta[property="og:image"]',p.logoUrl);
     const c=document.querySelector('link[rel="canonical"]');if(c)c.href=panelUrl(p);

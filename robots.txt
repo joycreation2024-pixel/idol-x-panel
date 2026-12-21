@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /admin
 Disallow: /admin.html
+Disallow: /login
+Disallow: /profile
 Sitemap: https://idol-x-panelofficial.pages.dev/sitemap.xml
