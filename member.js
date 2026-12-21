@@ -14,8 +14,32 @@ const COUNT_FIELD = { download: "totalDownloads", review: "totalReviews", commen
 
 // Create the member doc on first login; refresh last-seen afterwards.
 // Never overwrites an edited displayName.
+const _profileKey = uid => "idolx-member-profile-" + uid;
+function _profileCache(user) {
+  try {
+    const x = JSON.parse(localStorage.getItem(_profileKey(user.uid)));
+    return x && typeof x.t === "number" && x.v ? x : null;
+  } catch { return null; }
+}
+function _saveProfileCache(user, profile) {
+  try {
+    const clean = { ...profile };
+    for (const k of ["joinedAt", "lastSeenAt", "subscribedVerifiedAt", "updatedAt"]) {
+      const v = clean[k];
+      if (v && typeof v.seconds === "number") clean[k] = { seconds: v.seconds, nanoseconds: v.nanoseconds || 0 };
+    }
+    localStorage.setItem(_profileKey(user.uid), JSON.stringify({ t: Date.now(), v: clean }));
+  } catch {}
+}
+export function invalidateMemberProfile(user = auth.currentUser) {
+  if (user) try { localStorage.removeItem(_profileKey(user.uid)); } catch {}
+}
 export async function ensureMemberProfile(user) {
   if (!user) return null;
+  // Quota saver: profile doc cached 12h on-device; lastSeen written at most
+  // once a day instead of a read+write+read on every page view.
+  const cached = _profileCache(user);
+  if (cached && Date.now() - cached.t < 12 * 60 * 60 * 1000) return cached.v;
   const ref = doc(db, "users", user.uid);
   try {
     const snap = await getDoc(ref);
@@ -33,17 +57,27 @@ export async function ensureMemberProfile(user) {
       });
       await addDoc(collection(db, "users", user.uid, "activity"),
         { type: "join", title: "Joined IDOL X PANEL", createdAt: serverTimestamp() });
-    } else {
-      await updateDoc(ref, { lastSeenAt: serverTimestamp() });
+      const fresh = { displayName: user.displayName || "Idol X Member", email: user.email || "",
+        photoURL: user.photoURL || "", joinedAt: { seconds: Math.floor(joined.getTime() / 1000) },
+        totalDownloads: 0, totalReviews: 0, totalComments: 0, subscribedVerified: false };
+      _saveProfileCache(user, fresh);
+      return fresh;
     }
-    return (await getDoc(ref)).data();
-  } catch (e) { console.warn("Member profile unavailable", e); return null; }
+    const profile = snap.data();
+    const lastSeenMs = profile.lastSeenAt?.seconds ? profile.lastSeenAt.seconds * 1000 : 0;
+    if (Date.now() - lastSeenMs > 24 * 60 * 60 * 1000)
+      updateDoc(ref, { lastSeenAt: serverTimestamp() }).catch(() => {});
+    _saveProfileCache(user, profile);
+    return profile;
+  } catch (e) { console.warn("Member profile unavailable", e); return cached?.v || null; }
 }
 
 // Record one activity event + bump its counter. Fire-and-forget safe.
 export async function recordActivity(type, title, extra = {}) {
   const user = auth.currentUser;
   if (!user) return;
+  invalidateMemberProfile(user);
+  try { localStorage.removeItem("idolx-activity-" + user.uid); } catch {}
   try {
     await addDoc(collection(db, "users", user.uid, "activity"), {
       type, title: String(title || "").slice(0, 160),
@@ -113,6 +147,7 @@ export async function verifySubscribeWithToken(token, user = auth.currentUser) {
       await ensureMemberProfile(user);
       await updateDoc(doc(db, "users", user.uid),
         { subscribedVerified: true, subscribe_verified: true, subscribedVerifiedAt: serverTimestamp() });
+      invalidateMemberProfile(user);
     } catch (e) { console.warn("Subscribe flag not saved", e); }
     await recordActivity("subscribe", "Subscribed to @IdolXPanelOfficial ✅");
   }

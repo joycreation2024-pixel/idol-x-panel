@@ -1,8 +1,8 @@
 import { auth, db, googleProvider } from "./firebase.js";
 import { onAuthStateChanged, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { addDoc, collection, doc, onSnapshot, orderBy, query, where, limit, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { addDoc, collection, doc, getDoc, getDocs, orderBy, query, where, limit, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 import { ADSENSE_PUBLISHER_ID, ADSENSE_AUTO_ADS_ENABLED } from "./ads-config.js";
-import { CHANNEL_URL, cachedSubscribeVerified, ensureMemberProfile, isSubscribeVerified, recordActivity, verifySubscribe } from "./member.js";
+import { CHANNEL_URL, cachedSubscribeVerified, ensureMemberProfile, isSubscribeVerified, recordActivity, verifySubscribe } from "./member.js?v=2";
 
 const $ = (id) => document.getElementById(id);
 // LOW-PROFILE MODE (18 Dec 2026, user-approved): downloads temporarily paused.
@@ -135,6 +135,94 @@ function setBottomNav(view){document.querySelectorAll(".mobile-bottom-nav a[data
 // --- Personal: favorites + recently viewed (21 Dec 2026, localStorage only, lightweight) ---
 const storeGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:d;}catch{return d;}};
 const storeSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
+
+// --- Firestore quota saver (21 Dec 2026) ---
+// Public data is stale-while-revalidate from localStorage: cached panels/apps
+// render instantly (even if the daily free quota is exhausted), fresh cache
+// skips Firestore entirely, and stale cache refreshes once in background.
+// Admin (admin.js) deliberately keeps realtime listeners.
+const FS_CACHE_TTL={panels:30*60e3,settings:15*60e3,maintenance:5*60e3,notices:60*60e3,ads:60*60e3,sponsors:60*60e3,stats:6*60*60e3};
+const _fsInflight=new Map();
+const _clone=v=>{try{return structuredClone(v);}catch{return JSON.parse(JSON.stringify(v));}};
+function _cacheSanitize(v){
+  if(!v||typeof v!=="object"){
+    if(typeof v==="string"&&v.startsWith("data:")&&v.length>2000)return "";
+    return v;
+  }
+  if(typeof v.toMillis==="function"&&typeof v.seconds==="number")return {seconds:v.seconds,nanoseconds:v.nanoseconds||0};
+  if(Array.isArray(v))return v.map(_cacheSanitize);
+  const out={};for(const[k,x]of Object.entries(v))out[k]=_cacheSanitize(x);return out;
+}
+function fsCacheRead(key){
+  try{const x=JSON.parse(localStorage.getItem("idolx-fs-v1-"+key));return x&&typeof x.t==="number"&&"v"in x?x:null;}catch{return null;}
+}
+function fsCacheWrite(key,value){
+  const payload=JSON.stringify({t:Date.now(),v:_cacheSanitize(value)});
+  try{localStorage.setItem("idolx-fs-v1-"+key,payload);}
+  catch{
+    for(const k of ["downloadStats","reviewStats","ads","notices"])try{localStorage.removeItem("idolx-fs-v1-"+k);}catch{}
+    try{localStorage.setItem("idolx-fs-v1-"+key,payload);}catch{}
+  }
+}
+function cachedFirestore(key,ttl,fetcher,apply,{lazy=false,onError=null}={}){
+  const cached=fsCacheRead(key);
+  if(cached){try{apply(_clone(cached.v));}catch(e){console.warn("Cached "+key+" render failed",e);}}
+  if(cached&&Date.now()-cached.t<ttl)return Promise.resolve(cached.v);
+  const failAt=Number(localStorage.getItem("idolx-fs-fail-"+key)||0);
+  if(Date.now()-failAt<30*60e3){if(!cached&&onError)onError(new Error("quota-backoff"));return Promise.resolve(cached?.v);}
+  if(_fsInflight.has(key))return _fsInflight.get(key);
+  const run=async()=>{
+    const lockKey="idolx-fs-lock-"+key;
+    const lockAt=Number(localStorage.getItem(lockKey)||0);
+    if(cached&&Date.now()-lockAt<15e3)return cached.v;
+    try{localStorage.setItem(lockKey,String(Date.now()));}catch{}
+    try{
+      const value=await fetcher();
+      fsCacheWrite(key,value);
+      try{localStorage.removeItem("idolx-fs-fail-"+key);}catch{}
+      apply(_clone(value));
+      return value;
+    }catch(e){
+      try{localStorage.setItem("idolx-fs-fail-"+key,String(Date.now()));}catch{}
+      console.warn(key+" unavailable; keeping cached data",e);
+      if(!cached&&onError)onError(e);
+      return cached?.v;
+    }finally{
+      try{localStorage.removeItem(lockKey);}catch{}
+      _fsInflight.delete(key);
+    }
+  };
+  let promise;
+  if(lazy){
+    promise=new Promise(resolve=>{
+      const go=()=>{if(document.hidden){setTimeout(go,5000);return;}run().then(resolve);};
+      if("requestIdleCallback"in window)requestIdleCallback(go,{timeout:cached?4000:1800});
+      else setTimeout(go,cached?1500:700);
+    });
+  }else promise=run();
+  _fsInflight.set(key,promise);
+  return promise;
+}
+function panelCacheValue(items){
+  return items.map(p=>{
+    const c={...p,__sealed:{}};
+    for(const f of SEALED_FIELDS){const v=linkVault.get(p.id+":"+f);if(v)c.__sealed[f]=v;c[f]="";}
+    if(Array.isArray(p.updateLinks))c.updateLinks=p.updateLinks.map((e,i)=>({...e,url:"",__sealed:linkVault.get(p.id+":updateLink:"+i)||""}));
+    return c;
+  });
+}
+function restoreCachedPanels(items){
+  return (Array.isArray(items)?items:[]).map(p=>{
+    const c={...p};const sealed=c.__sealed||{};delete c.__sealed;
+    for(const f of SEALED_FIELDS){if(sealed[f])linkVault.set(c.id+":"+f,sealed[f]);else linkVault.delete(c.id+":"+f);c[f]="";}
+    if(Array.isArray(c.updateLinks))c.updateLinks=c.updateLinks.map((e,i)=>{const x={...e};if(x.__sealed)linkVault.set(c.id+":updateLink:"+i,x.__sealed);delete x.__sealed;x.url="";return x;});
+    return c;
+  });
+}
+function sponsorCacheValue(items){return items.map(x=>({...x,targetUrl:"",__sealed:linkVault.get("sponsor:"+x.id)||""}));}
+function restoreCachedSponsors(items){
+  return (Array.isArray(items)?items:[]).map(x=>{const c={...x};if(c.__sealed)linkVault.set("sponsor:"+c.id,c.__sealed);delete c.__sealed;c.targetUrl="";return c;});
+}
 let favorites=storeGet("idolx-favorites",[]);
 let recentViews=storeGet("idolx-recent-views",[]);
 const isFav=p=>favorites.includes(p.id);
@@ -886,7 +974,7 @@ function buildPanelCard(p,index){
   const desc=document.createElement("p");desc.textContent=p.description||(isApp(p)?"Rare app from IDOL X PANEL.":"Latest panel update from IDOL X PANEL.");
   const meta=document.createElement("div");meta.className="panel-meta";
   const version=document.createElement("span");version.textContent=(p.version?`VERSION ${p.version}`:"LATEST UPDATE")+(p.size?` · ${p.size}`:"");
-  const date=document.createElement("span");date.textContent=p.createdAt?.toDate?p.createdAt.toDate().toLocaleDateString():"NEW";
+  const date=document.createElement("span");date.textContent=fmtDate(p.createdAt)||"NEW";
   meta.append(version,date);
   const link=document.createElement("a");link.className="download-btn";link.textContent=isApp(p)?"Download app  ↗":"Download panel  ↗";
   wireDownload(link,p);
@@ -1116,13 +1204,13 @@ $("continueDownloadLink").addEventListener("click", async e => {
   pendingDownloadUrl="";
   window.location.assign(dest);
 });
-onSnapshot(doc(db, "siteSettings", "downloadSponsor"), snapshot => {
-  const data = snapshot.exists() ? snapshot.data() : null;
-  downloadSponsorSettings = data
+cachedFirestore("downloadSponsor",FS_CACHE_TTL.settings,async()=>{
+  const snapshot=await getDoc(doc(db,"siteSettings","downloadSponsor"));
+  const data=snapshot.exists()?snapshot.data():null;
+  return data
     ? { enabled: data.enabled === true, url: !data.url ? "" : (String(data.url).startsWith("ix1.") ? data.url : (safeUrl(data.url) === "#" ? "" : vaultEncode(data.url,"sponsorUrl"))), delaySeconds: Number(data.delaySeconds) || 4 }
     : { enabled: true, url: "ix1.IRAbHCsbf04PFw1TXlhcGEsEBlpYWwoXFlZYSlZENEMIf1AKXD1CNlcLAQoaUQcFV0JDWRBa", delaySeconds: 4 };
-  render();
-}, error => console.warn("Download sponsor settings unavailable:", error));
+},settings=>{downloadSponsorSettings=settings;render();},{lazy:true});
 
 
 // Public announcement center. Only active and unexpired notices are displayed.
@@ -1154,29 +1242,47 @@ function renderAnnouncements(firestoreItems){
   // Mark seen for next visit; NEW badges stay visible during this visit.
   if(items.length)storeSet("idolx-announcements-seen",items.map(n=>n.id).filter(Boolean).slice(0,40));
 }
-onSnapshot(query(collection(db,"notifications"),where("status","==","active"),orderBy("createdAt","desc"),limit(20)),snap=>{
-  const now=new Date().toISOString().slice(0,10);const items=snap.docs.map(d=>({id:d.id,...d.data()})).filter(n=>n.status==="active"&&(!n.expiryDate||n.expiryDate>=now));
-  renderAnnouncements(items);
-},err=>{console.warn("Announcements unavailable",err);renderAnnouncements([]);});
+cachedFirestore("notices",FS_CACHE_TTL.notices,async()=>{
+  const snap=await getDocs(query(collection(db,"notifications"),where("status","==","active"),orderBy("createdAt","desc"),limit(20)));
+  return snap.docs.map(d=>({id:d.id,...d.data()}));
+},items=>{
+  const now=new Date().toISOString().slice(0,10);
+  renderAnnouncements((items||[]).filter(n=>n.status==="active"&&(!n.expiryDate||n.expiryDate>=now)));
+},{lazy:true,onError:()=>renderAnnouncements([])});
 
 // Maintenance mode is public-readable; admin.html remains independent and accessible.
-onSnapshot(doc(db,"siteSettings","maintenance"),snap=>{
-  const d=snap.exists()?snap.data():{};const screen=$("maintenanceScreen");if(!screen)return;
+cachedFirestore("maintenance",FS_CACHE_TTL.maintenance,async()=>{
+  const snap=await getDoc(doc(db,"siteSettings","maintenance"));
+  return snap.exists()?snap.data():{};
+},d=>{
+  const screen=$("maintenanceScreen");if(!screen)return;
   screen.classList.toggle("hidden",d.enabled!==true);if(d.enabled===true){$("maintenancePublicTitle").textContent=d.title||"We’ll be back soon";$("maintenancePublicMessage").textContent=d.message||"IDOL X PANEL is being updated.";$("maintenancePublicReturn").textContent=d.returnAt?`Estimated return: ${new Date(d.returnAt).toLocaleString()}`:"";$("publicMain").classList.add("maintenance-active");}
   else $("publicMain").classList.remove("maintenance-active");
-},err=>console.warn("Maintenance setting unavailable",err));
+},{lazy:true});
 
 // Approximate, client-reported download events; no personal identifiers are stored.
-onSnapshot(query(collection(db,"downloadEvents"),orderBy("createdAt","desc"),limit(500)),snap=>{
-  downloadCounts={};downloadRecentCounts={};leaderDownloads={};const dayAgo=Date.now()-24*60*60*1000;
-  snap.docs.forEach(d=>{const x=d.data();if(x.uid)leaderDownloads[x.uid]=(leaderDownloads[x.uid]||0)+1;if(!x.panelId)return;downloadCounts[x.panelId]=(downloadCounts[x.panelId]||0)+1;
+// Stats are the quota killer (500+500 docs): cache only aggregates for
+// 6 hours and refresh lazily at idle, never on every page view.
+cachedFirestore("downloadStats",FS_CACHE_TTL.stats,async()=>{
+  const snap=await getDocs(query(collection(db,"downloadEvents"),orderBy("createdAt","desc"),limit(500)));
+  const counts={},recent={},leaders={},dayAgo=Date.now()-24*60*60*1000;
+  snap.docs.forEach(d=>{const x=d.data();if(x.uid)leaders[x.uid]=(leaders[x.uid]||0)+1;if(!x.panelId)return;counts[x.panelId]=(counts[x.panelId]||0)+1;
     const t=x.createdAt?.toMillis?x.createdAt.toMillis():(x.createdAt?.seconds?x.createdAt.seconds*1000:0);
-    if(t>dayAgo)downloadRecentCounts[x.panelId]=(downloadRecentCounts[x.panelId]||0)+1;});
+    if(t>dayAgo)recent[x.panelId]=(recent[x.panelId]||0)+1;});
+  return {counts,recent,leaders};
+},agg=>{
+  downloadCounts=agg?.counts||{};downloadRecentCounts=agg?.recent||{};leaderDownloads=agg?.leaders||{};
   renderTrending();render();renderApps();renderLeaderboard();
-},err=>console.warn("Download stats unavailable",err));
-onSnapshot(query(collection(db,"panelReviews"),where("status","==","approved"),limit(500)),snap=>{
-  reviewStats={};leaderReviews={};snap.docs.forEach(d=>{const r=d.data();if(r.uid)leaderReviews[r.uid]=(leaderReviews[r.uid]||0)+1;if(!r.panelId)return;const x=reviewStats[r.panelId]||(reviewStats[r.panelId]={sum:0,count:0,avg:0});x.sum+=Number(r.rating)||0;x.count++;x.avg=x.sum/x.count;});renderTrending();render();renderApps();renderLeaderboard();
-},err=>console.warn("Review stats unavailable",err));
+},{lazy:true});
+cachedFirestore("reviewStats",FS_CACHE_TTL.stats,async()=>{
+  const snap=await getDocs(query(collection(db,"panelReviews"),where("status","==","approved"),limit(500)));
+  const stats={},leaders={};
+  snap.docs.forEach(d=>{const r=d.data();if(r.uid)leaders[r.uid]=(leaders[r.uid]||0)+1;if(!r.panelId)return;const x=stats[r.panelId]||(stats[r.panelId]={sum:0,count:0,avg:0});x.sum+=Number(r.rating)||0;x.count++;x.avg=x.sum/x.count;});
+  return {stats,leaders};
+},agg=>{
+  reviewStats=agg?.stats||{};leaderReviews=agg?.leaders||{};
+  renderTrending();render();renderApps();renderLeaderboard();
+},{lazy:true});
 // Leaderboard (21 Dec 2026): real member activity only — downloads x10 +
 // approved reviews x25, aggregated from the same public snapshots already
 // loaded above (no extra Firestore reads). Names are not public, so members
@@ -1266,16 +1372,20 @@ function setupAdSense() {
   script.crossOrigin = "anonymous"; document.head.append(script);
 }
 setupAdSense();
-onSnapshot(collection(db, "sponsors"), snapshot => {
-  sponsors = snapshot.docs.map(d => sealSponsor({ id: d.id, ...d.data() }));
-  renderSponsorShowcase(); render();
-}, error => console.warn("Sponsor list unavailable:", error));
-
-const adsQuery = collection(db, "advertisements");
-onSnapshot(adsQuery, snapshot => {
-  advertisements = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+cachedFirestore("sponsors",FS_CACHE_TTL.sponsors,async()=>{
+  const snapshot=await getDocs(collection(db,"sponsors"));
+  return sponsorCacheValue(snapshot.docs.map(d=>sealSponsor({id:d.id,...d.data()})));
+},items=>{
+  sponsors=restoreCachedSponsors(items);
+  renderSponsorShowcase();render();
+},{lazy:true});
+cachedFirestore("ads",FS_CACHE_TTL.ads,async()=>{
+  const snapshot=await getDocs(collection(db,"advertisements"));
+  return snapshot.docs.map(d=>({id:d.id,...d.data()}));
+},items=>{
+  advertisements=Array.isArray(items)?items:[];
   renderAdvertisements();
-}, error => { console.warn("Advertisement list unavailable:", error); });
+},{lazy:true});
 
 
 // --- Rare Apps section: same Firestore "panels" collection, type==="app" ---
@@ -1453,25 +1563,24 @@ $("appSortFilter")?.addEventListener("change",()=>{appVisible=PAGE_SIZE;renderAp
   document.addEventListener("click",e=>{if(!$("globalSearch")?.contains(e.target))hide();});
 })();
 
-const panelsQuery = query(collection(db, "panels"), orderBy("createdAt", "desc"));
-onSnapshot(panelsQuery, snapshot => {
+function applyPanels(items){
   panelsLoaded=true;
-  panels = snapshot.docs.map(d => sealPanelLinks({ id: d.id, ...d.data() }));
+  panels=restoreCachedPanels(items);
   const cats=[...new Set(panels.filter(p=>!isApp(p)).map(p=>p.category||"Other"))].sort();const select=$("categoryFilter");if(select){const old=select.value;select.innerHTML='<option value="all">All categories</option>';cats.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;select.append(o);});select.value=cats.includes(old)?old:"all";}
   const pc=panels.filter(p=>!isApp(p)).length,ac=panels.filter(isApp).length;
   const set=(id,t)=>{const e=$(id);if(e)e.textContent=t;};
   set("heroPanelCount",pc+"+");set("heroAppCount",ac?ac+"+":"New");
   set("catPanelCount",pc+" panels →");set("catAppCount",ac?ac+" apps →":"Coming soon →");
-  render();
-  renderApps();
-  renderTrending();
-  renderPersonal();
-  handleDeepLink();
-}, error => {
+  render();renderApps();renderTrending();renderPersonal();handleDeepLink();
+}
+cachedFirestore("panels",FS_CACHE_TTL.panels,async()=>{
+  const snapshot=await getDocs(query(collection(db,"panels"),orderBy("createdAt","desc")));
+  return panelCacheValue(snapshot.docs.map(d=>sealPanelLinks({id:d.id,...d.data()})));
+},applyPanels,{onError:error=>{
   panelsLoaded=true;
-  $("panelGrid").innerHTML = "";
-  $("emptyState").classList.remove("hidden");
-  $("emptyState").textContent = "Could not load panels. Please check your internet connection.";
+  const grid=$("panelGrid");if(grid)grid.innerHTML="";
+  const empty=$("emptyState");
+  if(empty){empty.classList.remove("hidden");empty.textContent="Could not load panels. Please check your internet connection.";}
   if(deepLinkQuery())showPanelNotFound();
   console.error(error);
-});
+}});

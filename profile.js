@@ -1,7 +1,7 @@
 import { auth, db } from "./firebase.js";
 import { onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { collection, doc, getDocs, limit, orderBy, query, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
-import { CHANNEL_URL, cachedSubscribeVerified, ensureMemberProfile, isSubscribeVerified, verifySubscribe } from "./member.js";
+import { CHANNEL_URL, cachedSubscribeVerified, ensureMemberProfile, invalidateMemberProfile, isSubscribeVerified, verifySubscribe } from "./member.js?v=2";
 
 const $ = (id) => document.getElementById(id);
 const ICON = { download: "⬇", review: "★", comment: "💬", join: "🎉", subscribe: "▶", login: "🔐" };
@@ -15,7 +15,7 @@ function fmt(v) {
     { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
 }
 function ago(v) {
-  const ms = v?.toMillis ? v.toMillis() : 0;
+  const ms = v?.toMillis ? v.toMillis() : (typeof v?.seconds === "number" ? v.seconds * 1000 : 0);
   if (!ms) return "";
   const s = (Date.now() - ms) / 1000;
   if (s < 3600) return Math.max(1, Math.floor(s / 60)) + "m ago";
@@ -58,6 +58,7 @@ onAuthStateChanged(auth, async (user) => {
   if (photo) { $("pPhoto").src = photo; $("pInitial").style.display = "none"; }
   else { $("pPhoto").style.display = "none"; $("pInitial").textContent = (name.trim()[0] || "A").toUpperCase(); }
   const joinedMs = profile.joinedAt?.toMillis ? profile.joinedAt.toMillis()
+    : typeof profile.joinedAt?.seconds === "number" ? profile.joinedAt.seconds * 1000
     : user.metadata?.creationTime ? new Date(user.metadata.creationTime).getTime() : Date.now();
   const days = Math.max(0, Math.floor((Date.now() - joinedMs) / 86400000));
   $("pJoined").textContent = fmt(profile.joinedAt || user.metadata?.creationTime);
@@ -71,9 +72,25 @@ onAuthStateChanged(auth, async (user) => {
     $("verifyBtn").textContent = "Verified ✅"; $("verifyBtn").disabled = true;
   }
   try {
-    const snap = await getDocs(query(collection(db, "users", user.uid, "activity"),
-      orderBy("createdAt", "desc"), limit(100)));
-    activity = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    // Activity cached 1h (stale still shown if quota is exhausted);
+    // recordActivity clears this key so new downloads/reviews appear.
+    const actKey = "idolx-activity-" + user.uid;
+    let actCache = null;
+    try { actCache = JSON.parse(localStorage.getItem(actKey)); } catch {}
+    if (actCache && Date.now() - actCache.t < 60 * 60 * 1000) {
+      activity = actCache.v;
+    } else {
+      try {
+        const snap = await getDocs(query(collection(db, "users", user.uid, "activity"),
+          orderBy("createdAt", "desc"), limit(50)));
+        activity = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const clean = activity.map(a => ({ ...a,
+          createdAt: a.createdAt?.seconds ? { seconds: a.createdAt.seconds, nanoseconds: a.createdAt.nanoseconds || 0 } : a.createdAt }));
+        try { localStorage.setItem(actKey, JSON.stringify({ t: Date.now(), v: clean })); } catch {}
+      } catch (e) {
+        if (actCache?.v) activity = actCache.v; else throw e;
+      }
+    }
     // Counters can lag if rules were not live yet; show the larger truth.
     const count = t => activity.filter(a => a.type === t).length;
     $("statDownloads").textContent = Math.max(profile.totalDownloads || 0, count("download"));
@@ -91,6 +108,7 @@ $("nameForm").addEventListener("submit", async (e) => {
     await updateDoc(doc(db, "users", currentUser.uid),
       { displayName: name, updatedAt: serverTimestamp() });
     await updateProfile(currentUser, { displayName: name }).catch(() => {});
+    invalidateMemberProfile(currentUser);
     $("pName").textContent = name;
     $("nameMsg").textContent = "Name saved ✅";
   } catch (err) { $("nameMsg").textContent = "Save hoyni — abar try koro."; }
