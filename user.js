@@ -131,6 +131,65 @@ function statusBadge(p){const m=statusMeta(p);const b=document.createElement("sp
 function rootLabel(p){return String(p.rootRequired||"no").toLowerCase()==="yes"?"Root required":"No root";}
 function itemFacts(p){const upd=itemTime(p)?fmtDate(p.updatedAt||p.createdAt):"";return [rootLabel(p),p.version?"v"+String(p.version).replace(/^v/i,""):"",p.size||"",upd?"Updated "+upd:""].filter(Boolean).join(" · ");}
 function setBottomNav(view){document.querySelectorAll(".mobile-bottom-nav a[data-bottom-view]").forEach(a=>{const on=a.dataset.bottomView===view;a.classList.toggle("active",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});}
+// --- Personal: favorites + recently viewed (21 Dec 2026, localStorage only, lightweight) ---
+const storeGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:d;}catch{return d;}};
+const storeSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
+let favorites=storeGet("idolx-favorites",[]);
+let recentViews=storeGet("idolx-recent-views",[]);
+const isFav=p=>favorites.includes(p.id);
+function favBtn(p,cls="fav-btn"){
+  const b=document.createElement("button");b.type="button";b.className=cls;b.dataset.favId=p.id;
+  const paint=()=>{const on=isFav(p);b.textContent=on?"❤️":"🤍";b.classList.toggle("is-fav",on);b.setAttribute("aria-pressed",String(on));b.title=on?"Favorite theke soraw":"Favorite e rakho";b.setAttribute("aria-label",(on?"Remove favorite ":"Add favorite ")+(p.name||"item"));};
+  paint();
+  b.onclick=e=>{e.preventDefault();e.stopPropagation();
+    favorites=isFav(p)?favorites.filter(x=>x!==p.id):[p.id,...favorites].slice(0,60);
+    storeSet("idolx-favorites",favorites);
+    document.querySelectorAll(`[data-fav-id="${CSS.escape(p.id)}"]`).forEach(x=>{const on=isFav(p);x.textContent=x.classList.contains("detail-fav")?(on?"❤️ Favorited":"🤍 Favorite"):(on?"❤️":"🤍");x.classList.toggle("is-fav",on);x.setAttribute("aria-pressed",String(on));});
+    toast(isFav(p)?"Favorite e add hoilo ❤️":"Favorite theke sorano hoilo");
+    renderPersonal();
+  };
+  return b;
+}
+function recordRecentView(p){
+  recentViews=[p.id,...recentViews.filter(x=>x!==p.id)].slice(0,12);
+  storeSet("idolx-recent-views",recentViews);
+}
+function miniCard(p){
+  const c=document.createElement("article");c.className="mini-card";
+  const main=document.createElement("button");main.type="button";main.className="mini-main";main.setAttribute("aria-label","Open "+(p.name||"item"));
+  if(p.logoUrl){const img=document.createElement("img");img.src=p.logoUrl;img.alt="";img.loading="lazy";img.decoding="async";img.width=320;img.height=180;img.onerror=()=>img.remove();main.append(img);}
+  const t=document.createElement("span");t.className="mini-name";t.textContent=p.name||"Untitled";
+  const m=document.createElement("small");m.textContent=(isApp(p)?"📱 App":"🎮 Panel")+" · "+statusMeta(p).label+(downloadCounts[p.id]?" · ↓ "+downloadCounts[p.id]:"");
+  main.append(t,m);main.onclick=()=>openPanel(p);
+  c.append(main,favBtn(p,"fav-btn mini-fav"));
+  return c;
+}
+function personalSection(id,title,items,clearFn){
+  let sec=$(id);
+  if(!items.length){sec?.remove();return null;}
+  if(!sec){
+    sec=document.createElement("section");sec.id=id;sec.className="personal-section";
+    const anchor=$("trendingSection")||$("panels");
+    if(anchor)anchor.before(sec);else $("publicMain")?.append(sec);
+  }
+  sec.innerHTML="";
+  const head=document.createElement("div");head.className="personal-head";
+  const h=document.createElement("h2");h.textContent=title;
+  const clear=document.createElement("button");clear.type="button";clear.className="personal-clear";clear.textContent="Clear";clear.onclick=clearFn;
+  head.append(h,clear);
+  const row=document.createElement("div");row.className="mini-row";
+  items.forEach(p=>row.append(miniCard(p)));
+  sec.append(head,row);
+  return sec;
+}
+function renderPersonal(){
+  if(!$("publicMain")||!panels.length)return;
+  const byId=new Map(panels.map(p=>[p.id,p]));
+  personalSection("favoritesSection","❤️ My Favorites",favorites.map(id=>byId.get(id)).filter(Boolean),
+    ()=>{favorites=[];storeSet("idolx-favorites",favorites);renderPersonal();render();renderApps();});
+  personalSection("recentSection","🕘 Recently Viewed",recentViews.filter(id=>id!==currentDetailId).map(id=>byId.get(id)).filter(Boolean),
+    ()=>{recentViews=[];storeSet("idolx-recent-views",recentViews);renderPersonal();});
+}
 function screenshotsOf(p){
   const raw=Array.isArray(p.screenshots)?p.screenshots:(typeof p.screenshots==="string"?p.screenshots.split(/[\n,]+/):[]);
   return raw.map(x=>String(x||"").trim()).filter(x=>/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(x)||safeUrl(x)!=="#").slice(0,6);
@@ -290,10 +349,30 @@ async function copyText(t){
 }
 async function sharePanel(p){
   const url=panelUrl(p);
-  // User rule: click = auto-copy immediately, no share sheet, no manual copy.
+  // User rule: card click = auto-copy immediately, no share sheet, no manual copy.
   if(await copyText(url)){toast("Link copied ✅");return;}
-  // Clipboard truly blocked (rare in-app browser): last-resort selectable text.
   window.prompt("Copy this link:",url);
+}
+function openShareMenu(p){
+  document.querySelector(".share-overlay")?.remove();
+  const url=panelUrl(p),text=`${p.name||"IDOL X PANEL"} — IDOL X PANEL e dekho 🔥`;
+  const ov=document.createElement("div");ov.className="pw-overlay share-overlay";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Share");
+  const links=[
+    ["💬 WhatsApp",`https://wa.me/?text=${encodeURIComponent(text+" "+url)}`],
+    ["✈️ Telegram",`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`],
+    ["📘 Facebook",`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`],
+    ["𝕏 X / Twitter",`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`]
+  ];
+  ov.innerHTML=`<div class="pw-card share-card"><button class="pw-close" aria-label="Close">✕</button><h2 class="pw-title">Share koro 🔗</h2><p class="pw-sub"></p><div class="share-grid"></div><button type="button" class="primary-btn full-btn share-copy">🔗 Copy Link</button></div>`;
+  ov.querySelector(".pw-sub").textContent=p.name||"IDOL X PANEL";
+  const grid=ov.querySelector(".share-grid");
+  links.forEach(([label,href])=>{const a=document.createElement("a");a.className="secondary-btn share-opt";a.textContent=label;a.href=href;a.target="_blank";a.rel="noopener noreferrer";grid.append(a);});
+  if(navigator.share){const b=document.createElement("button");b.type="button";b.className="secondary-btn share-opt";b.textContent="📲 More apps";b.onclick=async()=>{try{await navigator.share({title:p.name||"IDOL X PANEL",text,url});ov.remove();}catch{}};grid.append(b);}
+  ov.querySelector(".share-copy").onclick=async()=>{await sharePanel(p);ov.remove();};
+  const close=()=>ov.remove();
+  ov.querySelector(".pw-close").onclick=close;
+  ov.addEventListener("click",e=>{if(e.target===ov)close();});
+  document.body.append(ov);
 }
 // --- Share-link detail view: /panel/<slug> opens ONLY that panel, like a YouTube video link ---
 let currentDetailId=null;let currentDetailSlug=null;
@@ -346,7 +425,7 @@ function exitDetailMode(pushHome=true,view="home"){
   const d=$("panelDetail");if(d){d.classList.add("hidden");d.innerHTML="";}
   setPanelMeta(null);
   document.documentElement.dataset.view=view;
-  renderTrending();renderApps();
+  renderTrending();renderApps();renderPersonal();
   setBottomNav(view);if(pushHome){const base=location.hostname.endsWith(".pages.dev")?"":SITE_BASE;history.pushState({},"",base+(view==="home"?"/":"/"+view));}
 }
 function playDownloadFill(link){link.classList.remove("is-filling");void link.offsetWidth;link.classList.add("is-filling");setTimeout(()=>link.classList.remove("is-filling"),950);}
@@ -517,7 +596,7 @@ function openPanel(p,push=true){if(push)history.pushState({panel:p.id},"",panelP
 function showPanelDetail(p){
   if(currentDetailId===p.id&&$("panelDetail")&&!$("panelDetail").classList.contains("hidden"))return;
   currentDetailId=p.id;currentDetailSlug=panelBaseSlug(p);
-  enterDetailMode();document.body.classList.toggle("detail-is-app",isApp(p));setBottomNav(isApp(p)?"apps":"panels");setPanelMeta(p);renderTrending();renderApps();
+  enterDetailMode();document.body.classList.toggle("detail-is-app",isApp(p));setBottomNav(isApp(p)?"apps":"panels");setPanelMeta(p);recordRecentView(p);renderTrending();renderApps();renderPersonal();
   let d=$("panelDetail");
   if(!d){d=document.createElement("section");d.id="panelDetail";d.className="panel-detail";$("publicMain").prepend(d);}
   d.className="panel-detail";d.innerHTML="";
@@ -535,12 +614,13 @@ function showPanelDetail(p){
   const row=document.createElement("div");row.className="detail-actions";
   const updHist=updateHistory(p);const dl=document.createElement("a");dl.className="download-btn";dl.textContent=isApp(p)?"⬇ Download APK ↗":(updHist.length?"⬇ Old Download Link ↗":"Download panel ↗");
   wireDownload(dl,p);
-  const share=document.createElement("button");share.type="button";share.className="secondary-btn detail-share";share.textContent="🔗 Copy / Share";
-  share.onclick=()=>sharePanel(p);
+  const share=document.createElement("button");share.type="button";share.className="secondary-btn detail-share";share.textContent="🔗 Share";
+  share.onclick=()=>openShareMenu(p);
+  const fav=favBtn(p,"secondary-btn detail-fav");fav.textContent=isFav(p)?"❤️ Favorited":"🤍 Favorite";
   const {rateBtn,rateForm}=buildRating(p,isApp(p)?"Rating app":"Rating panel");
   rateBtn.classList.add("detail-rate");
   const reportBtn=document.createElement("button");reportBtn.type="button";reportBtn.className="secondary-btn detail-report";reportBtn.textContent="🚨 Report broken link";reportBtn.onclick=()=>openBrokenReport(p);
-  row.append(dl,share,reportBtn,rateBtn,rateForm);
+  row.append(dl,share,fav,reportBtn,rateBtn,rateForm);
   let extraEl=null,updateInfoEl=null;
   if(updHist.length||(isApp(p)&&hasSealed(p,"originalApkUrl"))||p.updateInfo){
     extraEl=document.createElement("div");extraEl.className="detail-actions app-extra-actions";
@@ -616,8 +696,10 @@ function showPanelDetail(p){
     }
   }
   if(!isApp(p)){
+    const toks=new Set(panelBaseSlug(p).split("-").filter(t=>t.length>2));
+    const relScore=x=>panelBaseSlug(x).split("-").filter(t=>toks.has(t)).length*10+(x.category===p.category?5:0)+Math.min(5,(downloadCounts[x.id]||0)/20)+(statusOf(x)==="working"?1:0);
     const rel=panels.filter(x=>!isApp(x)&&x.id!==p.id&&panelBaseSlug(x)!==panelBaseSlug(p))
-      .sort((a,b)=>((b.category===p.category)-(a.category===p.category))||((downloadCounts[b.id]||0)-(downloadCounts[a.id]||0))).slice(0,8);
+      .sort((a,b)=>relScore(b)-relScore(a)).slice(0,8);
     if(rel.length){
       const rsec=document.createElement("section");rsec.className="app-detail-sec related-sec";
       const rh=document.createElement("h2");rh.textContent="Related Panels";rsec.append(rh);
@@ -764,7 +846,7 @@ function buildPanelCard(p,index){
   const image=document.createElement("div");image.className="panel-image";
   if(p.logoUrl){const img=document.createElement("img");img.src=p.logoUrl;img.alt="";img.loading="lazy";img.decoding="async";img.width=512;img.height=512;image.append(img);}
   else{const fallback=document.createElement("span");fallback.className="fallback-x";fallback.textContent="X";image.append(fallback);}
-  if(!isApp(p)){const tag=document.createElement("span");tag.className="panel-tag";tag.textContent=p.category||"PANEL";image.append(tag);}image.append(statusBadge(p));
+  if(!isApp(p)){const tag=document.createElement("span");tag.className="panel-tag";tag.textContent=p.category||"PANEL";image.append(tag);}image.append(statusBadge(p),favBtn(p));
   const yb=ytBadge(p);if(yb)image.append(yb);
   if(activeFilter==="trending"&&!isApp(p)){
     const rank=document.createElement("span");rank.className="panel-rank";
@@ -1233,14 +1315,42 @@ $("appSortFilter")?.addEventListener("change",()=>{appVisible=PAGE_SIZE;renderAp
   const input=$("globalSearchInput"),box=$("globalSearchResults");
   if(!input||!box)return;
   const hide=()=>box.classList.add("hidden");
+  const recentSearches=()=>storeGet("idolx-recent-searches",[]);
+  const saveSearch=q=>{q=q.trim();if(q.length<2)return;storeSet("idolx-recent-searches",[q,...recentSearches().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,6));};
+  function chipRow(label,words){
+    if(!words.length)return;
+    const h=document.createElement("p");h.className="gs-head";h.textContent=label;box.append(h);
+    const row=document.createElement("div");row.className="gs-chips";
+    words.forEach(w=>{const c=document.createElement("button");c.type="button";c.className="gs-chip";c.textContent=w;
+      c.onclick=()=>{input.value=w;run();input.focus();};row.append(c);});
+    box.append(row);
+  }
   function run(){
     const q=input.value.trim().toLowerCase();
     box.replaceChildren();
-    if(q.length<2){hide();return;}
-    const hits=panels.filter(p=>`${p.name||""} ${p.description||""} ${p.category||""} ${p.version||""} ${p.size||""} ${statusMeta(p).label} ${rootLabel(p)}`.toLowerCase().includes(q)).slice(0,9);
+    if(q.length<2){
+      // Suggestions on focus: recent searches + trending names (gaming-store style)
+      chipRow("🕘 Recent searches",recentSearches());
+      chipRow("🔥 Trending searches",[...panels].sort((a,b)=>(downloadCounts[b.id]||0)-(downloadCounts[a.id]||0)).slice(0,6).map(p=>p.name).filter(Boolean));
+      if(box.children.length)box.classList.remove("hidden");else hide();
+      return;
+    }
+    const terms=q.split(/\s+/).filter(Boolean);
+    const score=p=>{
+      const name=(p.name||"").toLowerCase(),hay=`${name} ${p.description||""} ${p.category||""} ${p.version||""} ${p.size||""} ${statusMeta(p).label} ${rootLabel(p)}`.toLowerCase();
+      let sc=0;
+      if(name.startsWith(q))sc+=50; else if(name.includes(q))sc+=30;
+      terms.forEach(t=>{if(name.includes(t))sc+=10;else if(hay.includes(t))sc+=3;});
+      return sc;
+    };
+    const hits=panels.map(p=>[score(p),p]).filter(([sc])=>sc>0)
+      .sort((a,b)=>b[0]-a[0]||(downloadCounts[b[1].id]||0)-(downloadCounts[a[1].id]||0))
+      .slice(0,9).map(([,p])=>p);
     if(!hits.length){
-      const e=document.createElement("p");e.className="gs-empty";e.textContent="No panel or app found for \u201C"+input.value.trim()+"\u201D";
-      box.append(e);box.classList.remove("hidden");return;
+      const e=document.createElement("p");e.className="gs-empty";e.textContent="No panel or app found for \u201C"+input.value.trim()+"\u201D — egula try koro:";
+      box.append(e);
+      chipRow("🔥 Popular",[...panels].sort((a,b)=>(downloadCounts[b.id]||0)-(downloadCounts[a.id]||0)).slice(0,5).map(p=>p.name).filter(Boolean));
+      box.classList.remove("hidden");return;
     }
     hits.forEach(p=>{
       const b=document.createElement("button");b.type="button";b.className="gs-item";b.setAttribute("role","option");
@@ -1252,7 +1362,7 @@ $("appSortFilter")?.addEventListener("change",()=>{appVisible=PAGE_SIZE;renderAp
       txt.append(t,m);
       if(p.logoUrl){const th=document.createElement("img");th.className="gs-thumb";th.src=p.logoUrl;th.alt="";th.loading="lazy";th.decoding="async";th.width=96;th.height=96;th.onerror=()=>th.remove();b.append(th);}
       b.append(badge,txt);
-      b.onclick=()=>{hide();input.blur();openPanel(p);};
+      b.onclick=()=>{saveSearch(input.value);hide();input.blur();openPanel(p);};
       box.append(b);
     });
     box.classList.remove("hidden");
@@ -1279,6 +1389,7 @@ onSnapshot(panelsQuery, snapshot => {
   render();
   renderApps();
   renderTrending();
+  renderPersonal();
   handleDeepLink();
 }, error => {
   panelsLoaded=true;
