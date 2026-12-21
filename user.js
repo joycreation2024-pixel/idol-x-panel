@@ -193,7 +193,14 @@ function renderPersonal(){
 }
 function screenshotsOf(p){
   const raw=Array.isArray(p.screenshots)?p.screenshots:(typeof p.screenshots==="string"?p.screenshots.split(/[\n,]+/):[]);
-  return raw.map(x=>String(x||"").trim()).filter(x=>/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(x)||safeUrl(x)!=="#").slice(0,6);
+  const shots=raw.map(x=>String(x||"").trim()).filter(x=>/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(x)||safeUrl(x)!=="#").slice(0,6);
+  if(shots.length)return shots;
+  // No admin screenshots yet (21 Dec 2026): Play Store-style preview row from
+  // the item's own cover/logo + its YouTube video thumbnail, so every detail
+  // page has a gallery. Admin screenshots replace this automatically.
+  const yt=youtubeVideoId(p.youtubeUrl);
+  return [...new Set([p.coverUrl,p.logoUrl,yt?`https://img.youtube.com/vi/${yt}/hqdefault.jpg`:""]
+    .map(x=>String(x||"").trim()).filter(x=>x&&safeUrl(x)!=="#"))].slice(0,6);
 }
 function openScreenshotLightbox(shots,start=0,name="Screenshot"){
   let i=start;const ov=document.createElement("div");ov.className="shot-lightbox";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label",name+" screenshots");
