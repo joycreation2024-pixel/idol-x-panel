@@ -1311,3 +1311,8 @@ footer,.pro-footer{border-top:1px solid rgba(245,197,66,.16)}
 .footer-disclaimer{max-width:1100px;margin:14px auto 0;padding:12px 16px 0;border-top:1px solid rgba(255,255,255,.08);font-size:12px;line-height:1.6;color:rgba(233,213,255,.72);text-align:center}
 .footer-disclaimer a,.detail-disclaimer a{color:#f5c542;text-decoration:underline}
 .detail-disclaimer{margin:14px 0 0;font-size:12px;line-height:1.6;color:rgba(233,213,255,.72)}
+
+/* Logo always clickable home, above ad/intro overlays */
+.site-header{z-index:10000}
+.brand{position:relative;z-index:10001;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.brand img,.brand span{pointer-events:none}
