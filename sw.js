@@ -4,10 +4,10 @@
    Versioned static assets (?v=...): cache-first, version bump busts.
    Other static: stale-while-revalidate. Public HTML: network-first.
    Never caches Firebase/Auth/API/POST or cross-origin responses. */
-const CACHE = "idolx-static-v33";
+const CACHE = "idolx-static-v34";
 const SHELL = [
   "/admin",
-  "/idol-x-panel/styles.css?v=75",
+  "/idol-x-panel/styles.css?v=76",
   "/idol-x-panel/rewards.js?v=1",
   "/idol-x-panel/admin.js?v=47",
   "/idol-x-panel/putul-sprite.webp?v=2",

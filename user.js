@@ -401,16 +401,28 @@ function findPanelBySlug(q){
 }
 function setPanelMeta(p){
   const set=(sel,val)=>{const el=document.querySelector(sel);if(el&&val)el.setAttribute("content",val);};
+  let sd=document.getElementById("detail-schema");
   if(p){
-    document.title=`${p.name||"Panel"} Download Free Fire OB56 | IDOL X PANEL`;
-    set('meta[property="og:title"]',document.title);
-    const d=p.description||`${p.name||'Panel'} download Free Fire OB56 — IDOL X PANEL official.`;set('meta[name="description"]',d);set('meta[property="og:description"]',d);set('meta[name="twitter:title"]',document.title);set('meta[name="twitter:description"]',d);if(p.logoUrl)set('meta[name="twitter:image"]',p.logoUrl);
-    set('meta[property="og:url"]',panelUrl(p));
-    if(p.logoUrl)set('meta[property="og:image"]',p.logoUrl);
-    const c=document.querySelector('link[rel="canonical"]');if(c)c.href=panelUrl(p);
+    const app=isApp(p),url=panelUrl(p),name=p.name||(app?"Gaming App":"Free Fire Panel");
+    document.title=app?`${name} — Android App Download | IDOL X PANEL`:`${name} — Free Fire Panel Download OB56 | IDOL X PANEL`;
+    const raw=String(p.description||p.about||"").replace(/\s+/g," ").trim();
+    const d=(raw||`${name} download with working status, version information, ratings and safety warnings on IDOL X PANEL.`).slice(0,160);
+    set('meta[property="og:title"]',document.title);set('meta[name="description"]',d);set('meta[property="og:description"]',d);set('meta[name="twitter:title"]',document.title);set('meta[name="twitter:description"]',d);set('meta[property="og:type"]',"website");
+    if(p.logoUrl){set('meta[name="twitter:image"]',p.logoUrl);set('meta[property="og:image"]',p.logoUrl);}
+    set('meta[property="og:url"]',url);
+    const c=document.querySelector('link[rel="canonical"]');if(c)c.href=url;
+    document.querySelectorAll('link[rel="alternate"][hreflang]').forEach(a=>a.href=url);
+    if(!sd){sd=document.createElement("script");sd.type="application/ld+json";sd.id="detail-schema";document.head.appendChild(sd);}
+    const item={"@type":"SoftwareApplication","name":name,"description":d,"url":url,"applicationCategory":"GameApplication","operatingSystem":"Android","inLanguage":"en","publisher":{"@id":SITE_ORIGIN+"/#organization"}};
+    if(p.logoUrl)item.image=p.logoUrl;
+    if(p.version)item.softwareVersion=String(p.version);
+    const upd=p.updatedAt||p.createdAt;const dt=upd&&upd.seconds?new Date(upd.seconds*1000):(upd?new Date(upd):null);
+    if(dt&&!isNaN(dt))item.dateModified=dt.toISOString();
+    sd.textContent=JSON.stringify({"@context":"https://schema.org","@graph":[item,{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":SITE_ORIGIN+"/"},{"@type":"ListItem","position":2,"name":app?"Gaming Apps":"Free Fire Panels","item":SITE_ORIGIN+(app?"/apps":"/panels")},{"@type":"ListItem","position":3,"name":name,"item":url}]}]});
   }else{
+    if(sd)sd.remove();
     document.title=HOME_TITLE;
-    set('meta[property="og:title"]',"IDOL X PANEL — Free Fire Gaming Panels & Updates");
+    set('meta[property="og:title"]',HOME_TITLE);
     set('meta[property="og:url"]',SITE_ORIGIN+"/");
     const c=document.querySelector('link[rel="canonical"]');if(c)c.href=SITE_ORIGIN+"/";
   }
