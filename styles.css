@@ -1321,3 +1321,45 @@ footer,.pro-footer{border-top:1px solid rgba(245,197,66,.16)}
 
 /* Single-login status badge (21 Dec 2026) */
 .user-meta{display:flex;flex-direction:column;line-height:1.15;text-align:left}.user-meta small{font-size:9px;color:#fbbf24;font-weight:700;white-space:nowrap}.user-meta small.verified{color:#4ade80}
+
+/* === Admin putul lamp room (21 Dec 2026) === */
+.lamp-scene{background:
+ radial-gradient(2px 2px at 12% 18%,#fff8 50%,transparent 51%),radial-gradient(1.6px 1.6px at 30% 10%,#ffe27a99 50%,transparent 51%),
+ radial-gradient(2px 2px at 72% 14%,#fff7 50%,transparent 51%),radial-gradient(1.6px 1.6px at 88% 26%,#fff6 50%,transparent 51%),
+ radial-gradient(1.8px 1.8px at 55% 8%,#f5c54288 50%,transparent 51%),radial-gradient(1.5px 1.5px at 20% 34%,#fff5 50%,transparent 51%),
+ radial-gradient(120% 90% at 50% 30%,#3b1c66 0%,#221040 48%,#140a28 78%,#0d0620 100%);transition:background .8s}
+.lamp-on .lamp-scene{background:
+ radial-gradient(120% 95% at 50% 32%,#f5c54266 0%,#6b4a12 34%,#2c1c40 68%,#170d2e 100%)}
+.putul-moon{position:absolute;top:26px;right:30px;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 38% 36%,#fffbe6,#f5d97a 70%);box-shadow:0 0 22px 6px #f5c54255;opacity:.9;transition:opacity .8s}
+.lamp-on .putul-moon{opacity:.35}
+.putul-floor{position:absolute;left:0;right:0;bottom:0;height:86px;background:linear-gradient(#2a1850,#170c30);border-top:2px solid #7b2ff744}
+.putul-rug{position:absolute;left:50%;bottom:16px;width:72%;height:44px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at center,#7b2ff755,#4a1d8f44 55%,transparent 72%);border:2px dashed #f5c54233}
+.lamp-base{bottom:78px}
+.putul{position:absolute;left:0;bottom:44px;width:96px;height:116px;padding:0;background:none;border:0;cursor:pointer;z-index:5;-webkit-tap-highlight-color:transparent;will-change:transform}
+.putul-body{display:block;width:100%;height:100%;transform-origin:50% 92%;animation:putulBreathe 2.6s ease-in-out infinite}
+.putul img{width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 6px 10px #0009)}
+.lamp-on .putul img{filter:drop-shadow(0 6px 14px #f5c54266) brightness(1.06)}
+.putul-shadow{position:absolute;left:14%;right:14%;bottom:-6px;height:12px;border-radius:50%;background:#000a;filter:blur(3px)}
+.putul.running .putul-body{animation:putulRun .34s ease-in-out infinite}
+.putul.waving .putul-body{animation:putulWave .55s ease-in-out infinite}
+.putul.dancing .putul-body{animation:putulDance .5s ease-in-out infinite}
+.putul.peeking .putul-body{animation:putulPeek 1.5s ease-in-out both}
+.putul.sleepy .putul-body{animation:putulSleep 2.2s ease-in-out infinite}
+.putul.kicking .putul-body{animation:putulKick .36s ease-out}
+@keyframes putulBreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.985) translateY(1px)}}
+@keyframes putulRun{0%,100%{transform:translateY(0) rotate(-4deg) scale(1.04,.95)}50%{transform:translateY(-13px) rotate(4deg) scale(.96,1.05)}}
+@keyframes putulWave{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg) translateY(-4px)}}
+@keyframes putulDance{0%,100%{transform:translateY(0) rotate(-8deg) scale(1.05,.94)}50%{transform:translateY(-16px) rotate(8deg) scale(.95,1.06)}}
+@keyframes putulPeek{0%{transform:scale(1)}35%,75%{transform:scale(.82,.9) translateY(8px)}100%{transform:scale(1)}}
+@keyframes putulSleep{0%,100%{transform:scale(1.06,.9) rotate(-3deg)}50%{transform:scale(1.09,.87) rotate(3deg)}}
+@keyframes putulKick{0%{transform:rotate(0)}40%{transform:rotate(-13deg) translateY(-6px)}100%{transform:rotate(0)}}
+.putul-bubble{position:absolute;left:50%;top:-34px;transform:translate(-50%,6px) scale(.8);background:#fff;color:#241040;font:800 12px/1.2 Arial,sans-serif;padding:6px 10px;border-radius:14px;white-space:nowrap;opacity:0;pointer-events:none;transition:.25s cubic-bezier(.34,1.56,.64,1);box-shadow:0 6px 16px #0007;z-index:6}
+.putul-bubble:after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;background:#fff;transform:translateX(-50%) rotate(45deg);border-radius:2px}
+.putul-bubble.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.putul-ball{position:absolute;left:0;bottom:48px;width:30px;height:30px;border-radius:50%;z-index:4;opacity:0;pointer-events:none;background:radial-gradient(circle at 34% 30%,#fff 0 18%,#f5c542 19% 42%,#7b2ff7 43% 68%,#3b1c66 69%);box-shadow:0 5px 9px #0009;transition:opacity .3s}
+.putul-ball.show{opacity:1}
+.putul-spark{position:absolute;left:0;bottom:44px;font-size:22px;z-index:4;opacity:0;pointer-events:none;transition:opacity .3s;filter:drop-shadow(0 0 8px #f5c542)}
+.putul-spark.show{opacity:1;animation:putulFlutter .28s ease-in-out infinite alternate}
+@keyframes putulFlutter{from{margin-top:0}to{margin-top:-9px}}
+@media(max-width:700px){.putul{width:80px;height:97px;bottom:40px}.putul-ball{bottom:44px}.putul-floor{height:74px}.lamp-base{bottom:66px}}
+@media (prefers-reduced-motion:reduce){.putul-body,.putul-spark.show{animation:none}}
