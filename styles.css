@@ -1605,3 +1605,10 @@ body.panel-detail-mode .rewards-section,html.panel-deep-link .rewards-section{di
 @media(max-width:820px){.rewards-section{grid-template-columns:1fr;width:calc(100% - 28px)}.rewards-card{padding:18px}}
 @media(max-width:400px){.referral-row{flex-wrap:wrap}.referral-row input{flex-basis:100%}.member-tier{margin-left:0}}
 @media(prefers-reduced-motion:reduce){.reward-progress i{transition:none!important}}
+
+/* === Apps card logo clear: tiny play badge outside corner, Working badge spaced (21 Dec 2026) === */
+#appGrid .panel-image{overflow:visible}
+#appGrid .panel-image img{border-radius:inherit}
+#appGrid .panel-image .yt-badge{right:-7px;bottom:-7px;width:18px;height:18px;font-size:8px;z-index:5}
+#appGrid .app-status-badge{position:static;margin:10px auto 8px}
+#appGrid .panel-card h3{margin-top:2px}
