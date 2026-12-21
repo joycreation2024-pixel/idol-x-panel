@@ -123,7 +123,7 @@ function updateHistory(p){
 }
 function fmtDate(v){const ms=v?(typeof v.toMillis==="function"?v.toMillis():(typeof v.seconds==="number"?v.seconds*1000:new Date(v).getTime())):0;return ms?new Date(ms).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"";}
 
-// --- features (21 Dec 2026): status/info, broken-link report ---
+// --- features (21 Dec 2026): status/info, screenshots, broken-link report ---
 function itemTime(p){const c=p.updatedAt||p.createdAt;if(!c)return 0;if(typeof c.toMillis==="function")return c.toMillis();if(typeof c.seconds==="number")return c.seconds*1000;const t=new Date(c).getTime();return Number.isFinite(t)?t:0;}
 function statusOf(p){const v=String(p.workingStatus||p.status||"working").toLowerCase();return ["testing","broken"].includes(v)?v:"working";}
 function statusMeta(p){return {working:{icon:"✅",label:"Working",cls:"is-working"},testing:{icon:"🧪",label:"Testing",cls:"is-testing"},broken:{icon:"⛔",label:"Broken",cls:"is-broken"}}[statusOf(p)];}
@@ -131,12 +131,44 @@ function statusBadge(p){const m=statusMeta(p);const b=document.createElement("sp
 function rootLabel(p){return String(p.rootRequired||"no").toLowerCase()==="yes"?"Root required":"No root";}
 function itemFacts(p){const upd=itemTime(p)?fmtDate(p.updatedAt||p.createdAt):"";return [rootLabel(p),p.version?"v"+String(p.version).replace(/^v/i,""):"",p.size||"",upd?"Updated "+upd:""].filter(Boolean).join(" · ");}
 function setBottomNav(view){document.querySelectorAll(".mobile-bottom-nav a[data-bottom-view]").forEach(a=>{const on=a.dataset.bottomView===view;a.classList.toggle("active",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});}
+function screenshotsOf(p){
+  const raw=Array.isArray(p.screenshots)?p.screenshots:(typeof p.screenshots==="string"?p.screenshots.split(/[\n,]+/):[]);
+  return raw.map(x=>String(x||"").trim()).filter(x=>/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(x)||safeUrl(x)!=="#").slice(0,6);
+}
+function openScreenshotLightbox(shots,start=0,name="Screenshot"){
+  let i=start;const ov=document.createElement("div");ov.className="shot-lightbox";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label",name+" screenshots");
+  ov.innerHTML='<button type="button" class="shot-close" aria-label="Close">✕</button><button type="button" class="shot-prev" aria-label="Previous screenshot">‹</button><figure><img alt=""><figcaption></figcaption></figure><button type="button" class="shot-next" aria-label="Next screenshot">›</button>';
+  const img=ov.querySelector("img"),cap=ov.querySelector("figcaption");
+  const paint=()=>{img.src=shots[i];img.alt=name+" screenshot "+(i+1);cap.textContent=(i+1)+" / "+shots.length;ov.querySelector(".shot-prev").disabled=shots.length<2;ov.querySelector(".shot-next").disabled=shots.length<2;};
+  const close=()=>{document.removeEventListener("keydown",key);ov.remove();};
+  const move=d=>{i=(i+d+shots.length)%shots.length;paint();};
+  const key=e=>{if(e.key==="Escape")close();if(e.key==="ArrowLeft")move(-1);if(e.key==="ArrowRight")move(1);};
+  ov.querySelector(".shot-close").onclick=close;ov.querySelector(".shot-prev").onclick=()=>move(-1);ov.querySelector(".shot-next").onclick=()=>move(1);
+  ov.addEventListener("click",e=>{if(e.target===ov)close();});
+  let sx=null;ov.addEventListener("pointerdown",e=>sx=e.clientX);ov.addEventListener("pointerup",e=>{if(sx!==null&&Math.abs(e.clientX-sx)>42)move(e.clientX<sx?1:-1);sx=null;});
+  document.addEventListener("keydown",key);document.body.append(ov);paint();ov.querySelector(".shot-close").focus();
+}
 function buildDetailImage(p){
+  // Old detail layout: plain cover/logo on the left, info on the right.
+  // Screenshots (only if admin added any): Play Store style horizontal row BELOW the cover.
+  const wrap=document.createElement("div");wrap.className="detail-media";
+  const cover=document.createElement("div");cover.className="detail-cover-wrap";
   const img=document.createElement("img");img.decoding="async";img.fetchPriority="high";img.width=960;img.height=540;
   img.src=(isApp(p)&&p.coverUrl)?p.coverUrl:(p.logoUrl||"/idol-x-panel/idol-x-logo.jpg?v=logo3");
   img.alt=(p.name||"IDOL X PANEL")+" cover";if(isApp(p)&&p.coverUrl)img.className="detail-cover";
   img.onerror=()=>{img.onerror=null;img.src="/idol-x-panel/idol-x-logo.jpg?v=logo3";};
-  return img;
+  cover.append(img,statusBadge(p));wrap.append(cover);
+  const shots=screenshotsOf(p);
+  if(shots.length){
+    const row=document.createElement("div");row.className="shot-row";row.setAttribute("aria-label",(p.name||"Item")+" screenshots");
+    shots.forEach((src,i)=>{
+      const b=document.createElement("button");b.type="button";b.className="shot-item";b.setAttribute("aria-label","Screenshot "+(i+1));
+      const t=document.createElement("img");t.src=src;t.alt="";t.loading="lazy";t.decoding="async";t.onerror=()=>b.remove();
+      b.append(t);b.onclick=()=>openScreenshotLightbox(shots,i,p.name||"IDOL X PANEL");row.append(b);
+    });
+    wrap.append(row);
+  }
+  return wrap;
 }
 function buildItemInfo(p){
   const rating=reviewStats[p.id],m=statusMeta(p),upd=itemTime(p)?fmtDate(p.updatedAt||p.createdAt):"",tested=p.lastTestedAt?fmtDate(p.lastTestedAt):"";
