@@ -81,7 +81,7 @@ function setAdminView(user) {
   if (user && !allowed) { message("loginMessage", "This account is not authorized as an administrator.", true); signOut(auth); }
 }
 window.addEventListener("lamp-toggle", e => { lampOn = !!e.detail?.on; setAdminView(currentUser); });
-onAuthStateChanged(auth, user => { currentUser=user; setAdminView(user); if (user && ADMIN_UIDS.includes(user.uid)) { subscribePanels(); subscribeAds(); subscribeSponsors(); loadSponsorSettings(); initProfessionalTools(); } });
+onAuthStateChanged(auth, user => { currentUser=user; setAdminView(user); if (user && ADMIN_UIDS.includes(user.uid)) { subscribePanels(); subscribeUsers(); subscribeAds(); subscribeSponsors(); loadSponsorSettings(); initProfessionalTools(); } });
 
 
 $("loginForm").addEventListener("submit", async e => {
@@ -110,24 +110,29 @@ $("logoutBtn").addEventListener("click", () => signOut(auth));
 
 // ---- Separate admin sections: Panels tab / Apps tab (15 Dec 2026) ----
 function switchAdminTab(tab){
-  const apps=tab==="apps",banners=tab==="banners";
-  $("panelsSection")?.classList.toggle("hidden",apps||banners);
+  const apps=tab==="apps",banners=tab==="banners",users=tab==="users";
+  $("panelsSection")?.classList.toggle("hidden",apps||banners||users);
   $("appsSection")?.classList.toggle("hidden",!apps);
   $("bannersSection")?.classList.toggle("hidden",!banners);
-  $("panelsOnlyTools")?.classList.toggle("hidden",apps||banners); // Sponsor/Ad/platform tools: Panels tab only
-  $("tabPanelsBtn")?.classList.toggle("active",!apps&&!banners);
+  $("usersSection")?.classList.toggle("hidden",!users);
+  $("panelsOnlyTools")?.classList.toggle("hidden",apps||banners||users);
+  $("tabPanelsBtn")?.classList.toggle("active",!apps&&!banners&&!users);
   $("tabAppsBtn")?.classList.toggle("active",apps);
   $("tabBannersBtn")?.classList.toggle("active",banners);
-  $("tabPanelsBtn")?.setAttribute("aria-selected",String(!apps&&!banners));
+  $("tabUsersBtn")?.classList.toggle("active",users);
+  $("tabPanelsBtn")?.setAttribute("aria-selected",String(!apps&&!banners&&!users));
   $("tabAppsBtn")?.setAttribute("aria-selected",String(apps));
   $("tabBannersBtn")?.setAttribute("aria-selected",String(banners));
-  try{history.replaceState(null,"",apps?"#apps":banners?"#banners":"#panels");}catch(e){}
+  $("tabUsersBtn")?.setAttribute("aria-selected",String(users));
+  try{history.replaceState(null,"",apps?"#apps":banners?"#banners":users?"#users":"#panels");}catch(e){}
 }
 $("tabPanelsBtn")?.addEventListener("click",()=>switchAdminTab("panels"));
 $("tabAppsBtn")?.addEventListener("click",()=>switchAdminTab("apps"));
 $("tabBannersBtn")?.addEventListener("click",()=>switchAdminTab("banners"));
+$("tabUsersBtn")?.addEventListener("click",()=>switchAdminTab("users"));
 if(location.hash==="#apps")switchAdminTab("apps");
 if(location.hash==="#banners")switchAdminTab("banners");
+if(location.hash==="#users")switchAdminTab("users");
 
 renderUpdateHistory("panel");renderUpdateHistory("app");
 function subscribePanels() {
@@ -772,3 +777,55 @@ $("bannerForm")?.addEventListener("submit",async e=>{
   $("saveBannerBtn").disabled=false;
   if(ok)resetBannerForm();
 });
+
+// ---- Users / members (21 Dec 2026): total, list, per-user activity ----
+let usersSubscribed=false;
+function fmtUserTime(v){const ms=v?(typeof v.toMillis==="function"?v.toMillis():typeof v.seconds==="number"?v.seconds*1000:new Date(v).getTime()):0;return ms?new Date(ms).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"}):"—";}
+function subscribeUsers(){
+  if(usersSubscribed)return;usersSubscribed=true;
+  onSnapshot(query(collection(db,"users"),orderBy("joinedAt","desc"),limit(500)),snap=>{
+    const users=snap.docs.map(d=>({id:d.id,...d.data()}));
+    if($("userCount"))$("userCount").textContent=users.length;
+    if($("userTotalCount"))$("userTotalCount").textContent=users.length;
+    if($("statTotalUsers"))$("statTotalUsers").textContent=users.length;
+    if($("statUserDownloads"))$("statUserDownloads").textContent=users.reduce((n,u)=>n+(u.totalDownloads||0),0);
+    if($("statUserReviews"))$("statUserReviews").textContent=users.reduce((n,u)=>n+(u.totalReviews||0),0);
+    if($("statUserSubs"))$("statUserSubs").textContent=users.filter(u=>u.subscribedVerified).length;
+    const list=$("userList");if(!list)return;list.innerHTML="";
+    if(!users.length){list.innerHTML='<p class="muted">Ekhono kono member nai — user login korlei ekhane ashbe. (Firestore rules publish kora ache kina check koro.)</p>';return;}
+    users.forEach(u=>{
+      const row=document.createElement("button");row.type="button";row.className="manage-item";row.style.cssText="width:100%;text-align:left;cursor:pointer;color:inherit";
+      const thumb=document.createElement("span");thumb.className="manage-thumb";
+      if(u.photoURL){const img=document.createElement("img");img.src=u.photoURL;img.alt="";img.referrerPolicy="no-referrer";thumb.append(img);}
+      else thumb.textContent=(u.displayName||"M").trim()[0].toUpperCase();
+      const info=document.createElement("span");info.className="manage-info";
+      const b=document.createElement("b");b.textContent=(u.displayName||"Member")+(u.subscribedVerified?" ▶✅":"");
+      const sm=document.createElement("small");
+      sm.textContent=`${u.email||""} · Joined ${fmtUserTime(u.joinedAt)} · Last seen ${fmtUserTime(u.lastSeenAt)}`;
+      const sm2=document.createElement("small");
+      sm2.textContent=`⬇ ${u.totalDownloads||0} downloads · ★ ${u.totalReviews||0} reviews · 💬 ${u.totalComments||0} comments`;
+      info.append(b,sm,sm2);row.append(thumb,info);
+      row.addEventListener("click",()=>showUserActivity(u));
+      list.append(row);
+    });
+  },err=>{const list=$("userList");if(list)list.innerHTML='<p class="muted">Users load hoyni — Firestore rules-e users admin-read publish koro.</p>';console.warn(err);});
+}
+async function showUserActivity(u){
+  $("userDetail")?.classList.remove("hidden");
+  if($("userDetailName"))$("userDetailName").textContent=u.displayName||"Member";
+  if($("userDetailMeta"))$("userDetailMeta").textContent=`${u.email||""} · Joined ${fmtUserTime(u.joinedAt)} · ⬇ ${u.totalDownloads||0} · ★ ${u.totalReviews||0} · 💬 ${u.totalComments||0}${u.subscribedVerified?" · Subscribe verified ✅":""}`;
+  const list=$("userActivityList");if(!list)return;list.innerHTML='<p class="muted">Loading activity...</p>';
+  try{
+    const snap=await getDocs(query(collection(db,"users",u.id,"activity"),orderBy("createdAt","desc"),limit(100)));
+    list.innerHTML="";
+    if(snap.empty){list.innerHTML='<p class="muted">Ekhono kono activity nai.</p>';return;}
+    const icons={download:"⬇",review:"★",comment:"💬",join:"🎉",subscribe:"▶"};
+    snap.docs.forEach(d=>{const x=d.data();const row=document.createElement("div");row.className="manage-item";
+      const ico=document.createElement("span");ico.className="manage-thumb";ico.textContent=icons[x.type]||"•";
+      const info=document.createElement("span");info.className="manage-info";
+      const b=document.createElement("b");b.textContent=x.title||x.type;
+      const sm=document.createElement("small");sm.textContent=[x.panelName,x.detail,fmtUserTime(x.createdAt)].filter(Boolean).join(" · ");
+      info.append(b,sm);row.append(ico,info);list.append(row);});
+    $("userDetail")?.scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(e){list.innerHTML='<p class="muted">Activity load hoyni.</p>';console.warn(e);}
+}

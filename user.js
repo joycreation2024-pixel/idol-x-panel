@@ -2,6 +2,7 @@ import { auth, db, googleProvider } from "./firebase.js";
 import { onAuthStateChanged, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { addDoc, collection, doc, onSnapshot, orderBy, query, where, limit, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 import { ADSENSE_PUBLISHER_ID, ADSENSE_AUTO_ADS_ENABLED } from "./ads-config.js";
+import { ensureMemberProfile, recordActivity } from "./member.js";
 
 const $ = (id) => document.getElementById(id);
 // LOW-PROFILE MODE (18 Dec 2026, user-approved): downloads temporarily paused.
@@ -122,14 +123,13 @@ $("soundToggle").addEventListener("click", () => {
 $("year").textContent = new Date().getFullYear();
 
 $("googleLogin").addEventListener("click", () => { location.href = "/login"; });
-$("userChip").addEventListener("click", async () => {
-  if (confirm("Sign out from IDOL X PANEL?")) await signOut(auth);
-});
+$("userChip").addEventListener("click", () => { location.href = "/profile"; });
 onAuthStateChanged(auth, user => {
   _authReadyResolve(user);
   $("googleLogin").classList.toggle("hidden", !!user);
   $("userChip").classList.toggle("hidden", !user);
   if (user) {
+    ensureMemberProfile(user);
     const name=user.displayName||"Account";$("userName").textContent=name.split(" ")[0];
     const ph=$("userPhoto"),ini=$("userInitial");ini.textContent=(name.trim()[0]||"A").toUpperCase();
     if(user.photoURL){ph.src=user.photoURL;ph.classList.remove("hidden");ini.classList.add("hidden");ph.onerror=()=>{ph.classList.add("hidden");ini.classList.remove("hidden");};}else{ph.removeAttribute("src");ph.classList.add("hidden");ini.classList.remove("hidden");}
@@ -337,7 +337,12 @@ function wireDownload(link,p,field="downloadUrl"){
   }
   const assignedSponsor=sponsors.find(item=>item.status==="active"&&Array.isArray(item.panelIds)&&item.panelIds.includes(p.id));
   const fallbackSealed=downloadSponsorSettings.enabled?downloadSponsorSettings.url:"";
-  const proceed=()=>{
+  const proceed=async()=>{
+    // Login gate re-check (19 Dec audit): every panel/app download path
+    // (card, detail old/new/update-history, original APK, latest row)
+    // funnels through wireDownload, and the final release re-verifies
+    // login so logging out during OTP cannot bypass it.
+    if(!(await requireLoginForDownload()))return;
     // Decode only here: after OTP verification (or the click itself when
     // the panel has no password), never while rendering the page.
     const targetUrl=openSealed(p,field);
@@ -369,7 +374,7 @@ function buildRating(p,label){
   const hint=document.createElement("small");hint.className="field-hint";hint.textContent="Sign in with Google to submit a rating.";
   rateBtn.addEventListener("click",()=>{rateForm.classList.toggle("hidden");rateBtn.setAttribute("aria-expanded",String(!rateForm.classList.contains("hidden")));});
   rateBtn.setAttribute("aria-expanded","false");
-  rateForm.addEventListener("submit",async ev=>{ev.preventDefault();if(!auth.currentUser){toast("Please sign in with Google first.");return;}try{const reviewId=`${p.id}_${auth.currentUser.uid}`;await setDoc(doc(db,"panelReviews",reviewId),{panelId:p.id,panelName:p.name||"Panel",rating:Number(stars.value),comment:comment.value.trim(),uid:auth.currentUser.uid,status:"pending",createdAt:serverTimestamp()},{merge:true});toast("Review submitted for moderation.");rateForm.classList.add("hidden");rateBtn.setAttribute("aria-expanded","false");}catch(err){console.error(err);toast("Could not submit review. Please try again.");}});
+  rateForm.addEventListener("submit",async ev=>{ev.preventDefault();if(!auth.currentUser){toast("Please sign in with Google first.");return;}try{const reviewId=`${p.id}_${auth.currentUser.uid}`;await setDoc(doc(db,"panelReviews",reviewId),{panelId:p.id,panelName:p.name||"Panel",rating:Number(stars.value),comment:comment.value.trim(),uid:auth.currentUser.uid,status:"pending",createdAt:serverTimestamp()},{merge:true});recordActivity("review",`Rated ${p.name||"Panel"} ${stars.value}★`,{panelId:p.id,panelName:p.name,detail:comment.value.trim()});if(comment.value.trim())recordActivity("comment",`Commented on ${p.name||"Panel"}`,{panelId:p.id,panelName:p.name,detail:comment.value.trim()});toast("Review submitted for moderation.");rateForm.classList.add("hidden");rateBtn.setAttribute("aria-expanded","false");}catch(err){console.error(err);toast("Could not submit review. Please try again.");}});
   rateForm.append(stars,comment,submit,hint);
   return {rateBtn,rateForm};
 }
@@ -971,7 +976,7 @@ function renderTrending(){
     grid.append(card);
   });
 }
-async function recordDownloadEvent(panel){try{const key=`idolx-download-${panel.id}`;const last=Number(localStorage.getItem(key)||0);if(Date.now()-last<12*60*60*1000)return;localStorage.setItem(key,String(Date.now()));await addDoc(collection(db,"downloadEvents"),{panelId:panel.id,panelName:String(panel.name||"Panel").slice(0,100),createdAt:serverTimestamp()});}catch(e){console.warn("Download event was not recorded",e);}}
+async function recordDownloadEvent(panel){try{const key=`idolx-download-${panel.id}`;const last=Number(localStorage.getItem(key)||0);if(Date.now()-last<12*60*60*1000)return;localStorage.setItem(key,String(Date.now()));await addDoc(collection(db,"downloadEvents"),{panelId:panel.id,panelName:String(panel.name||"Panel").slice(0,100),uid:auth.currentUser?.uid||"",createdAt:serverTimestamp()});recordActivity("download",`Downloaded ${panel.name||"Panel"}`,{panelId:panel.id,panelName:panel.name});}catch(e){console.warn("Download event was not recorded",e);}}
 
 function setupAdSense() {
   // AdSense is intentionally off until Google approves this site and a valid publisher ID is configured.
