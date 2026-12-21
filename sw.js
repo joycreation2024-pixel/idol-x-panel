@@ -1,14 +1,14 @@
-/* IDOL X PANEL service worker v10 — instant admin open + auto-update.
+/* IDOL X PANEL service worker v13 — instant admin open + auto-update.
    Admin shell HTML: cache-first / stale-while-revalidate (tap -> instant
    splash from cache, fresh HTML fetched in background for next open).
    Versioned static assets (?v=...): cache-first, version bump busts.
    Other static: stale-while-revalidate. Public HTML: network-first.
    Never caches Firebase/Auth/API/POST or cross-origin responses. */
-const CACHE = "idolx-static-v11";
+const CACHE = "idolx-static-v13";
 const SHELL = [
   "/admin",
-  "/idol-x-panel/styles.css?v=56",
-  "/idol-x-panel/admin.js?v=41",
+  "/idol-x-panel/styles.css?v=60",
+  "/idol-x-panel/admin.js?v=42",
   "/admin.webmanifest",
   "/site.webmanifest",
   "/icon-192.png",
