@@ -35,7 +35,17 @@
     if(path.endsWith('/apps')||h==='#apps')return 'apps';
     return 'home';
   }
+  function syncBottomNav(view){
+    // Detail pages keep their parent tab lit: /panel/* -> Panels, /app/* -> Apps.
+    var tab=view==='detail'?(location.pathname.includes('/app/')?'apps':'panels'):view;
+    document.querySelectorAll('.mobile-bottom-nav a[data-bottom-view]').forEach(function(a){
+      var on=a.dataset.bottomView===tab;
+      a.classList.toggle('active',on);
+      if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+    });
+  }
   function setView(view,scroll){
+    syncBottomNav(view);
     if(view==='detail')return;
     document.documentElement.dataset.view=view;
     document.title=TITLES[view]||TITLES.home;

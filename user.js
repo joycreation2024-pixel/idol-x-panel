@@ -630,7 +630,7 @@ function showPanelDetail(p){
 }
 function showPanelNotFound(){
   currentDetailId="__not_found__";
-  enterDetailMode();setPanelMeta(null);
+  enterDetailMode();setBottomNav(location.pathname.includes("/app/")?"apps":"panels");setPanelMeta(null);
   document.title="Panel not found — IDOL X PANEL";
   let d=$("panelDetail");
   if(!d){d=document.createElement("section");d.id="panelDetail";$("publicMain").prepend(d);}
