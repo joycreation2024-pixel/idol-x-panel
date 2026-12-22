@@ -751,7 +751,8 @@ function showPanelDetail(p){
   const {rateBtn,rateForm}=buildRating(p,isApp(p)?"Rating app":"Rating panel");
   rateBtn.classList.add("detail-rate");
   const reportBtn=document.createElement("button");reportBtn.type="button";reportBtn.className="secondary-btn detail-report";reportBtn.textContent="🚨 Report broken link";reportBtn.onclick=()=>openBrokenReport(p);
-  row.append(dl,share,fav,reportBtn,rateBtn,rateForm);
+  const tgBot=document.createElement("a");tgBot.className="secondary-btn detail-tg-bot";tgBot.href="https://t.me/IdolXPanelBot";tgBot.target="_blank";tgBot.rel="noopener";tgBot.textContent="🤖 Telegram Bot ↗";tgBot.title="Telegram bot diye download koro";
+  row.append(dl,tgBot,share,fav,reportBtn,rateBtn,rateForm);
   let extraEl=null,updateInfoEl=null;
   if(updHist.length||(isApp(p)&&hasSealed(p,"originalApkUrl"))||p.updateInfo){
     extraEl=document.createElement("div");extraEl.className="detail-actions app-extra-actions";
@@ -765,7 +766,7 @@ function showPanelDetail(p){
     if(newestInfo){updateInfoEl=document.createElement("p");updateInfoEl.className="detail-desc app-update-info";updateInfoEl.textContent="🆕 "+newestInfo;}
   }
   const socials=document.createElement("div");socials.className="detail-socials social-row";socials.setAttribute("aria-label","IDOL X PANEL social channels");
-  [["YouTube","▶","https://www.youtube.com/@IdolXPanelOfficial"],["WhatsApp Channel","✆","https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q"],["Instagram","◎","https://www.instagram.com/idol_x_panel"],["Telegram","✈","https://t.me/IDOLx_PANEL"]].forEach(([label,icon,href])=>{const a=document.createElement("a");a.href=href;a.target="_blank";a.rel="noopener";a.setAttribute("aria-label",label);a.title=label;a.textContent=icon;socials.append(a);});
+  [["YouTube","▶","https://www.youtube.com/@IdolXPanelOfficial"],["WhatsApp Channel","✆","https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q"],["Instagram","◎","https://www.instagram.com/idol_x_panel"],["Telegram","✈","https://t.me/IDOLx_PANEL"],["Telegram Bot","🤖","https://t.me/IdolXPanelBot"]].forEach(([label,icon,href])=>{const a=document.createElement("a");a.href=href;a.target="_blank";a.rel="noopener";a.setAttribute("aria-label",label);a.title=label;a.textContent=icon;socials.append(a);});
   const follow=document.createElement("p");follow.className="detail-follow";follow.textContent="Follow IDOL X PANEL for new panels & updates:";
   const topbar=document.createElement("div");topbar.className="detail-topbar";topbar.append(back,eyebrow);
   const info=document.createElement("div");info.className="detail-info";info.append(topbar,h,desc,meta);
