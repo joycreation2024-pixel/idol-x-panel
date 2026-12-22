@@ -18,7 +18,7 @@ let pendingDownloadUrl = ""; // sealed (ix1.) value, decoded at Continue click
 let pendingDownloadField = "downloadUrl";
 let pendingDownloadPanel = null;
 let activeFilter = "all";
-let panelsLoaded=false;const PAGE_SIZE=999;let panelVisible=PAGE_SIZE,appVisible=PAGE_SIZE;
+let panelsLoaded=false;const PAGE_SIZE=24;let panelVisible=PAGE_SIZE,appVisible=PAGE_SIZE;
 function skeletonHTML(n=6){return Array.from({length:n},()=>'<div class="skeleton-card" aria-hidden="true"><div class="sk sk-img"></div><div class="sk sk-line w70"></div><div class="sk sk-line"></div><div class="sk sk-btn"></div></div>').join("")+'<span class="sr-only" role="status">Loading...</span>';}
 function loadMoreBtn(id,label,fn){let b=document.getElementById(id);if(!b){b=document.createElement("button");b.id=id;b.type="button";b.className="load-more-btn";b.onclick=fn;}b.textContent=label;return b;}
 let downloadCounts = {};
@@ -202,6 +202,28 @@ function cachedFirestore(key,ttl,fetcher,apply,{lazy=false,onError=null}={}){
   }else promise=run();
   _fsInflight.set(key,promise);
   return promise;
+}
+
+// --- Cloudflare edge public data (22 Dec 2026 migration phase 1) ---
+// One shared /api/public-data response (D1/KV/edge-cached Firestore)
+// replaces per-visitor Firestore reads. Any failure -> null -> the
+// existing direct-Firestore fetcher below runs unchanged. Same-origin
+// only, so the GitHub mirror / local preview simply skip the edge.
+let _edgePayloadPromise=null;
+function edgePayload(){
+  if(_edgePayloadPromise)return _edgePayloadPromise;
+  _edgePayloadPromise=(async()=>{
+    try{
+      if(!/(^|\.)pages\.dev$/.test(location.hostname)&&location.hostname!=="idol-x-panelofficial.pages.dev")return null;
+      const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),4500);
+      const r=await fetch("/api/public-data",{signal:ctl.signal,headers:{accept:"application/json"}});
+      clearTimeout(t);
+      if(!r.ok)return null;
+      const d=await r.json();
+      return d&&Array.isArray(d.panels)?d:null;
+    }catch{return null;}
+  })();
+  return _edgePayloadPromise;
 }
 function panelCacheValue(items){
   return items.map(p=>{
@@ -1205,8 +1227,9 @@ $("continueDownloadLink").addEventListener("click", async e => {
   window.location.assign(dest);
 });
 cachedFirestore("downloadSponsor",FS_CACHE_TTL.settings,async()=>{
-  const snapshot=await getDoc(doc(db,"siteSettings","downloadSponsor"));
-  const data=snapshot.exists()?snapshot.data():null;
+  const edge=await edgePayload();
+  const snapshot=edge?null:await getDoc(doc(db,"siteSettings","downloadSponsor"));
+  const data=edge?(edge.siteSettings?.downloadSponsor||null):(snapshot.exists()?snapshot.data():null);
   return data
     ? { enabled: data.enabled === true, url: !data.url ? "" : (String(data.url).startsWith("ix1.") ? data.url : (safeUrl(data.url) === "#" ? "" : vaultEncode(data.url,"sponsorUrl"))), delaySeconds: Number(data.delaySeconds) || 4 }
     : { enabled: true, url: "ix1.IRAbHCsbf04PFw1TXlhcGEsEBlpYWwoXFlZYSlZENEMIf1AKXD1CNlcLAQoaUQcFV0JDWRBa", delaySeconds: 4 };
@@ -1243,6 +1266,8 @@ function renderAnnouncements(firestoreItems){
   if(items.length)storeSet("idolx-announcements-seen",items.map(n=>n.id).filter(Boolean).slice(0,40));
 }
 cachedFirestore("notices",FS_CACHE_TTL.notices,async()=>{
+  const edge=await edgePayload();
+  if(edge)return edge.notifications||[];
   const snap=await getDocs(query(collection(db,"notifications"),where("status","==","active"),orderBy("createdAt","desc"),limit(20)));
   return snap.docs.map(d=>({id:d.id,...d.data()}));
 },items=>{
@@ -1252,6 +1277,8 @@ cachedFirestore("notices",FS_CACHE_TTL.notices,async()=>{
 
 // Maintenance mode is public-readable; admin.html remains independent and accessible.
 cachedFirestore("maintenance",FS_CACHE_TTL.maintenance,async()=>{
+  const edge=await edgePayload();
+  if(edge)return edge.siteSettings?.maintenance||{};
   const snap=await getDoc(doc(db,"siteSettings","maintenance"));
   return snap.exists()?snap.data():{};
 },d=>{
@@ -1264,9 +1291,10 @@ cachedFirestore("maintenance",FS_CACHE_TTL.maintenance,async()=>{
 // Stats are the quota killer (500+500 docs): cache only aggregates for
 // 6 hours and refresh lazily at idle, never on every page view.
 cachedFirestore("downloadStats",FS_CACHE_TTL.stats,async()=>{
-  const snap=await getDocs(query(collection(db,"downloadEvents"),orderBy("createdAt","desc"),limit(500)));
+  const edge=await edgePayload();
+  const snap=edge?null:await getDocs(query(collection(db,"downloadEvents"),orderBy("createdAt","desc"),limit(500)));
   const counts={},recent={},leaders={},dayAgo=Date.now()-24*60*60*1000;
-  snap.docs.forEach(d=>{const x=d.data();if(x.uid)leaders[x.uid]=(leaders[x.uid]||0)+1;if(!x.panelId)return;counts[x.panelId]=(counts[x.panelId]||0)+1;
+  (edge?(edge.downloadEvents||[]).map(x=>({data:()=>x})):snap.docs).forEach(d=>{const x=d.data();if(x.uid)leaders[x.uid]=(leaders[x.uid]||0)+1;if(!x.panelId)return;counts[x.panelId]=(counts[x.panelId]||0)+1;
     const t=x.createdAt?.toMillis?x.createdAt.toMillis():(x.createdAt?.seconds?x.createdAt.seconds*1000:0);
     if(t>dayAgo)recent[x.panelId]=(recent[x.panelId]||0)+1;});
   return {counts,recent,leaders};
@@ -1275,9 +1303,10 @@ cachedFirestore("downloadStats",FS_CACHE_TTL.stats,async()=>{
   renderTrending();render();renderApps();renderLeaderboard();
 },{lazy:true});
 cachedFirestore("reviewStats",FS_CACHE_TTL.stats,async()=>{
-  const snap=await getDocs(query(collection(db,"panelReviews"),where("status","==","approved"),limit(500)));
+  const edge=await edgePayload();
+  const snap=edge?null:await getDocs(query(collection(db,"panelReviews"),where("status","==","approved"),limit(500)));
   const stats={},leaders={};
-  snap.docs.forEach(d=>{const r=d.data();if(r.uid)leaders[r.uid]=(leaders[r.uid]||0)+1;if(!r.panelId)return;const x=stats[r.panelId]||(stats[r.panelId]={sum:0,count:0,avg:0});x.sum+=Number(r.rating)||0;x.count++;x.avg=x.sum/x.count;});
+  (edge?(edge.panelReviews||[]).map(x=>({data:()=>x})):snap.docs).forEach(d=>{const r=d.data();if(r.uid)leaders[r.uid]=(leaders[r.uid]||0)+1;if(!r.panelId)return;const x=stats[r.panelId]||(stats[r.panelId]={sum:0,count:0,avg:0});x.sum+=Number(r.rating)||0;x.count++;x.avg=x.sum/x.count;});
   return {stats,leaders};
 },agg=>{
   reviewStats=agg?.stats||{};leaderReviews=agg?.leaders||{};
@@ -1373,6 +1402,8 @@ function setupAdSense() {
 }
 setupAdSense();
 cachedFirestore("sponsors",FS_CACHE_TTL.sponsors,async()=>{
+  const edge=await edgePayload();
+  if(edge)return sponsorCacheValue((edge.sponsors||[]).map(x=>sealSponsor({...x})));
   const snapshot=await getDocs(collection(db,"sponsors"));
   return sponsorCacheValue(snapshot.docs.map(d=>sealSponsor({id:d.id,...d.data()})));
 },items=>{
@@ -1380,6 +1411,8 @@ cachedFirestore("sponsors",FS_CACHE_TTL.sponsors,async()=>{
   renderSponsorShowcase();render();
 },{lazy:true});
 cachedFirestore("ads",FS_CACHE_TTL.ads,async()=>{
+  const edge=await edgePayload();
+  if(edge)return edge.advertisements||[];
   const snapshot=await getDocs(collection(db,"advertisements"));
   return snapshot.docs.map(d=>({id:d.id,...d.data()}));
 },items=>{
@@ -1581,6 +1614,8 @@ function applyPanels(items){
   render();renderApps();renderTrending();renderPersonal();handleDeepLink();
 }
 cachedFirestore("panels",FS_CACHE_TTL.panels,async()=>{
+  const edge=await edgePayload();
+  if(edge?.panels?.length)return panelCacheValue(edge.panels.map(p=>sealPanelLinks({...p})));
   const snapshot=await getDocs(query(collection(db,"panels"),orderBy("createdAt","desc")));
   return panelCacheValue(snapshot.docs.map(d=>sealPanelLinks({id:d.id,...d.data()})));
 },applyPanels,{onError:error=>{
