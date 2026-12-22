@@ -94,5 +94,26 @@
   });
   addEventListener('popstate',function(){setView(viewFromLocation(),'top');});
   addEventListener('hashchange',function(){var v=viewFromLocation();if(v!=='detail')setView(v,location.hash==='#trendingSection'?'trendingSection':location.hash==='#about'?'about':'top');});
+
+  // Floating gift/ad widget guard: shrink + move right above bottom nav so it
+  // never covers Telegram/Share/report buttons. Ad stays visible/clickable.
+  function tameFloaters(){
+    document.querySelectorAll('body > div, body > a, body > iframe').forEach(function(el){
+      if(el.id&&/toast|backToTop|panelDetail|publicMain/.test(el.id))return;
+      var cs=getComputedStyle(el);if(cs.position!=='fixed')return;
+      var r=el.getBoundingClientRect();if(r.width<40||r.width>260||r.height<40||r.height>260)return;
+      if(r.bottom<innerHeight-170)return;
+      var txt=(el.textContent||'')+(el.getAttribute&&el.getAttribute('aria-label')||'');
+      var img=el.querySelector&&el.querySelector('img');
+      if(!/🎁|gift|reward/i.test(txt)&&!(img&&/gift|reward/i.test((img.alt||'')+(img.src||''))))return;
+      el.classList.add('ix-ad-float');
+      el.style.setProperty('left','auto','important');
+      el.style.setProperty('right','10px','important');
+      el.style.setProperty('bottom','calc(var(--bottom-nav-h,64px) + 18px)','important');
+      el.style.setProperty('margin','0','important');
+    });
+  }
+  [800,2000,4000,8000].forEach(function(t){setTimeout(tameFloaters,t);});
+  new MutationObserver(function(){clearTimeout(window.__ixFloatT);window.__ixFloatT=setTimeout(tameFloaters,500);}).observe(document.body,{childList:true});
   setView(viewFromLocation(),location.hash==='#trendingSection'?'trendingSection':location.hash==='#about'?'about':null);
 })();
