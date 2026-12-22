@@ -1,0 +1,144 @@
+// Public-data edge layer (22 Dec 2026, Cloudflare migration phase 1).
+// Goal: visitors stop reading Firestore directly (free quota: 50k reads/day).
+// Order of sources, safest first:
+//   1. Cloudflare D1 (env.DB) once bound + synced  -> ~5M row reads/day free
+//   2. Cloudflare KV (env.PUBLIC_CACHE) snapshot if bound
+//   3. Firestore REST, edge-cached 10 min (shared by ALL visitors, so
+//      Firestore sees a handful of reads instead of one set per visitor)
+// Nothing is deleted from Firestore; it stays the source of truth until the
+// owner decides otherwise. The browser client also keeps its direct
+// Firestore fallback if this endpoint is unavailable.
+const FS = "https://firestore.googleapis.com/v1/projects/idol-x-panel/databases/(default)/documents";
+export const ADMIN_EMAIL = "joy.creation2024@gmail.com";
+export const FIREBASE_PROJECT = "idol-x-panel";
+
+function fieldValue(v) {
+  if (!v || typeof v !== "object") return undefined;
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("nullValue" in v) return null;
+  if ("timestampValue" in v) {
+    const ms = Date.parse(v.timestampValue);
+    return Number.isFinite(ms) ? { seconds: Math.floor(ms / 1000), nanoseconds: (ms % 1000) * 1e6 } : v.timestampValue;
+  }
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(fieldValue);
+  if ("mapValue" in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, fieldValue(x)]));
+  return undefined;
+}
+function docToObj(doc) {
+  const o = { id: String(doc.name || "").split("/").pop() };
+  for (const [k, v] of Object.entries(doc.fields || {})) o[k] = fieldValue(v);
+  return o;
+}
+const timeMs = (t) => (t && typeof t.seconds === "number" ? t.seconds * 1000 : Date.parse(t || "") || 0);
+const byNewest = (a, b) => timeMs(b.createdAt) - timeMs(a.createdAt);
+
+async function fsList(collection, pageSize, token) {
+  const url = `${FS}/${collection}?pageSize=${pageSize}`;
+  const init = token
+    ? { headers: { authorization: `Bearer ${token}` } }
+    : { cf: { cacheTtl: 600, cacheTtlByStatus: { "200-299": 600, "404": 60, "500-599": 30 }, cacheEverything: true } };
+  const r = await fetch(url, init);
+  if (!r.ok) throw new Error(`firestore ${collection} ${r.status}`);
+  const d = await r.json();
+  return (d.documents || []).map(docToObj);
+}
+async function fsDoc(path, token) {
+  const init = token
+    ? { headers: { authorization: `Bearer ${token}` } }
+    : { cf: { cacheTtl: 600, cacheEverything: true } };
+  const r = await fetch(`${FS}/${path}`, init);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`firestore ${path} ${r.status}`);
+  return docToObj(await r.json());
+}
+
+// One payload with everything the public pages need, in the exact shapes
+// user.js already consumes from Firestore (timestamps as {seconds}).
+export async function fetchFromFirestore(token) {
+  const [panels, advertisements, sponsors, notifications, downloadEvents, panelReviews, downloadSponsor, maintenance] =
+    await Promise.all([
+      fsList("panels", 200, token),
+      fsList("advertisements", 100, token).catch(() => []),
+      fsList("sponsors", 100, token).catch(() => []),
+      fsList("notifications", 50, token).catch(() => []),
+      fsList("downloadEvents", 500, token).catch(() => []),
+      fsList("panelReviews", 500, token).catch(() => []),
+      fsDoc("siteSettings/downloadSponsor", token).catch(() => null),
+      fsDoc("siteSettings/maintenance", token).catch(() => null),
+    ]);
+  panels.sort(byNewest);
+  notifications.sort(byNewest);
+  downloadEvents.sort(byNewest);
+  return {
+    version: 1,
+    generatedAt: new Date().toISOString(),
+    source: "firestore",
+    panels,
+    advertisements,
+    sponsors,
+    notifications: notifications.filter((n) => n.status === "active").slice(0, 20),
+    downloadEvents: downloadEvents.slice(0, 500),
+    panelReviews: panelReviews.filter((r) => r.status === "approved").slice(0, 500),
+    siteSettings: { downloadSponsor, maintenance },
+  };
+}
+
+export async function readFromD1(env) {
+  if (!env?.DB) return null;
+  try {
+    const row = await env.DB.prepare("SELECT value_json, updated_at FROM public_meta WHERE key = 'public_payload'").first();
+    if (!row?.value_json) return null;
+    const payload = JSON.parse(row.value_json);
+    payload.source = "d1";
+    payload.syncedAt = row.updated_at;
+    return payload;
+  } catch { return null; }
+}
+
+export async function writeToD1(env, payload) {
+  if (!env?.DB) return { stored: false, reason: "no-db-binding" };
+  const now = new Date().toISOString();
+  const stmts = [
+    env.DB.prepare("INSERT INTO public_meta (key, value_json, updated_at) VALUES ('public_payload', ?1, ?2) ON CONFLICT(key) DO UPDATE SET value_json = ?1, updated_at = ?2")
+      .bind(JSON.stringify(payload), now),
+    env.DB.prepare("DELETE FROM public_items"),
+  ];
+  for (const p of payload.panels || []) {
+    stmts.push(env.DB.prepare(
+      "INSERT INTO public_items (id, type, name, category, data_json, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)"
+    ).bind(String(p.id), p.type === "app" ? "app" : "panel", String(p.name || ""), String(p.category || ""), JSON.stringify(p), now));
+  }
+  await env.DB.batch(stmts);
+  return { stored: true, items: (payload.panels || []).length, syncedAt: now };
+}
+
+export async function getPublicPayload(env) {
+  const d1 = await readFromD1(env);
+  if (d1 && Array.isArray(d1.panels) && d1.panels.length) return d1;
+  if (env?.PUBLIC_CACHE) {
+    try {
+      const kv = await env.PUBLIC_CACHE.get("public_payload", "json");
+      if (kv?.panels?.length) { kv.source = "kv"; return kv; }
+    } catch { /* fall through */ }
+  }
+  const payload = await fetchFromFirestore();
+  // Opportunistically warm KV/D1 so the next visitor is edge-served.
+  if (env?.PUBLIC_CACHE) { try { await env.PUBLIC_CACHE.put("public_payload", JSON.stringify(payload), { expirationTtl: 3600 }); } catch {} }
+  return payload;
+}
+
+// Verify a Firebase ID token without any secret: Google's tokeninfo
+// endpoint checks signature + expiry; we additionally pin audience/issuer.
+export async function verifyFirebaseToken(idToken) {
+  if (!idToken || typeof idToken !== "string" || idToken.length > 4096) return null;
+  const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+  if (!r.ok) return null;
+  const c = await r.json();
+  if (c.aud !== FIREBASE_PROJECT) return null;
+  if (!String(c.iss || "").includes("securetoken.google.com/" + FIREBASE_PROJECT)) return null;
+  if (Number(c.exp) * 1000 < Date.now()) return null;
+  return { uid: c.sub || c.user_id || "", email: c.email || "", name: c.name || "", picture: c.picture || "", exp: Number(c.exp) };
+}

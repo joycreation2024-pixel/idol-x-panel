@@ -2,11 +2,13 @@
 // (21 Dec 2026, user order: every panel/app gets its own indexable Google
 // page). Server-renders title/meta/canonical/schema + a <noscript> article
 // into the SPA shell, so Google sees a unique page per item even before JS
-// runs. Item data comes from public Firestore REST, edge-cached for 1 hour
+// runs. Item data comes from public Firestore REST, edge-cached for 6 hours
 // to protect the free quota; if Firestore is unavailable (quota), the page
 // still renders from the slug alone and the SPA takes over for visitors.
 export const ORIGIN = "https://idol-x-panelofficial.pages.dev";
-const FIRESTORE = "https://firestore.googleapis.com/v1/projects/idol-x-panel/databases/(default)/documents/panels?pageSize=100";
+const MASK = ["name","type","description","about","coverUrl","logoUrl","version","size","category","createdAt","updatedAt"]
+  .map(f => "mask.fieldPaths=" + f).join("&");
+const FIRESTORE = "https://firestore.googleapis.com/v1/projects/idol-x-panel/databases/(default)/documents/panels?pageSize=100&" + MASK;
 
 export function esc(s) {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -29,9 +31,15 @@ function fieldValue(v) {
   return undefined;
 }
 // Public panels/apps list, edge-cached. Returns [] when Firestore is down.
-export async function fetchItems() {
+export async function fetchItems(env) {
+  // D1 first once bound+synced (22 Dec 2026 migration); Firestore fallback.
   try {
-    const r = await fetch(FIRESTORE, { cf: { cacheTtl: 3600, cacheEverything: true } });
+    const { readFromD1 } = await import("./public-data.js");
+    const d1 = await readFromD1(env);
+    if (d1?.panels?.length) return d1.panels;
+  } catch {}
+  try {
+    const r = await fetch(FIRESTORE, { cf: { cacheTtl: 21600, cacheTtlByStatus: { "200-299": 21600, "404": 300, "500-599": 60 }, cacheEverything: true } });
     if (!r.ok) return [];
     const d = await r.json();
     return (d.documents || []).map((doc) => {
@@ -57,7 +65,7 @@ function nameFromSlug(slug) {
 }
 export async function renderItemPage(context, type) {
   const slug = decodeURIComponent(context.params.slug || "").toLowerCase();
-  const items = await fetchItems();
+  const items = await fetchItems(context.env);
   const p = findItem(items, slug, type);
   const name = p?.name || nameFromSlug(slug);
   const isApp = type === "app";
@@ -104,6 +112,6 @@ export async function renderItemPage(context, type) {
     .replace(/<body([^>]*)>/, `<body$1>${noscript}`);
   return new Response(html, { headers: {
     "content-type": "text/html; charset=utf-8",
-    "cache-control": "public, max-age=300, s-maxage=3600",
+    "cache-control": "public, max-age=300, s-maxage=21600",
   } });
 }
