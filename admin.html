@@ -2,9 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-<!-- This site is hosted on Netlify. Anyone can build and deploy a site
-     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=64c7345f-9852-4387-a16f-4ee8fe2a0c15
-     Netlify hosting facts for this site: static/SSR served via Netlify Edge. --><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex,nofollow" /><meta name="theme-color" content="#0b0614" />
   <meta name="mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" /><meta name="apple-mobile-web-app-title" content="IDOL X Admin" />
   <link rel="manifest" href="/admin.webmanifest" /><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=logo3" />
@@ -24,8 +22,8 @@ body.ix-ready .admin-header,body.ix-ready .admin-main{animation:ixEnter .55s cub
 @media (prefers-reduced-motion:reduce){#idolSplash,#idolSplash .ix-ring,#idolSplash .ix-bar i,body.ix-ready .admin-header,body.ix-ready .admin-main{animation:none;transition:none}}
 </style>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
-<link rel="preload" href="/idol-x-panel/styles.css?v=67" as="style" />
-<link rel="stylesheet" href="/idol-x-panel/styles.css?v=67" />
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" /><link rel="preload" href="/idol-x-panel/styles.css?v=78" as="style" />
+<link rel="stylesheet" href="/idol-x-panel/styles.css?v=78" />
 </head>
 <body class="admin-body">
   <div id="idolSplash" aria-hidden="true"><div class="ix-ring">X</div><div class="ix-name">IDOL X Admin</div><div class="ix-bar"><i></i></div></div>
@@ -59,7 +57,7 @@ body.ix-ready .admin-header,body.ix-ready .admin-main{animation:ixEnter .55s cub
     </section>
 
     <section class="dashboard hidden" id="dashboard">
-      <div class="dashboard-top"><div><div class="eyebrow"><i></i> CONTROL CENTER</div><h1>Admin <span>Manager</span></h1><p>Panels ar Apps — dui-ta alada section. Publish and manage what appears on your public website.</p></div><button class="secondary-btn small-btn" id="logoutBtn">Sign out</button></div>
+      <div class="dashboard-top"><div><div class="eyebrow"><i></i> CONTROL CENTER</div><h1>Admin <span>Manager</span></h1><p>Panels ar Apps — dui-ta alada section. Publish and manage what appears on your public website.</p></div><button type="button" class="secondary-btn small-btn" id="logoutBtn">Sign out</button></div>
             <div class="admin-tabs" role="tablist" aria-label="Admin sections">
         <button type="button" class="admin-tab active" id="tabPanelsBtn" role="tab" aria-selected="true">🎮 Panels</button>
         <button type="button" class="admin-tab" id="tabAppsBtn" role="tab" aria-selected="false">📱 Apps</button>
@@ -310,6 +308,6 @@ body.ix-ready .admin-header,body.ix-ready .admin-main{animation:ixEnter .55s cub
   <script>(()=>{const panel=document.getElementById("loginPanel"),chain=document.getElementById("lampChain"),ff=panel.querySelector(".lamp-fireflies");(window.requestIdleCallback||((f)=>setTimeout(f,600)))(()=>{for(let i=0;i<22;i++){const d=document.createElement("i");d.style.left=(8+Math.random()*84)+"%";d.style.top=(18+Math.random()*68)+"%";d.style.animationDelay=(Math.random()*4)+"s";ff.append(d);}});let actx=null;const ensureCtx=()=>{if(!actx||actx.state==="closed"){actx=new(window.AudioContext||window.webkitAudioContext)();}return actx;};const playClick=(on)=>{try{const ctx=ensureCtx(),schedule=()=>{try{const t=ctx.currentTime+0.001,dur=on?0.055:0.07,buf=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*dur),ctx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++){const x=i/d.length;d[i]=(Math.random()*2-1)*Math.pow(1-x,2.2);}const src=ctx.createBufferSource();src.buffer=buf;const bp=ctx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=on?3400:2100;bp.Q.value=on?1.1:0.9;const g=ctx.createGain();g.gain.setValueAtTime(on?0.5:0.42,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);src.connect(bp);bp.connect(g);g.connect(ctx.destination);src.start(t);src.stop(t+dur+0.02);const osc=ctx.createOscillator(),og=ctx.createGain();osc.type="triangle";osc.frequency.setValueAtTime(on?1250:820,t);osc.frequency.exponentialRampToValueAtTime(on?640:430,t+0.045);og.gain.setValueAtTime(on?0.16:0.13,t);og.gain.exponentialRampToValueAtTime(0.001,t+0.05);osc.connect(og);og.connect(ctx.destination);osc.start(t);osc.stop(t+0.06);}catch(e){}};if(ctx.state==="running"){schedule();}else{const pr=ctx.resume();if(pr&&pr.then){pr.then(schedule).catch(()=>{});}else{schedule();}}}catch(e){}};const click=(on)=>{playClick(on);try{if(navigator.vibrate)navigator.vibrate(10);}catch(e){}};chain.addEventListener("pointerdown",()=>{try{const ctx=ensureCtx();if(ctx.state!=="running")ctx.resume();}catch(e){}});chain.onclick=()=>{const willOn=!panel.classList.contains("lamp-on");click(willOn);chain.classList.remove("pulling");void chain.offsetWidth;chain.classList.add("pulling");setTimeout(()=>{const on=panel.classList.toggle("lamp-on");chain.setAttribute("aria-pressed",on);panel.querySelector(".lamp-hint").textContent=on?"💡 Abar putul-ke click korle light off hobe":"🐰 Putul-ke click koro — light jalabe";window.dispatchEvent(new CustomEvent("lamp-toggle",{detail:{on}}));},180);};})();</script>
   <script>(()=>{if("serviceWorker"in navigator){navigator.serviceWorker.register("/sw.js").catch(()=>{});}const btn=document.getElementById("installAppBtn");let deferred=null;const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;if(standalone&&btn)btn.classList.add("hidden");window.addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();deferred=e;if(btn&&!standalone)btn.classList.remove("hidden");});if(btn)btn.addEventListener("click",async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice;}catch(_){}deferred=null;btn.classList.add("hidden");});window.addEventListener("appinstalled",()=>{deferred=null;if(btn)btn.classList.add("hidden");});})();</script>
   <script src="/idol-x-panel/putul.js?v=4"></script>
-  <script type="module" src="/idol-x-panel/admin.js?v=46"></script>
+  <script type="module" src="/idol-x-panel/admin.js?v=48"></script>
 </body>
 </html>

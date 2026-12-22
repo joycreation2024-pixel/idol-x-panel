@@ -605,8 +605,24 @@ function safeTextDate(value) {
   try { return value?.toDate ? value.toDate().toLocaleString() : (value ? new Date(value).toLocaleString() : "—"); }
   catch { return "—"; }
 }
+// Cloudflare D1 sync (22 Dec 2026): after any public-data change, ask the
+// edge to refresh its D1/KV copy from Firestore. Fire-and-forget with the
+// admin's own Firebase token; failure changes nothing (Firestore is still
+// source of truth, edge falls back to it). Debounced 4s.
+let _edgeSyncTimer=null;
+function scheduleEdgeSync(){
+  clearTimeout(_edgeSyncTimer);
+  _edgeSyncTimer=setTimeout(async()=>{
+    try{
+      if(!currentUser)return;
+      const token=await currentUser.getIdToken();
+      await fetch("/api/sync",{method:"POST",headers:{authorization:"Bearer "+token}});
+    }catch(e){console.warn("Edge sync skipped",e);}
+  },4000);
+}
 async function logAdminAction(action, target, description, metadata={}) {
   if (!currentUser || !ADMIN_UIDS.includes(currentUser.uid)) return;
+  if(/^(panel|app|advertisement|sponsor|notification|maintenance|banner|review)\./.test(action))scheduleEdgeSync();
   try { await addDoc(collection(db,"adminActivityLogs"), { adminUid: currentUser.uid, action, target: String(target||""), description: String(description||"").slice(0,240), metadata, createdAt: serverTimestamp() }); }
   catch (e) { console.warn("Activity log could not be saved:", e); }
 }
@@ -690,7 +706,7 @@ const DEFAULT_BANNERS_ADMIN=[
  {bannerKey:"whatsapp",theme:"whatsapp",icon:"💬",kicker:"JOIN US",name:"WHATSAPP CHANNEL",subtitle:"Daily Updates, Keys & Passwords First",buttonText:"Join Channel →",targetUrl:"https://whatsapp.com/channel/0029Vb99Lg81CYoOeeqVAu1Q",imageUrl:"/banners/whatsapp.svg",priority:4,status:"active"},
  {bannerKey:"instagram",theme:"instagram",icon:"📸",kicker:"FOLLOW US",name:"INSTAGRAM",subtitle:"@idol_x_panel — Reels & Updates Daily",buttonText:"Follow Now →",targetUrl:"https://www.instagram.com/idol_x_panel",imageUrl:"/banners/instagram.svg",priority:5,status:"active"},
  {bannerKey:"telegram",theme:"telegram",icon:"✈️",kicker:"JOIN US",name:"TELEGRAM",subtitle:"@IDOLx_PANEL — Fast Updates & Files",buttonText:"Join Telegram →",targetUrl:"https://t.me/IDOLx_PANEL",imageUrl:"/banners/telegram.svg",priority:6,status:"active"},
- {bannerKey:"youtube",theme:"youtube",icon:"▶️",kicker:"SUBSCRIBE",name:"YOUTUBE",subtitle:"IDOL X PANEL — Panels & Documentary",buttonText:"Subscribe Now →",targetUrl:"https://youtube.com/@idolxpanel",imageUrl:"/banners/youtube.svg",priority:7,status:"active"}
+ {bannerKey:"youtube",theme:"youtube",icon:"▶️",kicker:"SUBSCRIBE",name:"YOUTUBE",subtitle:"IDOL X PANEL — Panels & Documentary",buttonText:"Subscribe Now →",targetUrl:"https://www.youtube.com/@IdolXPanelOfficial",imageUrl:"/banners/youtube.svg",priority:7,status:"active"}
 ];
 let selectedBannerImage="";
 function mergedBannersAdmin(){
