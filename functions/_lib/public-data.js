@@ -69,14 +69,17 @@ export async function fetchFromFirestore(token) {
       fsDoc("siteSettings/downloadSponsor", token).catch(() => null),
       fsDoc("siteSettings/maintenance", token).catch(() => null),
     ]);
-  panels.sort(byNewest);
+  // Private items never leave the server in public payloads (22 Dec 2026);
+  // unlisted stay so direct links work, client hides them from lists/search.
+  const visiblePanels=panels.filter(p=>String(p.visibility||"public").toLowerCase()!=="private");
+  visiblePanels.sort(byNewest);
   notifications.sort(byNewest);
   downloadEvents.sort(byNewest);
   return {
     version: 1,
     generatedAt: new Date().toISOString(),
     source: "firestore",
-    panels,
+    panels: visiblePanels,
     advertisements,
     sponsors,
     notifications: notifications.filter((n) => n.status === "active").slice(0, 20),

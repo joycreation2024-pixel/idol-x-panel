@@ -6,7 +6,7 @@
 // to protect the free quota; if Firestore is unavailable (quota), the page
 // still renders from the slug alone and the SPA takes over for visitors.
 export const ORIGIN = "https://idol-x-panelofficial.pages.dev";
-const MASK = ["name","type","description","about","coverUrl","logoUrl","version","size","category","createdAt","updatedAt"]
+const MASK = ["name","type","visibility","description","about","coverUrl","logoUrl","version","size","category","createdAt","updatedAt"]
   .map(f => "mask.fieldPaths=" + f).join("&");
 const FIRESTORE = "https://firestore.googleapis.com/v1/projects/idol-x-panel/databases/(default)/documents/panels?pageSize=100&" + MASK;
 
@@ -67,15 +67,16 @@ export async function renderItemPage(context, type) {
   const slug = decodeURIComponent(context.params.slug || "").toLowerCase();
   const items = await fetchItems(context.env);
   const p = findItem(items, slug, type);
-  const name = p?.name || nameFromSlug(slug);
+  const vis = ["unlisted","private"].includes(String(p?.visibility||"public").toLowerCase()) ? String(p.visibility).toLowerCase() : "public";
+  const name = vis==="private" ? "IDOL X PANEL" : (p?.name || nameFromSlug(slug));
   const isApp = type === "app";
   const canonical = p ? `${ORIGIN}/${type}/${itemSlug(p)}` : `${ORIGIN}/${type}/${slug}`;
   const title = isApp
     ? `${name} — Android App Download | IDOL X PANEL`
     : `${name} — Free Fire Panel Download OB56 | IDOL X PANEL`;
-  const rawDesc = String(p?.description || p?.about || "").replace(/\s+/g, " ").trim();
+  const rawDesc = vis==="private" ? "" : String(p?.description || p?.about || "").replace(/\s+/g, " ").trim();
   const desc = (rawDesc || `${name} download on IDOL X PANEL — working status, version, file size, screenshots, ratings and safety warnings. Login and subscribe to download.`).slice(0, 160);
-  const image = p?.coverUrl || p?.logoUrl || `${ORIGIN}/icon-512.png`;
+  const image = (vis==="private" ? "" : (p?.coverUrl || p?.logoUrl)) || `${ORIGIN}/icon-512.png`;
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
@@ -107,6 +108,7 @@ export async function renderItemPage(context, type) {
     "Status: Working", "Root: No root", p?.category ? `Category: ${p.category}` : ""].filter(Boolean).join(" · ");
   const noscript = `<noscript><article><h1>${esc(name)}</h1><p>${esc(desc)}</p><p>${esc(facts)}</p>` +
     `<p><a href="${ORIGIN}/${isApp ? "apps" : "panels"}">Browse all ${isApp ? "gaming apps" : "Free Fire panels"} on IDOL X PANEL</a></p></article></noscript>`;
+  if (vis!=="public") html = html.replace("</head>", `<meta name="robots" content="noindex,nofollow" /></head>`);
   html = html.replace("</head>",
     `<script type="application/ld+json" id="detail-schema">${JSON.stringify(schema)}</script></head>`)
     .replace(/<body([^>]*)>/, `<body$1>${noscript}`);
