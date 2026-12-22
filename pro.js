@@ -23,8 +23,17 @@
 
   // v12: collapse empty ad containers (black gaps) + clean home URL on pages.dev
   if(location.hostname.endsWith('.pages.dev')){document.querySelectorAll('a.brand').forEach(function(a){a.setAttribute('href','/');});}
-  function collapseEmptyAds(){document.querySelectorAll('.third-party-ad-wrap,.adsterra-banner-wrap,.ad-slot-wrap').forEach(function(w){var has=w.querySelector('iframe,img');var h=w.getBoundingClientRect().height;if(!has||h<40)w.classList.add('ad-wrap-empty');else w.classList.remove('ad-wrap-empty');});}
-  setTimeout(collapseEmptyAds,3500);setTimeout(collapseEmptyAds,8000);
+  function collapseEmptyAds(){
+    document.querySelectorAll('.third-party-ad-wrap,.adsterra-banner-wrap,.ad-slot-wrap,.ad-slot,.adsterra-banner-slot,.third-party-ad-slot').forEach(function(w){
+      var media=[].slice.call(w.querySelectorAll('iframe,img,ins,object,embed'));
+      var live=media.some(function(m){var r=m.getBoundingClientRect();return r.height>=24&&r.width>=24;});
+      var text=(w.textContent||'').replace(/ADVERTISEMENT/gi,'').trim();
+      w.classList.toggle('ad-wrap-empty',!live&&!text);
+    });
+  }
+  [600,1800,3500,8000,15000].forEach(function(t){setTimeout(collapseEmptyAds,t);});
+  new MutationObserver(function(){clearTimeout(window.__ixAdT);window.__ixAdT=setTimeout(collapseEmptyAds,400);})
+    .observe(document.body,{childList:true,subtree:true});
 
   // v29 separate views: / = chooser, /panels = only panels, /apps = only apps
   var TITLES={home:'IDOL X PANEL — Free Fire Gaming Panels, Updates & Downloads',panels:'🎮 Free Fire Panels — IDOL X PANEL',apps:'📱 Mod APK / Apps — IDOL X PANEL'};
@@ -51,6 +60,15 @@
     document.title=TITLES[view]||TITLES.home;
     document.querySelectorAll('.nav-cat-panels,.cat-tab-panels').forEach(function(a){a.setAttribute('aria-current',view==='panels'?'page':'false');});
     document.querySelectorAll('.nav-cat-apps,.cat-tab-apps').forEach(function(a){a.setAttribute('aria-current',view==='apps'?'page':'false');});
+    document.querySelectorAll('#mainNav a').forEach(function(a){
+      var href=a.getAttribute('href')||'',on=false;
+      if(view==='panels')on=a.classList.contains('nav-cat-panels');
+      else if(view==='apps')on=a.classList.contains('nav-cat-apps');
+      else if(view==='home')on=(href==='/'||href==='/idol-x-panel/'||href==='/idol-x-panel');
+      a.classList.toggle('active',on);
+      if(on)a.setAttribute('aria-current','page');
+      else if(a.getAttribute('aria-current')==='page')a.removeAttribute('aria-current');
+    });
     if(scroll==='top')window.scrollTo({top:0,behavior:'smooth'});
     else if(scroll){var el=document.getElementById(scroll);if(el)setTimeout(function(){el.scrollIntoView({behavior:'smooth'});},60);}
   }

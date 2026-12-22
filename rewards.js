@@ -69,7 +69,13 @@
     return false;
   }
 
+  function renderBadge() {
+    const tier = tierOf(state.points);
+    const badge = document.querySelector(".member-badge");
+    if (badge) badge.textContent = `${tier.icon} ${tier.name.toUpperCase()} · ${state.points} PTS`;
+  }
   function render() {
+    renderBadge();
     const host = document.getElementById("rewardsCard");
     if (!host) return;
     const tier = tierOf(state.points), next = nextTier(state.points);
@@ -90,8 +96,8 @@
         ${state.streak ? ` · 🔥 ${state.streak} diner streak` : ""}</p>
       <button type="button" class="primary-btn full-btn" id="dailyClaimBtn" ${claimed ? "disabled" : ""}>
         ${claimed ? "✅ Ajker reward neya hoise — kalke abar asho" : "🎁 Ajker +10 Points Nao"}</button>
-      <p class="reward-note">Protidin ashle +10 points, 7 diner streak-e bonus +50.
-        Points ei device-ei thake — badge-er jonno, download/credit na.</p>
+      <p class="reward-note">Protidin ashle +10 points, 7 diner streak e bonus +50.
+        Points ei device ei thake — badge er jonno, download / credit na.</p>
       <div class="referral-box">
         <b>👥 Bondhuke invite koro</b>
         <p class="reward-note">Tomar link diye bondhu ashle se <b>+25 welcome points</b> pabe.</p>
@@ -104,6 +110,7 @@
       </div>`;
 
     host.querySelector("#dailyClaimBtn")?.addEventListener("click", () => {
+      state = load();
       const today = dayKey();
       if (state.lastClaim === today) return;
       state.streak = state.lastClaim === yesterdayKey() ? state.streak + 1 : 1;
@@ -124,11 +131,9 @@
       const wa = "https://wa.me/?text=" + encodeURIComponent(text + " " + link);
       window.open(wa, "_blank", "noopener");
     });
-    // Profile page: show the earned tier next to the MEMBER badge.
-    const badge = document.querySelector(".member-badge");
-    if (badge) badge.textContent = `${tier.icon} ${tier.name.toUpperCase()} · ${state.points} PTS`;
   }
 
   render();
+  addEventListener("storage", e => { if (e.key === KEY) { state = load(); render(); } });
   if (justReferred) setTimeout(() => toast("🎉 Welcome bonus +25 points!"), 600);
 })();

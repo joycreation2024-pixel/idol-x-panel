@@ -250,13 +250,13 @@ let recentViews=storeGet("idolx-recent-views",[]);
 const isFav=p=>favorites.includes(p.id);
 function favBtn(p,cls="fav-btn"){
   const b=document.createElement("button");b.type="button";b.className=cls;b.dataset.favId=p.id;
-  const paint=()=>{const on=isFav(p);b.textContent=on?"❤️":"🤍";b.classList.toggle("is-fav",on);b.setAttribute("aria-pressed",String(on));b.title=on?"Favorite theke soraw":"Favorite e rakho";b.setAttribute("aria-label",(on?"Remove favorite ":"Add favorite ")+(p.name||"item"));};
+  const paint=()=>{const on=isFav(p);b.textContent=on?"❤️":"🤍";b.classList.toggle("is-fav",on);b.setAttribute("aria-pressed",String(on));b.title=on?"Favorite theke sorao":"Favorite e rakho";b.setAttribute("aria-label",(on?"Remove favorite ":"Add favorite ")+(p.name||"item"));};
   paint();
   b.onclick=e=>{e.preventDefault();e.stopPropagation();
     favorites=isFav(p)?favorites.filter(x=>x!==p.id):[p.id,...favorites].slice(0,60);
     storeSet("idolx-favorites",favorites);
     document.querySelectorAll(`[data-fav-id="${CSS.escape(p.id)}"]`).forEach(x=>{const on=isFav(p);x.textContent=x.classList.contains("detail-fav")?(on?"❤️ Favorited":"🤍 Favorite"):(on?"❤️":"🤍");x.classList.toggle("is-fav",on);x.setAttribute("aria-pressed",String(on));});
-    toast(isFav(p)?"Favorite e add hoilo ❤️":"Favorite theke sorano hoilo");
+    toast(isFav(p)?"Favorite e add hoise ❤️":"Favorite theke sorano hoise");
     renderPersonal();
   };
   return b;
@@ -614,7 +614,7 @@ function openPasswordGate(p,onOk){
   if(DOWNLOADS_PAUSED){toast(DOWNLOADS_PAUSED_TEXT);return;}
   document.querySelector(".pw-overlay")?.remove();
   const ov=document.createElement("div");ov.className="pw-overlay";
-  ov.innerHTML=`<div class="pw-card" role="dialog" aria-modal="true"><span class="pw-notch"></span><button class="pw-close" aria-label="Close">✕</button><h2 class="pw-title">Let's verify your download</h2><p class="pw-sub">Video-te deya 4-digit password-ta dao.<br>It'll auto-verify once entered.<br><b>${(p.name||"").replace(/</g,"&lt;")}</b></p><div class="pw-stage"><div class="pw-boxes">${"<input inputmode='numeric' maxlength='1' aria-label='Password digit'>".repeat(4)}</div><div class="pw-success"><span class="pw-ring"></span><span class="pw-check">✓</span><b>Verified &amp; Secured 🛡️</b></div></div><input class="pw-text hidden" placeholder="Password" autocomplete="off"><p class="pw-msg"></p><button class="primary-btn full-btn pw-verify hidden">Verify & Download ↗</button><small>Password na janle video-ta dekho 👀</small></div>`;
+  ov.innerHTML=`<div class="pw-card" role="dialog" aria-modal="true"><span class="pw-notch"></span><button class="pw-close" aria-label="Close">✕</button><h2 class="pw-title">Let's verify your download</h2><p class="pw-sub">Video te deya 4-digit password-ta dao.<br>It'll auto-verify once entered.<br><b>${(p.name||"").replace(/</g,"&lt;")}</b></p><div class="pw-stage"><div class="pw-boxes">${"<input inputmode='numeric' maxlength='1' aria-label='Password digit'>".repeat(4)}</div><div class="pw-success"><span class="pw-ring"></span><span class="pw-check">✓</span><b>Verified &amp; Secured 🛡️</b></div></div><input class="pw-text hidden" placeholder="Password" autocomplete="off"><p class="pw-msg"></p><button class="primary-btn full-btn pw-verify hidden">Verify & Download ↗</button><small>Password na janle video ta dekho 👀</small></div>`;
   document.body.append(ov);
   const boxes=[...ov.querySelectorAll(".pw-boxes input")],text=ov.querySelector(".pw-text"),msg=ov.querySelector(".pw-msg"),card=ov.querySelector(".pw-card");
   let useText=false;
@@ -1326,7 +1326,7 @@ function renderLeaderboard(){
   Object.entries(leaderReviews).forEach(([uid,n])=>{for(let i=0;i<n;i++)add(uid,25,"reviews");});
   const ranked=[...scores.values()].sort((a,b)=>b.score-a.score||b.downloads-a.downloads);
   host.replaceChildren();
-  if(!ranked.length){const e=document.createElement("p");e.className="muted";e.textContent="Ekhono keu rank-e nai — login kore prothom download/review korlei tomar naam uthbe 🏆";host.append(e);return;}
+  if(!ranked.length){const e=document.createElement("p");e.className="muted";e.textContent="Ekhono keu rank e nai — login kore prothom download / review korlei tomar naam uthbe 🏆";host.append(e);return;}
   const me=auth.currentUser?.uid||"";
   const row=(x,rank)=>{
     const r=document.createElement("div");r.className="leader-row"+(x.uid===me?" is-me":"");

@@ -1640,3 +1640,45 @@ body.panel-detail-mode .rewards-section,html.panel-deep-link .rewards-section{di
 .ad-slot iframe,.adsterra-banner-slot iframe,.third-party-ad-slot iframe{position:relative!important;z-index:1!important;max-height:300px}
 .site-header:not(.admin-header),.mobile-bottom-nav{pointer-events:auto}
 button,a,input,select{position:relative}
+
+/* === P0/P1 audit fixes (22 Dec 2026) === */
+/* Desktop pill never covers footer/content; mobile bar unchanged. */
+@media(min-width:821px){
+  body:not(.admin-body){padding-bottom:118px}
+  body:not(.admin-body) footer{padding-bottom:34px}
+  .mobile-bottom-nav{bottom:12px}
+}
+/* Sidebar/drawer active state (was aria-only, invisible). */
+.site-header:not(.admin-header) .nav-links a.active,
+.site-header:not(.admin-header) .nav-links a[aria-current="page"]{
+  background:linear-gradient(110deg,rgba(124,58,237,.55),rgba(168,85,247,.30) 55%,rgba(245,197,66,.22));
+  color:#fff;border:1px solid rgba(245,197,66,.45);
+  box-shadow:inset 3px 0 0 #f5c542,0 8px 22px rgba(124,58,237,.28)}
+/* Filter selects: even rows, no chevron/text collision, tidy truncation. */
+.filter-row{flex-wrap:wrap;align-items:stretch}
+.filter-row .select-pill{flex:1 1 168px;min-width:min(168px,100%);max-width:100%}
+.select-pill select{width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;padding-right:2px}
+.select-icon,.select-chevron{flex:0 0 auto}
+@media(max-width:700px){
+  .filter-row .filter-tabs{flex:1 1 100%}
+  .filter-row .select-pill{flex:1 1 calc(50% - 6px);min-width:0}
+  .filter-row .select-pill:last-child{flex-basis:100%}
+}
+/* Search: no hover/focus jump, stable dropdown. */
+.global-search,.global-search:hover,.global-search:focus-within{transform:none!important}
+.gs-results:not(.hidden){animation:none!important;transform:none!important;scrollbar-gutter:stable}
+.gs-item:hover,.gs-item:focus-visible{transform:none!important}
+.gs-text{flex:1;min-width:0}
+.gs-text small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gs-badge{flex:0 0 auto}
+/* Truncation: titles wrap to 2 lines, meta ellipsizes cleanly. */
+.panel-card h3,.mini-name,.leader-main b,.app-latest-text b{overflow-wrap:anywhere}
+.mini-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;min-height:34px}
+.panel-card p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.item-facts,.panel-rating-meta,.app-cat-line{max-width:100%}
+.detail-title,.panel-detail h1{overflow-wrap:anywhere;text-wrap:balance}
+/* Empty ads collapse fully (JS adds .ad-wrap-empty). */
+.ad-wrap-empty{display:none!important;margin:0!important;padding:0!important;min-height:0!important}
+.ad-slot:empty,.adsterra-banner-slot:empty,.third-party-ad-slot:empty{min-height:0;margin:0;padding:0}
+/* Banglish readability spacing. */
+.reward-note,.pw-sub,.detail-disclaimer,.footer-disclaimer{word-spacing:.04em;line-height:1.65}
