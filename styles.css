@@ -1633,3 +1633,10 @@ body.panel-detail-mode .rewards-section,html.panel-deep-link .rewards-section{di
   .global-search{left:10px;right:10px}
 }
 @media(prefers-reduced-motion:reduce){.gs-clear{transition:none!important}}
+
+/* Ads contained: never cover site buttons/nav (22 Dec) */
+.ad-slot-wrap,.adsterra-banner-wrap,.third-party-ad-wrap{position:relative;z-index:1;isolation:isolate;overflow:hidden;contain:layout paint}
+.ad-slot,.adsterra-banner-slot,.third-party-ad-slot{position:relative;z-index:1;overflow:hidden;max-height:320px}
+.ad-slot iframe,.adsterra-banner-slot iframe,.third-party-ad-slot iframe{position:relative!important;z-index:1!important;max-height:300px}
+.site-header:not(.admin-header),.mobile-bottom-nav{pointer-events:auto}
+button,a,input,select{position:relative}

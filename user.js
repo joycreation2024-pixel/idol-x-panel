@@ -18,7 +18,7 @@ let pendingDownloadUrl = ""; // sealed (ix1.) value, decoded at Continue click
 let pendingDownloadField = "downloadUrl";
 let pendingDownloadPanel = null;
 let activeFilter = "all";
-let panelsLoaded=false;const PAGE_SIZE=24;let panelVisible=PAGE_SIZE,appVisible=PAGE_SIZE;
+let panelsLoaded=false;const PAGE_SIZE=999;let panelVisible=PAGE_SIZE,appVisible=PAGE_SIZE;
 function skeletonHTML(n=6){return Array.from({length:n},()=>'<div class="skeleton-card" aria-hidden="true"><div class="sk sk-img"></div><div class="sk sk-line w70"></div><div class="sk sk-line"></div><div class="sk sk-btn"></div></div>').join("")+'<span class="sr-only" role="status">Loading...</span>';}
 function loadMoreBtn(id,label,fn){let b=document.getElementById(id);if(!b){b=document.createElement("button");b.id=id;b.type="button";b.className="load-more-btn";b.onclick=fn;}b.textContent=label;return b;}
 let downloadCounts = {};
