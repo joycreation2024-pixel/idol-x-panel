@@ -1693,3 +1693,18 @@ button,a,input,select{position:relative}
 @media(max-width:820px){.shot-generated{width:132px;height:222px;flex-basis:132px}}
 /* Speed: skip offscreen rendering */
 .panel-card,.app-card,.mini-card{content-visibility:auto;contain-intrinsic-size:auto 320px}
+
+/* Per-panel generated thumbnail fallback (22 Dec) */
+.fallback-thumb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:14px;text-align:center;overflow:hidden;background:radial-gradient(circle at 78% 12%,hsla(var(--fh,275),95%,72%,.55),transparent 42%),radial-gradient(circle at 12% 92%,rgba(245,197,66,.34),transparent 46%),linear-gradient(135deg,hsl(var(--fh,275),72%,24%),#160b2b 58%,hsl(calc(var(--fh,275) + 35),80%,18%))}
+.fallback-thumb:before{content:"";position:absolute;inset:-40%;background:repeating-linear-gradient(115deg,transparent 0 26px,rgba(255,255,255,.045) 26px 28px);transform:rotate(4deg)}
+.ft-glow{position:absolute;width:46%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(245,197,66,.5),transparent 68%);filter:blur(6px)}
+.ft-init{position:relative;font-family:Orbitron,Inter,system-ui,sans-serif;font-size:clamp(34px,7vw,58px);font-weight:900;letter-spacing:.04em;line-height:1;background:linear-gradient(180deg,#fff,#f5c542 58%,#b45309);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 14px rgba(0,0,0,.55))}
+.ft-name{position:relative;max-width:92%;color:#fff;font-size:clamp(10px,2.4vw,14px);font-weight:800;line-height:1.25;text-shadow:0 2px 8px #000}
+.ft-brand{position:relative;font-style:normal;color:#f5c542;font-size:8px;font-weight:900;letter-spacing:.28em}
+.trending-card-image{position:relative}
+.trending-card-image .ft-init{font-size:clamp(28px,6vw,44px)}
+.app-icon{position:relative;overflow:hidden}
+.app-icon .fallback-thumb{padding:6px}.app-icon .ft-name,.app-icon .ft-brand{display:none}.app-icon .ft-init{font-size:30px}
+.item-facts{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.panel-meta{flex-wrap:wrap;gap:4px 10px}
+.trending-card .item-facts{white-space:normal}

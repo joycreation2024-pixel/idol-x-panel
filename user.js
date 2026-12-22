@@ -989,12 +989,25 @@ function sortedPanels(){
   }
   return shown;
 }
+function fallbackThumb(p){
+  const name=String(p.name||"Idol X Panel").trim();
+  const words=name.replace(/[^a-zA-Z0-9 ]/g," ").split(/\s+/).filter(w=>w&&!/^(the|a|an|of|mod|panel|new|version)$/i.test(w));
+  const initials=((words[0]?.[0]||"I")+(words[1]?.[0]||words[0]?.[1]||"X")).toUpperCase();
+  let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))%360;
+  const el=document.createElement("span");el.className="fallback-thumb";
+  el.style.setProperty("--fh",String(255+(h%70)));
+  el.innerHTML=`<i class="ft-glow"></i><b class="ft-init"></b><small class="ft-name"></small><em class="ft-brand">IDOL X PANEL</em>`;
+  el.querySelector(".ft-init").textContent=initials;
+  el.querySelector(".ft-name").textContent=name.length>34?name.slice(0,33)+"…":name;
+  return el;
+}
 function buildPanelCard(p,index){
   const card=document.createElement("article");card.className="panel-card card-enter";
   card.style.setProperty("--i",String(Math.min(index,11)));
   const image=document.createElement("div");image.className="panel-image";
-  if(p.logoUrl){const img=document.createElement("img");img.src=p.logoUrl;img.alt="";img.loading="lazy";img.decoding="async";img.width=512;img.height=512;image.append(img);}
-  else{const fallback=document.createElement("span");fallback.className="fallback-x";fallback.textContent="X";image.append(fallback);}
+  const realThumb=p.coverUrl||p.logoUrl;
+  if(realThumb){const img=document.createElement("img");img.src=realThumb;img.alt="";img.loading="lazy";img.decoding="async";img.width=512;img.height=512;img.onerror=()=>img.replaceWith(fallbackThumb(p));image.append(img);}
+  else image.append(fallbackThumb(p));
   if(!isApp(p)){const tag=document.createElement("span");tag.className="panel-tag";tag.textContent=cleanCategory(p);image.append(tag);}
   const badge=statusBadge(p);
   if(isApp(p)){badge.classList.add("status-badge-inline","app-status-badge");card.append(favBtn(p,"fav-btn app-fav-btn"));}
@@ -1387,13 +1400,12 @@ function renderTrending(){
     image.className="trending-card-image";
     const showFallback=()=>{
       image.replaceChildren();
-      const fallback=document.createElement("span");
-      fallback.className="fallback-x";fallback.textContent="X";image.append(fallback);
+      image.append(fallbackThumb(p));
     };
-    if(p.logoUrl){
+    if(p.coverUrl||p.logoUrl){
       const img=document.createElement("img");
       // Match Latest Panels: use the stored logo URL directly (safeUrl rejects some valid storage URLs).
-      img.src=p.logoUrl;img.alt=(p.name||"Panel")+" logo";img.loading="lazy";img.decoding="async";
+      img.src=p.coverUrl||p.logoUrl;img.alt=(p.name||"Panel")+" logo";img.loading="lazy";img.decoding="async";
       img.onerror=showFallback;
       image.append(img);
     }else showFallback();
@@ -1446,8 +1458,8 @@ cachedFirestore("ads",FS_CACHE_TTL.ads,async()=>{
 function appTime(p){const c=p.updatedAt||p.createdAt;if(!c)return 0;if(typeof c.toMillis==="function")return c.toMillis();if(typeof c.seconds==="number")return c.seconds*1000;const t=new Date(c).getTime();return Number.isFinite(t)?t:0;}
 function appIconEl(p,cls){
   const box=document.createElement("span");box.className=cls;
-  if(p.logoUrl){const img=document.createElement("img");img.src=p.logoUrl;img.alt="";img.loading="lazy";img.decoding="async";img.width=512;img.height=512;img.onerror=()=>{box.replaceChildren();const x=document.createElement("span");x.className="fallback-x";x.textContent="X";box.append(x);};box.append(img);}
-  else{const x=document.createElement("span");x.className="fallback-x";x.textContent="X";box.append(x);}
+  if(p.logoUrl){const img=document.createElement("img");img.src=p.logoUrl;img.alt="";img.loading="lazy";img.decoding="async";img.width=512;img.height=512;img.onerror=()=>{box.replaceChildren(fallbackThumb(p));};box.append(img);}
+  else box.append(fallbackThumb(p));
   return box;
 }
 function appMetaText(p){
