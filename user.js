@@ -126,6 +126,9 @@ function fmtDate(v){const ms=v?(typeof v.toMillis==="function"?v.toMillis():(typ
 
 // --- features (21 Dec 2026): status/info, screenshots, broken-link report ---
 function itemTime(p){const c=p.updatedAt||p.createdAt;if(!c)return 0;if(typeof c.toMillis==="function")return c.toMillis();if(typeof c.seconds==="number")return c.seconds*1000;const t=new Date(c).getTime();return Number.isFinite(t)?t:0;}
+function visibilityOf(p){const v=String(p.visibility||"public").toLowerCase();return ["unlisted","private"].includes(v)?v:"public";}
+const isPublicItem=p=>visibilityOf(p)==="public";
+const publicItems=()=>panels.filter(isPublicItem);
 function statusOf(p){const v=String(p.workingStatus||p.status||"working").toLowerCase();return ["testing","broken"].includes(v)?v:"working";}
 function statusMeta(p){return {working:{icon:"✅",label:"Working",cls:"is-working"},testing:{icon:"🧪",label:"Testing",cls:"is-testing"},broken:{icon:"⛔",label:"Broken",cls:"is-broken"}}[statusOf(p)];}
 function statusBadge(p){const m=statusMeta(p);const b=document.createElement("span");b.className="status-badge "+m.cls;b.textContent=m.icon+" "+m.label;b.title="Working status: "+m.label;return b;}
@@ -301,9 +304,9 @@ function personalSection(id,title,items,clearFn){
 function renderPersonal(){
   if(!$("publicMain")||!panels.length)return;
   const byId=new Map(panels.map(p=>[p.id,p]));
-  personalSection("favoritesSection","❤️ My Favorites",favorites.map(id=>byId.get(id)).filter(Boolean),
+  personalSection("favoritesSection","❤️ My Favorites",favorites.map(id=>byId.get(id)).filter(p=>p&&isPublicItem(p)),
     ()=>{favorites=[];storeSet("idolx-favorites",favorites);renderPersonal();render();renderApps();});
-  personalSection("recentSection","🕘 Recently Viewed",recentViews.filter(id=>id!==currentDetailId).map(id=>byId.get(id)).filter(Boolean),
+  personalSection("recentSection","🕘 Recently Viewed",recentViews.filter(id=>id!==currentDetailId).map(id=>byId.get(id)).filter(p=>p&&isPublicItem(p)),
     ()=>{recentViews=[];storeSet("idolx-recent-views",recentViews);renderPersonal();});
 }
 function screenshotsOf(p){
@@ -450,6 +453,7 @@ function paintUserStatus(user, verified) {
 }
 onAuthStateChanged(auth, async user => {
   _authReadyResolve(user);
+  if(user&&currentDetailId==="__not_found__"&&panels.length)handleDeepLink();
   renderLeaderboard();
   $("googleLogin").classList.toggle("hidden", !!user);
   $("userChip").classList.toggle("hidden", !user);
@@ -742,6 +746,7 @@ function buildRating(p,label){
 }
 function openPanel(p,push=true){if(push)history.pushState({panel:p.id},"",panelPath(p));showPanelDetail(p);}
 function showPanelDetail(p){
+  if(visibilityOf(p)==="private"&&auth.currentUser?.email!==SUBSCRIBE_GATE_ADMIN){showPanelNotFound();return;}
   if(currentDetailId===p.id&&$("panelDetail")&&!$("panelDetail").classList.contains("hidden"))return;
   currentDetailId=p.id;currentDetailSlug=panelBaseSlug(p);
   enterDetailMode();document.body.classList.toggle("detail-is-app",isApp(p));setBottomNav(isApp(p)?"apps":"panels");setPanelMeta(p);recordRecentView(p);renderTrending();renderApps();renderPersonal();
@@ -834,7 +839,7 @@ function showPanelDetail(p){
         a.textContent=label+" ↗";a.href=safeUrl(u);a.target="_blank";a.rel="noopener noreferrer";ssec.append(a);});
       d.append(ssec);
     }
-    const related=panels.filter(x=>isApp(x)&&x.id!==p.id&&panelBaseSlug(x)!==panelBaseSlug(p))
+    const related=panels.filter(x=>isPublicItem(x)&&isApp(x)&&x.id!==p.id&&panelBaseSlug(x)!==panelBaseSlug(p))
       .sort((a,b)=>((downloadCounts[b.id]||0)-(downloadCounts[a.id]||0))||(appTime(b)-appTime(a))).slice(0,12);
     if(related.length){
       const rsec=document.createElement("section");rsec.className="app-detail-sec";
@@ -847,7 +852,7 @@ function showPanelDetail(p){
   if(!isApp(p)){
     const toks=new Set(panelBaseSlug(p).split("-").filter(t=>t.length>2));
     const relScore=x=>panelBaseSlug(x).split("-").filter(t=>toks.has(t)).length*10+(x.category===p.category?5:0)+Math.min(5,(downloadCounts[x.id]||0)/20)+(statusOf(x)==="working"?1:0);
-    const rel=panels.filter(x=>!isApp(x)&&x.id!==p.id&&panelBaseSlug(x)!==panelBaseSlug(p))
+    const rel=panels.filter(x=>isPublicItem(x)&&!isApp(x)&&x.id!==p.id&&panelBaseSlug(x)!==panelBaseSlug(p))
       .sort((a,b)=>relScore(b)-relScore(a)).slice(0,8);
     if(rel.length){
       const rsec=document.createElement("section");rsec.className="app-detail-sec related-sec";
@@ -879,6 +884,7 @@ function handleDeepLink(){
   if(!q){if(currentDetailId)exitDetailMode(false);return;}
   if(!panels.length)return; // still loading: early <html> class keeps the list hidden
   const p=findPanelBySlug(q);
+  if(p&&visibilityOf(p)==="private"&&!auth.currentUser){Promise.race([authReady,new Promise(r=>setTimeout(r,3500))]).then(()=>{if(deepLinkQuery()===q)showPanelDetail(p);});return;}
   if(p)showPanelDetail(p);else if(currentDetailId!=="__not_found__")showPanelNotFound();
 }
 window.addEventListener("popstate",handleDeepLink);
@@ -964,7 +970,7 @@ const panelSearchQuery=(new URLSearchParams(location.search).get("q")||"").trim(
 function sortedPanels(){
   const category=$("categoryFilter")?.value||"all";const status=$("statusFilter")?.value||"all";
   const terms=panelSearchQuery.toLowerCase().split("|").map(s=>s.trim()).filter(Boolean);
-  let shown=panels.filter(p=>!isApp(p)).filter(p=>{
+  let shown=panels.filter(p=>isPublicItem(p)&&!isApp(p)).filter(p=>{
     if(category!=="all"&&cleanCategory(p)!==category)return false;
     if(status!=="all"&&statusOf(p)!==status)return false;
     if(!terms.length)return true;
@@ -1050,7 +1056,7 @@ function render(animate=false){
   const meta=tabMeta(),count=$("resultCount");
   const visible=shown.slice(0,panelVisible);
   if(count)count.textContent=panels.length?`Showing ${visible.length} of ${shown.length} panels · ${meta.label}`:"";
-  $("emptyState").classList.toggle("hidden",shown.length!==0||panels.filter(p=>!isApp(p)).length===0);
+  $("emptyState").classList.toggle("hidden",shown.length!==0||panels.filter(p=>isPublicItem(p)&&!isApp(p)).length===0);
   const swap=()=>{
     const frag=document.createDocumentFragment();
     visible.forEach((p,i)=>frag.append(buildPanelCard(p,i)));
@@ -1381,7 +1387,7 @@ function renderTrending(){
   if(!section||!grid)return;
   grid.replaceChildren();
   const top=[...panels]
-    .filter(p=>!isApp(p)&&p.id!==currentDetailId&&panelBaseSlug(p)!==currentDetailSlug&&(downloadCounts[p.id]||0)>0)
+    .filter(p=>isPublicItem(p)&&!isApp(p)&&p.id!==currentDetailId&&panelBaseSlug(p)!==currentDetailSlug&&(downloadCounts[p.id]||0)>0)
     .sort((a,b)=>(downloadCounts[b.id]||0)-(downloadCounts[a.id]||0))
     .slice(0,6);
 
@@ -1530,7 +1536,7 @@ function renderAppShowcase(apps){
 function renderApps(){
   const grid=$("appGrid");
   if(!panelsLoaded){if(grid&&!grid.querySelector(".skeleton-card"))grid.innerHTML=skeletonHTML();return;}
-  const apps=panels.filter(isApp);
+  const apps=panels.filter(p=>isPublicItem(p)&&isApp(p));
   renderAppShowcase(apps);
   if(!grid)return;
   const cats=[...new Set(apps.map(p=>cleanCategory(p)))].sort();
@@ -1582,7 +1588,7 @@ $("appSortFilter")?.addEventListener("change",()=>{appVisible=PAGE_SIZE;renderAp
     if(q.length<2){
       // Suggestions on focus: recent searches + trending names (gaming-store style)
       chipRow("🕘 Recent searches",recentSearches());
-      chipRow("🔥 Trending searches",[...panels].sort((a,b)=>(downloadCounts[b.id]||0)-(downloadCounts[a.id]||0)).slice(0,6).map(p=>p.name).filter(Boolean));
+      chipRow("🔥 Trending searches",publicItems().sort((a,b)=>(downloadCounts[b.id]||0)-(downloadCounts[a.id]||0)).slice(0,6).map(p=>p.name).filter(Boolean));
       if(box.children.length)box.classList.remove("hidden");else hide();
       return;
     }
@@ -1594,13 +1600,13 @@ $("appSortFilter")?.addEventListener("change",()=>{appVisible=PAGE_SIZE;renderAp
       terms.forEach(t=>{if(name.includes(t))sc+=10;else if(hay.includes(t))sc+=3;});
       return sc;
     };
-    const hits=panels.map(p=>[score(p),p]).filter(([sc])=>sc>0)
+    const hits=publicItems().map(p=>[score(p),p]).filter(([sc])=>sc>0)
       .sort((a,b)=>b[0]-a[0]||(downloadCounts[b[1].id]||0)-(downloadCounts[a[1].id]||0))
       .slice(0,9).map(([,p])=>p);
     if(!hits.length){
       const e=document.createElement("p");e.className="gs-empty";e.textContent="No panel or app found for \u201C"+input.value.trim()+"\u201D — egula try koro:";
       box.append(e);
-      chipRow("🔥 Popular",[...panels].sort((a,b)=>(downloadCounts[b.id]||0)-(downloadCounts[a.id]||0)).slice(0,5).map(p=>p.name).filter(Boolean));
+      chipRow("🔥 Popular",publicItems().sort((a,b)=>(downloadCounts[b.id]||0)-(downloadCounts[a.id]||0)).slice(0,5).map(p=>p.name).filter(Boolean));
       box.classList.remove("hidden");return;
     }
     hits.forEach(p=>{
@@ -1636,8 +1642,8 @@ $("appSortFilter")?.addEventListener("change",()=>{appVisible=PAGE_SIZE;renderAp
 function applyPanels(items){
   panelsLoaded=true;
   panels=restoreCachedPanels(items);
-  const cats=[...new Set(panels.filter(p=>!isApp(p)).map(p=>cleanCategory(p)))].sort();const select=$("categoryFilter");if(select){const old=select.value;select.innerHTML='<option value="all">All categories</option>';cats.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;select.append(o);});select.value=cats.includes(old)?old:"all";}
-  const pc=panels.filter(p=>!isApp(p)).length,ac=panels.filter(isApp).length;
+  const cats=[...new Set(panels.filter(p=>isPublicItem(p)&&!isApp(p)).map(p=>cleanCategory(p)))].sort();const select=$("categoryFilter");if(select){const old=select.value;select.innerHTML='<option value="all">All categories</option>';cats.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;select.append(o);});select.value=cats.includes(old)?old:"all";}
+  const pc=panels.filter(p=>isPublicItem(p)&&!isApp(p)).length,ac=panels.filter(p=>isPublicItem(p)&&isApp(p)).length;
   const set=(id,t)=>{const e=$(id);if(e)e.textContent=t;};
   set("heroPanelCount",pc+"+");set("heroAppCount",ac?ac+"+":"New");
   set("catPanelCount",pc+" panels →");set("catAppCount",ac?ac+" apps →":"Coming soon →");

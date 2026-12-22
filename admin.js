@@ -112,10 +112,11 @@ $("logoutBtn").addEventListener("click", () => signOut(auth));
 // --- feature admin fields (21 Dec 2026): status/info + screenshots ---
 function featureFields(prefix){
   const shots=($(prefix+"Screenshots")?.value||"").split(/\n+/).map(x=>x.trim()).filter(Boolean).slice(0,6);
-  return {workingStatus:$(prefix+"WorkingStatus")?.value||"working",lastTestedAt:$(prefix+"LastTested")?.value||"",androidVersion:$(prefix+"AndroidVersion")?.value.trim()||"",rootRequired:$(prefix+"RootRequired")?.value==="yes"?"yes":"no",screenshots:shots};
+  return {visibility:["unlisted","private"].includes($(prefix+"Visibility")?.value)?$(prefix+"Visibility").value:"public",workingStatus:$(prefix+"WorkingStatus")?.value||"working",lastTestedAt:$(prefix+"LastTested")?.value||"",androidVersion:$(prefix+"AndroidVersion")?.value.trim()||"",rootRequired:$(prefix+"RootRequired")?.value==="yes"?"yes":"no",screenshots:shots};
 }
 function validScreenshots(prefix){return featureFields(prefix).screenshots.every(validHttpUrl);}
 function fillFeatureFields(prefix,item){
+  if($(prefix+"Visibility"))$(prefix+"Visibility").value=["unlisted","private"].includes(item.visibility)?item.visibility:"public";
   if($(prefix+"WorkingStatus"))$(prefix+"WorkingStatus").value=["testing","broken"].includes(item.workingStatus)?item.workingStatus:"working";
   if($(prefix+"LastTested"))$(prefix+"LastTested").value=typeof item.lastTestedAt==="string"?item.lastTestedAt.slice(0,10):"";
   if($(prefix+"AndroidVersion"))$(prefix+"AndroidVersion").value=item.androidVersion||"";
@@ -123,6 +124,8 @@ function fillFeatureFields(prefix,item){
   if($(prefix+"Screenshots"))$(prefix+"Screenshots").value=(Array.isArray(item.screenshots)?item.screenshots:[]).join("\n");
 }
 function statusLabel(v){return {testing:"🧪 Testing",broken:"⛔ Broken"}[v]||"✅ Working";}
+function visibilityOf(p){return ["unlisted","private"].includes(p.visibility)?p.visibility:"public";}
+function visibilityLabel(v){return {unlisted:"🔗 Unlisted",private:"🔒 Private"}[v]||"🌐 Public";}
 
 // ---- Separate admin sections: Panels tab / Apps tab (15 Dec 2026) ----
 function switchAdminTab(tab){
@@ -167,12 +170,13 @@ function makeManageRow(p, editFn){
   if(p.logoUrl){const im=document.createElement("img");im.src=p.logoUrl;im.alt="";thumb.append(im);}else thumb.textContent="X";
   const info=document.createElement("div"); info.className="manage-info";
   const name=document.createElement("b"); name.textContent=p.name||"Untitled";
-  const sub=document.createElement("small"); sub.textContent=[statusLabel(p.workingStatus),p.category,p.version,p.size].filter(Boolean).join(" · ");
+  const sub=document.createElement("small"); sub.textContent=[visibilityLabel(visibilityOf(p)),statusLabel(p.workingStatus),p.category,p.version,p.size].filter(Boolean).join(" · ");
   info.append(name,sub);
   const actions=document.createElement("div"); actions.className="manage-actions";
+  const vis=document.createElement("button");vis.className="mini-btn";vis.textContent=visibilityLabel(visibilityOf(p));vis.title="Click: Public → Unlisted → Private";vis.addEventListener("click",async()=>{const order=["public","unlisted","private"];const next=order[(order.indexOf(visibilityOf(p))+1)%3];vis.disabled=true;try{await updateDoc(doc(db,"panels",p.id),{visibility:next,updatedAt:serverTimestamp()});}catch(e){vis.disabled=false;alert("Visibility change hoilo na: "+(e.message||e));}});
   const edit=document.createElement("button");edit.className="mini-btn";edit.textContent="Edit";edit.addEventListener("click",()=>editFn(p));
   const del=document.createElement("button");del.className="mini-btn danger-btn";del.textContent="Delete";del.addEventListener("click",()=>removePanel(p));
-  actions.append(edit,del);row.append(thumb,info,actions);return row;
+  actions.append(vis,edit,del);row.append(thumb,info,actions);return row;
 }
 function renderManageList() {
   const panels=currentPanels.filter(p=>p.type!=="app");
