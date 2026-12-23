@@ -147,3 +147,20 @@
   addEventListener('touchstart',ovCheck,{capture:true,passive:true});
   setView(viewFromLocation(),location.hash==='#trendingSection'?'trendingSection':location.hash==='#about'?'about':null);
 })();
+
+// Drag-to-scroll for horizontal rows (23 Dec 2026): mouse drag on PC/laptop/
+// TV/desktop-mode, finger swipe stays native. Click suppressed after real drag.
+(function(){
+  var SEL='.app-row,.mini-row,.shot-row,.trending-row';
+  document.addEventListener('pointerdown',function(e){
+    if(e.pointerType!=='mouse'||e.button!==0)return;
+    var row=e.target.closest&&e.target.closest(SEL);if(!row)return;
+    var startX=e.clientX,startScroll=row.scrollLeft,moved=false;
+    function mv(ev){var dx=ev.clientX-startX;if(Math.abs(dx)>6)moved=true;if(moved){row.scrollLeft=startScroll-dx;ev.preventDefault();}}
+    function up(){removeEventListener('pointermove',mv);removeEventListener('pointerup',up);
+      if(moved){var kill=function(c){c.preventDefault();c.stopPropagation();};
+        row.addEventListener('click',kill,{capture:true,once:true});
+        setTimeout(function(){row.removeEventListener('click',kill,true);},350);}}
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);
+  });
+})();

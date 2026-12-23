@@ -1892,3 +1892,15 @@ img,video,iframe{max-width:100%}
 #apps .app-tile.is-app,.app-tile,.mini-card,.shot-item{
   touch-action:pan-x pan-y;scroll-snap-align:start}
 .app-tile img,.mini-card img,.shot-item img{-webkit-user-drag:none;user-select:none}
+
+/* Card pop-up scale + swipe everywhere (23 Dec 2026) */
+#appGrid .panel-card.app-card,#apps .app-tile.is-app,.app-tile,.mini-card{
+  transition:transform .18s ease,border-color .18s ease;will-change:auto}
+#appGrid .panel-card.app-card:hover,#appGrid .panel-card.app-card:focus-visible,
+#apps .app-tile.is-app:hover,#apps .app-tile.is-app:focus-visible,
+.app-tile:hover,.mini-card:hover{transform:scale(1.04);z-index:3;position:relative}
+#appGrid .panel-card.app-card:active,#apps .app-tile.is-app:active{transform:scale(.98)}
+.app-row,.mini-row,.shot-row,.trending-row{cursor:grab}
+.app-row:active,.mini-row:active,.shot-row:active{cursor:grabbing}
+@media(prefers-reduced-motion:reduce){
+  #appGrid .panel-card.app-card:hover,#apps .app-tile.is-app:hover{transform:none}}
