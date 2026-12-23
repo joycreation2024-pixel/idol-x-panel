@@ -805,6 +805,31 @@ function detailBack(p){
   if(history.state&&history.state.ixFromList){history.back();return;}
   exitDetailMode(true,section);window.scrollTo({top:0,behavior:"smooth"});
 }
+// Play Store button only for packages verified live on Google Play
+// (checked 23 Dec 2026: each details page returned 200). Apps whose
+// package is not listed here (e.g. APKPure, MT Manager, SHAREit,
+// Split APKs Installer — Play returned 404) get no Play button,
+// even if a playStoreUrl was saved in admin data.
+const PLAY_VERIFIED_PACKAGES=new Set([
+"com.niksoftware.snapseed","com.mxtech.videoplayer.ad","com.alightcreative.motion",
+"eu.faircode.netguard","com.frontrow.vlog","com.facebook.katana",
+"com.rsupport.mvagent","com.apkmirror.helper.prod","org.zwanoo.android.speedtest",
+"com.whatsapp.w4b","org.videolan.vlc","org.mozilla.firefox",
+"com.emanuelef.remote_capture","com.rarlab.rar","com.google.android.youtube",
+"com.lipinic.ping","com.google.android.apps.nbu.files","com.brave.browser",
+"com.lemon.lvoverseas","ru.zdevs.zarchiver","videoeditor.videorecorder.screenrecorder",
+"com.dts.freefiremax","moe.shizuku.privileged.api","eu.tsoml.graphicssettings",
+"com.hecorat.screenrecorder.free","com.dts.freefireth","org.telegram.messenger",
+"com.nexstreaming.app.kinemasterfree","com.internet.speed.meter.lite","by4a.setedit22",
+"com.whatsapp","com.zhiliaoapp.musically","com.android.chrome",
+"com.arlosoft.macrodroid","com.instagram.android","com.spotify.music"]);
+function verifiedPlayStoreUrl(u){
+  try{
+    const url=new URL(String(u||""));
+    if(url.hostname!=="play.google.com")return "";
+    return PLAY_VERIFIED_PACKAGES.has(url.searchParams.get("id")||"")?url.href:"";
+  }catch{return "";}
+}
 function showPanelDetail(p){
   if(visibilityOf(p)==="private"&&auth.currentUser?.email!==SUBSCRIBE_GATE_ADMIN){showPanelNotFound();return;}
   if(currentDetailId===p.id&&$("panelDetail")&&!$("panelDetail").classList.contains("hidden"))return;
@@ -892,7 +917,7 @@ function showPanelDetail(p){
       const wp=document.createElement("p");wp.className="app-about-text";wp.textContent=p.updateInfo;wsec.append(wp);
       d.append(wsec);
     }
-    const stores=[["▶ Available on Google Play Store",p.playStoreUrl],["🍎 Available on App Store",p.appStoreUrl]]
+    const stores=[["▶ Available on Google Play Store",verifiedPlayStoreUrl(p.playStoreUrl)],["🍎 Available on App Store",p.appStoreUrl]]
       .filter(([,u])=>safeUrl(u)!=="#");
     if(stores.length){
       const ssec=document.createElement("section");ssec.className="app-detail-sec app-store-links";
