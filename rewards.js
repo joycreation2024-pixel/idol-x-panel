@@ -1,9 +1,10 @@
 // Idol X rewards (21 Dec 2026): daily reward + referral + member badge.
 // Lightweight and honest: points live on THIS device (localStorage), no
-// server/Firestore calls, so the site stays fast. Points are a fun member
+// Firestore calls, so the site stays fast. Points are a fun member
 // badge system only — they do not buy downloads, credits or anything else.
-// A server-verified points/referral system would need Firestore rules +
-// backend checks (anti-cheat) and can be added later without changing UI.
+// Referral arrivals are counted on Cloudflare D1 via /api/referral
+// (23 Dec 2026) for the Top Referrers board — recognition only, no
+// dollar-per-visit promise; earning grows with real traffic/ads.
 (function () {
   const KEY = "idolx-rewards-v1";
   const TIERS = [
@@ -42,12 +43,31 @@
 
   // Incoming referral link (?ref=IX-XXXXXX): one-time +25 welcome bonus on
   // this device. Own code never counts; bonus can be claimed only once.
+  // The arrival itself is counted once per code on D1 (server dedupes by
+  // hashed visitor key too), even if the welcome bonus was already claimed.
   let justReferred = false;
   try {
-    const ref = (new URLSearchParams(location.search).get("ref") || "").toUpperCase();
-    if (/^IX-[A-Z2-9]{6}$/.test(ref) && ref !== state.code && !state.referralBonus) {
-      state.referredBy = ref; state.referralBonus = true; state.points += 25;
-      save(state); justReferred = true;
+    const params = new URLSearchParams(location.search);
+    const ref = (params.get("ref") || "").toUpperCase();
+    if (/^IX-[A-Z2-9]{6}$/.test(ref) && ref !== state.code) {
+      if (!state.referralBonus) {
+        state.referredBy = ref; state.referralBonus = true; state.points += 25;
+        save(state); justReferred = true;
+      }
+      let counted = [];
+      try { counted = JSON.parse(localStorage.getItem("idolx-ref-counted")) || []; } catch {}
+      if (!counted.includes(ref)) {
+        counted.push(ref);
+        try { localStorage.setItem("idolx-ref-counted", JSON.stringify(counted.slice(-20))); } catch {}
+        fetch("/api/referral", {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ code: ref, own: state.code }), keepalive: true,
+        }).catch(() => {});
+      }
+      // Clean ?ref= so refresh/re-share doesn't recount or pass on the code.
+      params.delete("ref");
+      const qs = params.toString();
+      history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
     }
   } catch {}
 
@@ -99,14 +119,16 @@
       <p class="reward-note">Protidin ashle +10 points, 7 diner streak e bonus +50.
         Points ei device ei thake — badge er jonno, download / credit na.</p>
       <div class="referral-box">
-        <b>👥 Bondhuke invite koro</b>
-        <p class="reward-note">Tomar link diye bondhu ashle se <b>+25 welcome points</b> pabe.</p>
+        <b>👥 Invite &amp; Earn</b>
+        <p class="reward-note">Tomar link share koro — bondhu ashle se <b>+25 welcome points</b> pabe,
+          ar tumi <b>Top Referrers</b> board e uthba. Joto beshi manush ashbe, site toto boro hobe! 🔥</p>
         <div class="referral-row">
           <input id="referralLink" readonly value="${link}" aria-label="Your referral link">
           <button type="button" class="secondary-btn" id="referralCopyBtn">Copy</button>
           <button type="button" class="secondary-btn" id="referralShareBtn">Share</button>
         </div>
-        <small class="reward-note">Tomar code: <b>${state.code}</b>${state.referredBy ? ` · Invited by ${state.referredBy}` : ""}</small>
+        <small class="reward-note">Tomar code: <b>${state.code}</b>${state.referredBy ? ` · Invited by ${state.referredBy}` : ""}
+          <span id="myInvites"></span></small>
       </div>`;
 
     host.querySelector("#dailyClaimBtn")?.addEventListener("click", () => {
@@ -133,7 +155,38 @@
     });
   }
 
+      // Top Referrers board + own invite count from D1 (fail-soft: on any
+  // error the section simply stays as it was).
+  async function renderReferralBoard() {
+    try {
+      const r = await fetch("/api/referral?code=" + encodeURIComponent(state.code));
+      if (!r.ok) return;
+      const d = await r.json();
+      if (!d || d.ok !== true) return;
+      const mine = document.getElementById("myInvites");
+      if (mine && d.mine) {
+        mine.textContent = ` · 👥 Tomar invites: ${d.mine.thisMonth} ei mash e (${d.mine.allTime} total)`;
+      }
+      const host = document.getElementById("referralBoard");
+      if (!host) return;
+      const esc = s => String(s).replace(/[&<>"']/g, c =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const rows = (d.top || []).map((t, i) => `
+        <div class="leader-row${t.code === state.code ? " is-me" : ""}">
+          <span class="leader-rank rank-${i + 1}">${i + 1}</span>
+          <div class="leader-main"><b>${esc(t.code)}${t.code === state.code ? " (tumi)" : ""}</b>
+            <small>Invite code</small></div>
+          <div class="leader-score"><strong>${Number(t.invites) || 0}</strong><small>INVITES</small></div>
+        </div>`).join("");
+      host.innerHTML = `
+        <div class="referral-board-head"><b>🏆 Top Referrers</b><span>ei mash · ${Number(d.total) || 0} invites</span></div>
+        ${rows ? `<div class="leaderboard-list">${rows}</div>`
+          : `<p class="reward-note">Prothom referrer hou — link share koro! 👥</p>`}`;
+    } catch {}
+  }
+
   render();
+  renderReferralBoard();
   addEventListener("storage", e => { if (e.key === KEY) { state = load(); render(); } });
   if (justReferred) setTimeout(() => toast("🎉 Welcome bonus +25 points!"), 600);
 })();

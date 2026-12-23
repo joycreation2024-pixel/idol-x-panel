@@ -1580,6 +1580,8 @@ select,input,textarea{min-width:0}
 .reward-note{color:#b7a8cc;font-size:12.5px;line-height:1.55;margin:8px 0}
 .rewards-card .full-btn{width:100%;margin-top:6px}
 .rewards-card .full-btn:disabled{opacity:.65;cursor:default}
+.referral-board-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:16px 0 8px;padding-top:14px;border-top:1px solid rgba(216,180,254,.18)}
+.referral-board-head span{color:#b7a8cc;font-size:11px;font-weight:700;white-space:nowrap}
 .referral-box{margin-top:16px;padding-top:14px;border-top:1px solid rgba(216,180,254,.18)}
 .referral-row{display:flex;gap:8px;margin:10px 0 4px}
 .referral-row input{flex:1;min-width:0;background:rgba(10,6,20,.7);border:1px solid rgba(216,180,254,.3);border-radius:12px;color:#e9d5ff;padding:11px 12px;font-size:12px}
