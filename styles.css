@@ -1869,3 +1869,26 @@ img,video,iframe{max-width:100%}
 @media(max-width:700px){#appGrid .app-card .panel-image{width:88px;height:88px}}
 /* 23 Dec 2026: no black flash on fast scroll — never skip rendering cards */
 .panel-card,.app-card,.mini-card,.trending-card,.app-latest-row{content-visibility:visible!important;contain-intrinsic-size:none!important}
+
+/* Right black-gap + Discover swipe fix (23 Dec 2026, owner screenshot):
+   app grid columns stretch to fill container evenly (no max-width cap
+   leaving a black strip on the right); horizontal rows scroll freely. */
+#appGrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));justify-content:stretch;width:100%}
+#appGrid .panel-card{max-width:none;width:100%}
+@media(max-width:700px){
+  #appGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  #appGrid .panel-card{max-width:none}
+}
+@media(max-width:380px){
+  #appGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+}
+@media(min-width:1440px){#appGrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
+@media(min-width:1600px){#appGrid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}}
+.panel-section,#apps{width:min(var(--container),calc(100% - (var(--gutter) * 2)));margin-left:auto;margin-right:auto}
+.app-row,.mini-row,.shot-row,.trending-row{
+  overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
+  scroll-snap-type:x proximity;scrollbar-width:none}
+#apps .app-tile.is-app,.app-tile,.mini-card,.shot-item{
+  touch-action:pan-x pan-y;scroll-snap-align:start}
+.app-tile img,.mini-card img,.shot-item img{-webkit-user-drag:none;user-select:none}
