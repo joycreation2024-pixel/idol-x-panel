@@ -85,10 +85,10 @@ function openSubscribeGate(){
   });
 }
 async function requireSubscribeForDownload(){
-  if(!(await requireLoginForDownload()))return false;
-  if((auth.currentUser.email||"").toLowerCase()===SUBSCRIBE_GATE_ADMIN)return true;
-  if(await isSubscribeVerified())return true;
-  return openSubscribeGate();
+  // Subscribe gate removed (user, 23 Dec 2026): users had trouble
+  // downloading because of subscribe verification. Login only now;
+  // subscribe stays optional via banners/channel links.
+  return requireLoginForDownload();
 }
 
 function toast(message) {
@@ -395,7 +395,7 @@ function buildDetailImage(p){
   const slides=[
     {src:hero,kicker:statusMeta(p).icon+" "+statusMeta(p).label,title:p.name||"IDOL X PANEL",sub:cleanCategory(p)+" · "+versionLabel(p)},
     {src:shots[1]||hero,kicker:"✨ Preview",title:rootLabel(p)+" · "+cleanCategory(p),sub:(p.size?cleanSize(p.size)+" · ":"")+(downloadCounts[p.id]||0)+" downloads · "+ratingLabel(p)},
-    {src:shots[2]||shots[1]||hero,kicker:"⬇ Download",title:"Login + Subscribe",sub:"Then OTP → sponsor → download"}
+    {src:shots[2]||shots[1]||hero,kicker:"⬇ Download",title:"Easy Download",sub:"Login → OTP → sponsor → download"}
   ];
   slides.forEach((s,i)=>{
     const b=document.createElement("button");b.type="button";b.className="shot-item shot-generated";b.setAttribute("aria-label","Preview "+(i+1)+": "+s.title);
