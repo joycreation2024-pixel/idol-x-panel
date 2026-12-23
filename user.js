@@ -109,7 +109,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("button,a")) cl
 // that only releases the link after OTP verification.
 const _vk=String.fromCharCode(73,100,111,108,88,33,80,97,110,101,108,35,50,48,50,54,36,118,97,117,108,116);
 function vaultEncode(v,field){const d=new TextEncoder().encode(String(v||""));const k=_vk+":"+field;const x=d.map((b,i)=>b^k.charCodeAt(i%k.length));let s="";x.forEach(b=>s+=String.fromCharCode(b));return "ix1."+btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
-function vaultDecode(v,field){const s=String(v||"");if(!s.startsWith("ix1."))return s;try{const b=atob(s.slice(4).replace(/-/g,"+").replace(/_/g,"/"));const k=_vk+":"+field;const x=Uint8Array.from(b,(c,i)=>c.charCodeAt(0)^k.charCodeAt(i%k.length));return new TextDecoder().decode(x);}catch{return "";}}
+function vaultDecode(v,field){const s=String(v||"");if(!s.startsWith("ix1."))return s;try{const b=atob(s.slice(4).replace(/-/g,"+").replace(/_/g,"/"));const k=_vk+":"+field;const x=Uint8Array.from(b,(c,i)=>c.charCodeAt(0)^k.charCodeAt(i%k.length));const out=new TextDecoder().decode(x);if(/^https?:\/\//i.test(out))return out;const plain=new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)));return /^https?:\/\//i.test(plain)?plain:out;}catch{return "";}}
 const linkVault=new Map();
 const SEALED_FIELDS=["downloadUrl","latestUpdateUrl","originalApkUrl"];
 function sealPanelLinks(p){for(const f of SEALED_FIELDS){const v=p[f];if(v){linkVault.set(p.id+":"+f,String(v).startsWith("ix1.")?v:vaultEncode(v,f));p[f]="";}else linkVault.delete(p.id+":"+f);}

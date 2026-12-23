@@ -14,7 +14,7 @@ async function passwordField(inputId,clearId,existingId){if($(clearId)?.checked)
 // Deterrent, not encryption — see the note in user.js.
 const _vk=String.fromCharCode(73,100,111,108,88,33,80,97,110,101,108,35,50,48,50,54,36,118,97,117,108,116);
 function vaultEncode(v,field){const s=String(v||"").trim();if(!s||s.startsWith("ix1."))return s;const d=new TextEncoder().encode(s);const k=_vk+":"+field;const x=d.map((b,i)=>b^k.charCodeAt(i%k.length));let t="";x.forEach(b=>t+=String.fromCharCode(b));return "ix1."+btoa(t).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
-function vaultDecode(v,field){const s=String(v||"");if(!s.startsWith("ix1."))return s;try{const b=atob(s.slice(4).replace(/-/g,"+").replace(/_/g,"/"));const k=_vk+":"+field;const x=Uint8Array.from(b,(c,i)=>c.charCodeAt(0)^k.charCodeAt(i%k.length));return new TextDecoder().decode(x);}catch{return "";}}
+function vaultDecode(v,field){const s=String(v||"");if(!s.startsWith("ix1."))return s;try{const b=atob(s.slice(4).replace(/-/g,"+").replace(/_/g,"/"));const k=_vk+":"+field;const x=Uint8Array.from(b,(c,i)=>c.charCodeAt(0)^k.charCodeAt(i%k.length));const out=new TextDecoder().decode(x);if(/^https?:\/\//i.test(out))return out;const plain=new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)));return /^https?:\/\//i.test(plain)?plain:out;}catch{return "";}}
 // Update-link history (18 Dec): newest-first list per form; legacy single
 // latestUpdateUrl migrates into the list on edit. Saved as updateLinks[]
 // plus latestUpdateUrl/latestUpdateAt/updateInfo synced to the newest entry.
