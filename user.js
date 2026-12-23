@@ -806,7 +806,9 @@ function detailBack(p){
   exitDetailMode(true,section);window.scrollTo({top:0,behavior:"smooth"});
 }
 // Play Store button only for packages verified live on Google Play
-// (checked 23 Dec 2026: each details page returned 200). Apps whose
+// (checked 23 Dec 2026: each details page returned 200; Mobile Legends
+// verified in BD region. 404 excluded: AdGuard, Clean Master, Real Racing 3,
+// ES File Explorer, Kiwi Browser, Microsoft Lens + earlier APKPure etc). Apps whose
 // package is not listed here (e.g. APKPure, MT Manager, SHAREit,
 // Split APKs Installer — Play returned 404) get no Play button,
 // even if a playStoreUrl was saved in admin data.
@@ -822,7 +824,58 @@ const PLAY_VERIFIED_PACKAGES=new Set([
 "com.hecorat.screenrecorder.free","com.dts.freefireth","org.telegram.messenger",
 "com.nexstreaming.app.kinemasterfree","com.internet.speed.meter.lite","by4a.setedit22",
 "com.whatsapp","com.zhiliaoapp.musically","com.android.chrome",
-"com.arlosoft.macrodroid","com.instagram.android","com.spotify.music"]);
+"com.arlosoft.macrodroid","com.instagram.android","com.spotify.music",
+"cn.wps.moffice_eng","com.HoYoverse.hkrpgoversea","com.Slack",
+"com.UCMobile.intl","com.activision.callofduty.shooter","com.adobe.spark.post",
+"com.alohamobile.browser","com.alphainventor.filemanager","com.ansangha.drdriving",
+"com.appsomniacs.da2","com.bKash.customerapp","com.bandlab.bandlab",
+"com.bigwinepot.nwdn.international","com.camerasideas.instashot","com.cloudmosa.puffinFree",
+"com.commsource.beautyplus","com.cpuid.cpu_z","com.cxinventor.file.explorer",
+"com.cyberlink.actiondirector","com.cyberlink.photodirector","com.cyberlink.powerdirector.DRA140225_01",
+"com.cyberlink.youperfect","com.dailymotion.dailymotion","com.discord",
+"com.disney.disneyplus","com.dreamgames.royalmatch","com.dropbox.android",
+"com.duckduckgo.mobile.android","com.duolingo","com.dvloper.granny",
+"com.ea.game.nfs14_row","com.ea.game.pvz2_row","com.ea.gp.fifamobile",
+"com.everimaging.photoeffectstudio","com.evernote","com.facebook.lite",
+"com.facebook.orca","com.finalwire.aida64","com.fingersoft.hillclimb",
+"com.firsttouchgames.dls7","com.ghisler.android.TotalCommander","com.google.android.apps.docs",
+"com.google.android.apps.docs.editors.docs","com.google.android.apps.docs.editors.sheets","com.google.android.apps.docs.editors.slides",
+"com.google.android.apps.dynamite","com.google.android.apps.photos","com.google.android.apps.tachyon",
+"com.google.android.apps.translate","com.google.android.apps.youtube.music","com.google.android.calendar",
+"com.google.android.gm","com.google.android.keep","com.gopro.smarty",
+"com.handycloset.android.eraser","com.imangi.templerun2","com.imo.android.imoim",
+"com.innersloth.spacemafia","com.instagram.barcelona","com.intsig.camscanner",
+"com.joeware.android.gpulumera","com.kick.mobile","com.kiloo.subwaysurf",
+"com.konasl.nagad","com.levelinfinite.sgameGlobal","com.lightricks.videoleap",
+"com.lightx","com.linecorp.b612.android","com.linecorp.foodcam.android",
+"com.linkedin.android","com.lonelycatgames.Xplore","com.ludo.king",
+"com.magicv.airbrush","com.miHoYo.GenshinImpact","com.microsoft.emmx",
+"com.microsoft.office.excel","com.microsoft.office.officehubrow","com.microsoft.office.outlook",
+"com.microsoft.office.powerpoint","com.microsoft.office.word","com.microsoft.skydrive",
+"com.microsoft.teams","com.miniclip.carrom","com.miniclip.eightballpool",
+"com.mt.mtxx.mtxx","com.musixmatch.android.lyrify","com.mycompany.app.soulbrowser",
+"com.nekki.shadowfight","com.netflix.mediaclient","com.opera.browser",
+"com.opera.mini.native","com.paget96.batteryguru","com.pamsys.lexisaudioeditor",
+"com.photogrid.collage.videomaker","com.photoroom.app","com.pinterest",
+"com.piriform.ccleaner","com.pixlr.express","com.prequel.app",
+"com.pubg.imobile","com.quora.android","com.quvideo.xiaoying",
+"com.reddit.frontpage","com.robtopx.geometryjumplite","com.rovio.baba",
+"com.sec.android.app.sbrowser","com.shallwaystudio.nodevideo","com.shazam.android",
+"com.skgames.trafficrider","com.smule.singandroid","com.sonyliv",
+"com.soundcloud.android","com.starmakerinteractive.starmaker","com.supercell.brawlstars",
+"com.supercell.clashofclans","com.supercell.clashroyale","com.tencent.ig",
+"com.tencent.mm","com.todoist","com.transsion.phoenix",
+"com.trello","com.truecaller","com.tumblr",
+"com.twitter.android","com.venticake.retrica","com.viber.voip",
+"com.vivaldi.browser","com.vsco.cam","com.winzip.android",
+"com.wondershare.filmorago","com.xt.retouchoversea","com.yandex.browser",
+"flar2.devcheck","im.vector.app","io.faceapp",
+"jp.konami.pesam","jp.naver.line.android","mark.via.gp",
+"me.pou.app","mobi.mgeek.TunnyBrowser","net.sourceforge.opencamera",
+"org.jitsi.meet","org.joa.zipperplus7","org.joinmastodon.android",
+"org.thoughtcrime.securesms","org.thunderdog.challegram","pl.solidexplorer2",
+"sg.bigo.live","tv.twitch.android.app","us.zoom.videomeetings",
+"video.mojo","xyz.blueskyweb.app","com.mobile.legends"]);
 function verifiedPlayStoreUrl(u){
   try{
     const url=new URL(String(u||""));
