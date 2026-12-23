@@ -1741,3 +1741,11 @@ button,.download-btn,.filter,.mobile-bottom-nav a{transition:transform .14s cubi
 /* Ads stay visible/clickable inside their own slot, never overlay the page */
 .adsterra-banner-wrap,.third-party-ad-wrap,.ad-slot-wrap{position:relative;z-index:1;overflow:hidden;contain:layout paint}
 @media(prefers-reduced-motion:reduce){.panel-card,.trending-card,.app-tile,button,.download-btn,.filter,.mobile-bottom-nav a{transition:none!important}.panel-card.card-enter{animation:none!important}.panel-card:active,.trending-card:active,.app-tile:active,button:active,.download-btn:active{transform:none}}
+
+/* 23 Dec premium tidy: rewards/leaderboard spacing + type (layout unchanged) */
+.rewards-card{border-radius:22px}
+.rewards-card h2{letter-spacing:-.02em}
+.reward-note{font-size:13px;line-height:1.5;max-width:46ch}
+.referral-box{border-radius:16px}
+.referral-row input{border-radius:12px}
+.leaderboard-card .reward-note{margin-top:10px}

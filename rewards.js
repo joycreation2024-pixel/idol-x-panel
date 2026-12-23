@@ -116,12 +116,10 @@
         ${state.streak ? ` · 🔥 ${state.streak} diner streak` : ""}</p>
       <button type="button" class="primary-btn full-btn" id="dailyClaimBtn" ${claimed ? "disabled" : ""}>
         ${claimed ? "✅ Ajker reward neya hoise — kalke abar asho" : "🎁 Ajker +10 Points Nao"}</button>
-      <p class="reward-note">Protidin ashle +10 points, 7 diner streak e bonus +50.
-        Points ei device ei thake — badge er jonno, download / credit na.</p>
+      <p class="reward-note">Protidin +10 · 7 din streak e +50 bonus.</p>
       <div class="referral-box">
         <b>👥 Invite &amp; Earn</b>
-        <p class="reward-note">Tomar link share koro — bondhu ashle se <b>+25 welcome points</b> pabe,
-          ar tumi <b>Top Referrers</b> board e uthba. Joto beshi manush ashbe, site toto boro hobe! 🔥</p>
+        <p class="reward-note">Link share koro — bondhu pabe <b>+25 points</b>, tumi uthba <b>Top Referrers</b> board e. 🔥</p>
         <div class="referral-row">
           <input id="referralLink" readonly value="${link}" aria-label="Your referral link">
           <button type="button" class="secondary-btn" id="referralCopyBtn">Copy</button>
