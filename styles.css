@@ -1905,7 +1905,7 @@ img,video,iframe{max-width:100%}
 @media(prefers-reduced-motion:reduce){
   #appGrid .panel-card.app-card:hover,#apps .app-tile.is-app:hover{transform:none}}
 
-/* Detail open: smooth bottom-to-top slide-up (23 Dec 2026), transform/opacity only */
-@keyframes ixDetailSlideUp{from{opacity:0;transform:translate3d(0,56px,0) scale(.992)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
-body.panel-detail-mode .panel-detail{animation:ixDetailSlideUp .42s cubic-bezier(.22,.9,.28,1) both}
+/* Detail open: slight premium fade/scale-in, direct open, no sheet rise (23 Dec 2026) */
+@keyframes ixDetailIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+body.panel-detail-mode .panel-detail{animation:ixDetailIn .32s cubic-bezier(.22,.9,.28,1) both}
 @media(prefers-reduced-motion:reduce){body.panel-detail-mode .panel-detail{animation:none}}
