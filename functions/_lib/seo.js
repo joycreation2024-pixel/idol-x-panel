@@ -8,7 +8,7 @@
 export const ORIGIN = "https://idol-x-panelofficial.pages.dev";
 const MASK = ["name","type","visibility","description","about","coverUrl","logoUrl","version","size","category","createdAt","updatedAt"]
   .map(f => "mask.fieldPaths=" + f).join("&");
-const FIRESTORE = "https://firestore.googleapis.com/v1/projects/idol-x-panel/databases/(default)/documents/panels?pageSize=100&" + MASK;
+const FIRESTORE = "https://firestore.googleapis.com/v1/projects/idol-x-panel/databases/(default)/documents/panels?pageSize=1000&" + MASK;
 
 export function esc(s) {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

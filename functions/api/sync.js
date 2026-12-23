@@ -16,7 +16,7 @@ const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
   status, headers: { "content-type": "application/json", "cache-control": "no-store" },
 });
 
-const MAX_PANELS = 500;
+const MAX_PANELS = 2000;
 const MAX_BODY_BYTES = 24 * 1024 * 1024;
 
 export function sanitizeClientPanels(input) {

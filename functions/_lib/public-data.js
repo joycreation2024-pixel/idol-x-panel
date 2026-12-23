@@ -35,15 +35,19 @@ function docToObj(doc) {
 const timeMs = (t) => (t && typeof t.seconds === "number" ? t.seconds * 1000 : Date.parse(t || "") || 0);
 const byNewest = (a, b) => timeMs(b.createdAt) - timeMs(a.createdAt);
 
-async function fsList(collection, pageSize, token) {
-  const url = `${FS}/${collection}?pageSize=${pageSize}`;
+async function fsList(collection, pageSize, token, pageToken = "") {
+  const url = `${FS}/${collection}?pageSize=${Math.min(pageSize, 1000)}${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}`;
   const init = token
     ? { headers: { authorization: `Bearer ${token}` } }
     : { cf: { cacheTtl: 600, cacheTtlByStatus: { "200-299": 600, "404": 60, "500-599": 30 }, cacheEverything: true } };
   const r = await fetch(url, init);
   if (!r.ok) throw new Error(`firestore ${collection} ${r.status}`);
   const d = await r.json();
-  return (d.documents || []).map(docToObj);
+  const docs = (d.documents || []).map(docToObj);
+  if (d.nextPageToken && docs.length < pageSize) {
+    return docs.concat(await fsList(collection, pageSize - docs.length, token, d.nextPageToken));
+  }
+  return docs;
 }
 async function fsDoc(path, token) {
   const init = token
@@ -60,7 +64,7 @@ async function fsDoc(path, token) {
 export async function fetchFromFirestore(token) {
   const [panels, advertisements, sponsors, notifications, downloadEvents, panelReviews, downloadSponsor, maintenance] =
     await Promise.all([
-      fsList("panels", 200, token),
+      fsList("panels", 2000, token),
       fsList("advertisements", 100, token).catch(() => []),
       fsList("sponsors", 100, token).catch(() => []),
       fsList("notifications", 50, token).catch(() => []),
