@@ -93,7 +93,7 @@
     history.pushState({view:view},'',url.pathname+url.hash);
     setView(view,scroll);
   });
-  addEventListener('popstate',function(){setView(viewFromLocation(),'top');});
+  addEventListener('popstate',function(){setView(viewFromLocation(),null);}); // Back: keep list + scroll (user.js restores), never force top/Home
   addEventListener('hashchange',function(){var v=viewFromLocation();if(v!=='detail')setView(v,location.hash==='#trendingSection'?'trendingSection':location.hash==='#about'?'about':'top');});
 
   // Floating gift/ad widget guard: shrink + move right above bottom nav so it

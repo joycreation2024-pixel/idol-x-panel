@@ -526,6 +526,27 @@ function openShareMenu(p){
 }
 // --- Share-link detail view: /panel/<slug> opens ONLY that panel, like a YouTube video link ---
 let currentDetailId=null;let currentDetailSlug=null;
+// Back navigation (23 Dec 2026): detail Back must return to the list the
+// visitor came from (Apps/Panels/Home) with scroll/filter/search intact,
+// never dump them on Home. Direct share-link entry seeds its section list
+// underneath, so phone Back lands on Apps/Panels, not Home/external.
+function listViewFromLocation(){const p=location.pathname.replace(/\/+$/,"");if(p.endsWith("/apps")||location.hash==="#apps")return "apps";if(p.endsWith("/panels")||location.hash==="#panels"||location.hash==="#trendingSection")return "panels";return "home";}
+function sectionPath(view){const base=location.hostname.endsWith(".pages.dev")?"":SITE_BASE;return base+(view==="home"?"/":"/"+view);}
+try{if("scrollRestoration" in history)history.scrollRestoration="manual";}catch(e){}
+let ixRowScroll={};
+function saveRowScroll(){ixRowScroll={};document.querySelectorAll(".app-row,.mini-row,.shot-row,.trending-row").forEach((r,i)=>{if(r.scrollLeft)ixRowScroll[(r.id||"row"+i)]=r.scrollLeft;});}
+function restoreRowScroll(){document.querySelectorAll(".app-row,.mini-row,.shot-row,.trending-row").forEach((r,i)=>{const v=ixRowScroll[r.id||"row"+i];if(v)r.scrollLeft=v;});}
+(function seedDirectDetail(){
+  const seg=location.pathname.includes("/app/")?"/app/":location.pathname.includes("/panel/")?"/panel/":null;
+  const q=new URLSearchParams(location.search);
+  const queryDetail=q.has("app")?"apps":q.has("panel")?"panels":null;
+  if(!seg&&!queryDetail)return;
+  if(history.state&&history.state.ixDetail)return; // already seeded / SPA entry
+  const view=seg==="/app/"?"apps":seg==="/panel/"?"panels":queryDetail;
+  const detailUrl=location.pathname+location.search+location.hash;
+  try{history.replaceState({view:view,ixScroll:0},"",sectionPath(view));
+      history.pushState({ixDetail:true,ixFromList:true,ixSection:view},"",detailUrl);}catch(e){}
+})();
 const HOME_TITLE="IDOL X PANEL — Free Fire Gaming Panels, Updates & Downloads";
 function deepLinkQuery(){
   const q=new URLSearchParams(location.search).get("panel")||new URLSearchParams(location.search).get("app");
@@ -588,7 +609,7 @@ function exitDetailMode(pushHome=true,view="home"){
   setPanelMeta(null);
   document.documentElement.dataset.view=view;
   renderTrending();renderApps();renderPersonal();
-  setBottomNav(view);if(pushHome){const base=location.hostname.endsWith(".pages.dev")?"":SITE_BASE;history.pushState({},"",base+(view==="home"?"/":"/"+view));}
+  setBottomNav(view);if(pushHome){history.pushState({view:view,ixScroll:0},"",sectionPath(view));}
 }
 function playDownloadFill(link){link.classList.remove("is-filling");void link.offsetWidth;link.classList.add("is-filling");setTimeout(()=>link.classList.remove("is-filling"),950);}
 
@@ -754,7 +775,19 @@ function buildRating(p,label){
   rateForm.append(stars,comment,submit,hint);
   return {rateBtn,rateForm};
 }
-function openPanel(p,push=true){if(push)history.pushState({panel:p.id},"",panelPath(p));showPanelDetail(p);}
+function openPanel(p,push=true){
+  if(push){
+    const fromDetail=!!currentDetailId;
+    if(!fromDetail){saveRowScroll();try{history.replaceState(Object.assign({},history.state,{view:listViewFromLocation(),ixScroll:window.scrollY}),"",location.pathname+location.search+location.hash);}catch(e){}}
+    history.pushState({panel:p.id,ixDetail:true,ixFromList:!fromDetail,ixSection:isApp(p)?"apps":"panels"},"",panelPath(p));
+  }
+  showPanelDetail(p);
+}
+function detailBack(p){
+  const section=isApp(p)?"apps":"panels";
+  if(history.state&&history.state.ixFromList){history.back();return;}
+  exitDetailMode(true,section);window.scrollTo({top:0,behavior:"smooth"});
+}
 function showPanelDetail(p){
   if(visibilityOf(p)==="private"&&auth.currentUser?.email!==SUBSCRIBE_GATE_ADMIN){showPanelNotFound();return;}
   if(currentDetailId===p.id&&$("panelDetail")&&!$("panelDetail").classList.contains("hidden"))return;
@@ -764,7 +797,7 @@ function showPanelDetail(p){
   if(!d){d=document.createElement("section");d.id="panelDetail";d.className="panel-detail";$("publicMain").prepend(d);}
   d.className="panel-detail";d.innerHTML="";
   const back=document.createElement("button");back.type="button";back.className="secondary-btn detail-back";back.textContent=isApp(p)?"← All apps":"← All panels";
-  back.onclick=()=>{exitDetailMode(true,isApp(p)?"apps":"panels");window.scrollTo({top:0,behavior:"smooth"});};
+  back.onclick=()=>detailBack(p);
   const img=buildDetailImage(p);
   const eyebrow=document.createElement("div");eyebrow.className="eyebrow detail-eyebrow";
   eyebrow.innerHTML=isApp(p)?"<i></i> APP DETAILS":"<i></i> PANEL DETAILS";
@@ -886,13 +919,21 @@ function showPanelNotFound(){
   const desc=document.createElement("p");desc.className="detail-desc";
   desc.textContent="This panel link may be old or the panel was removed. Browse the latest panels instead.";
   const back=document.createElement("button");back.className="primary-btn";back.textContent="← See all panels";
-  back.onclick=()=>{exitDetailMode(true,"panels");window.scrollTo({top:0,behavior:"smooth"});};
+  back.onclick=()=>{if(history.state&&history.state.ixFromList)history.back();else{exitDetailMode(true,location.pathname.includes("/app/")?"apps":"panels");window.scrollTo({top:0,behavior:"smooth"});}};
   d.append(h,desc,back);
   window.scrollTo({top:0,behavior:"auto"});
 }
-function handleDeepLink(){
+function handleDeepLink(ev){
   const q=deepLinkQuery();
-  if(!q){if(currentDetailId)exitDetailMode(false);return;}
+  if(!q){
+    if(currentDetailId){
+      const view=(ev&&ev.state&&ev.state.view)||listViewFromLocation();
+      const y=ev&&ev.state&&typeof ev.state.ixScroll==="number"?ev.state.ixScroll:null;
+      exitDetailMode(false,view);
+      requestAnimationFrame(()=>{restoreRowScroll();if(y!==null)window.scrollTo({top:y,behavior:"auto"});});
+    }
+    return;
+  }
   if(!panels.length)return; // still loading: early <html> class keeps the list hidden
   const p=findPanelBySlug(q);
   if(p&&visibilityOf(p)==="private"&&!auth.currentUser){Promise.race([authReady,new Promise(r=>setTimeout(r,3500))]).then(()=>{if(deepLinkQuery()===q)showPanelDetail(p);});return;}
