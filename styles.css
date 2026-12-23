@@ -1846,3 +1846,11 @@ button:active,.download-btn:active,.filter:active,.mobile-bottom-nav a:active{fi
 @media(max-width:380px){
   #appGrid{grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:10px}
 }
+
+/* Sideways-swipe fix (23 Dec 2026): page never shifts sideways,
+   horizontal rows scroll inside themselves only. */
+html,body{overflow-x:clip;max-width:100%;overscroll-behavior-x:none}
+main,section,.panel-section,#apps,.app-store-sec{max-width:100%}
+img,video,iframe{max-width:100%}
+.app-row,.mini-row,.shot-row,.trending-row{overscroll-behavior-x:contain;touch-action:pan-x pan-y;max-width:100%}
+.banner-slider,.home-banner{overflow:hidden;overscroll-behavior-x:contain;touch-action:pan-y;max-width:100%}
