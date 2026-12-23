@@ -121,8 +121,8 @@
   // open anything). Neutralise only transparent fixed layers covering most
   // of the viewport; visible ad creatives and in-slot ads stay clickable.
   function tameOverlays(){
-    document.querySelectorAll('body > div, body > iframe, body > a').forEach(function(el){
-      if(el.id&&/toast|backToTop|panelDetail|publicMain|idol-intro/.test(el.id))return;
+    document.querySelectorAll('body > div, body > iframe, body > a, body > ins').forEach(function(el){
+      if(el.id&&/toast|backToTop|panelDetail|publicMain|idol-intro|downloadSponsorDialog/.test(el.id))return;
       if(el.closest&&el.closest('.adsterra-banner-wrap,.third-party-ad-wrap,.ad-slot-wrap,header,footer,nav'))return;
       var cs=getComputedStyle(el);
       if(cs.position!=='fixed'||cs.pointerEvents==='none')return;
@@ -142,6 +142,8 @@
   // Re-check right before a tap lands, so a late invisible overlay can
   // never eat the owner's first tap.
   var lastOvCheck=0;
-  addEventListener('pointerdown',function(){var n=Date.now();if(n-lastOvCheck<800)return;lastOvCheck=n;tameOverlays();},true);
+  function ovCheck(){var n=Date.now();if(n-lastOvCheck<600)return;lastOvCheck=n;tameOverlays();}
+  addEventListener('pointerdown',ovCheck,true);
+  addEventListener('touchstart',ovCheck,{capture:true,passive:true});
   setView(viewFromLocation(),location.hash==='#trendingSection'?'trendingSection':location.hash==='#about'?'about':null);
 })();

@@ -1854,3 +1854,16 @@ main,section,.panel-section,#apps,.app-store-sec{max-width:100%}
 img,video,iframe{max-width:100%}
 .app-row,.mini-row,.shot-row,.trending-row{overscroll-behavior-x:contain;touch-action:pan-x pan-y;max-width:100%}
 .banner-slider,.home-banner{overflow:hidden;overscroll-behavior-x:contain;touch-action:pan-y;max-width:100%}
+
+/* Clean Apps cards (23 Dec 2026, owner: ghijiviji/cluttered).
+   Card = big icon + name + version·size + Download. Full info on detail. */
+#appGrid .app-cat-line,#appGrid .app-chips,#appGrid .item-facts,#appGrid .panel-share-btn{display:none!important}
+#appGrid .panel-card.app-card{border-color:rgba(216,180,254,.12);box-shadow:none;background:linear-gradient(165deg,rgba(46,29,80,.85),rgba(16,10,28,.97) 65%)}
+#appGrid .app-card .panel-image{width:96px;height:96px;margin:16px auto 2px;border:0;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+#appGrid .panel-card-body{padding:10px 12px 14px;text-align:center}
+#appGrid .panel-card h3{font-size:13.5px;min-height:0;margin:0 0 3px}
+#appGrid .panel-rating-meta{font-size:11px;color:#c9b8ec;margin:0 0 10px}
+#apps .app-tile.is-app .app-tile-meta{display:none}
+#apps .app-tile.is-app .app-icon{border:0;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+#apps .app-tile.is-app{gap:6px;padding:14px 10px}
+@media(max-width:700px){#appGrid .app-card .panel-image{width:88px;height:88px}}
