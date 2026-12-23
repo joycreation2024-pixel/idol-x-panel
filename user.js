@@ -388,6 +388,7 @@ function buildItemInfo(p){
   if(p.androidVersion)rows.push(["Android",p.androidVersion]);
   rows.push(["Root",rootLabel(p)]);
   rows.push(["Category",cleanCategory(p)]);
+  if(isApp(p)){rows.push(["License",p.license||"Free"]);if(p.packageName||p.package)rows.push(["Package",p.packageName||p.package]);}
   rows.push(["Uploaded by",p.developer||"IDOL X PANEL"]);
   if(downloadCounts[p.id])rows.push(["Downloads",String(downloadCounts[p.id])]);
   if(rating?.count)rows.push(["Rating",`★ ${rating.avg.toFixed(1)} (${rating.count} reviews)`]);
@@ -773,7 +774,8 @@ function showPanelDetail(p){
   desc.textContent=p.description||(isApp(p)?"Rare app from IDOL X PANEL.":"Latest panel update from IDOL X PANEL.");
   const meta=document.createElement("p");meta.className="panel-meta";
   const rating=reviewStats[p.id];
-  meta.textContent=`${statusMeta(p).icon} ${statusMeta(p).label} · ${rootLabel(p)} · ${cleanCategory(p).toUpperCase()} · ${versionLabel(p).toUpperCase()}${p.size?" · "+cleanSize(p.size):""}${itemTime(p)?" · Updated "+fmtDate(p.updatedAt||p.createdAt):""} · ↓ ${downloadCounts[p.id]||0} downloads · ${ratingLabel(p)}`;
+  meta.textContent=isApp(p)?[cleanCategory(p),versionLabel(p),cleanSize(p.size),rating?.count?`★ ${rating.avg.toFixed(1)}`:"",downloadCounts[p.id]?`↓ ${downloadCounts[p.id]} downloads`:""].filter(Boolean).join(" · ")
+    :`${statusMeta(p).icon} ${statusMeta(p).label} · ${rootLabel(p)} · ${cleanCategory(p).toUpperCase()} · ${versionLabel(p).toUpperCase()}${p.size?" · "+cleanSize(p.size):""}${itemTime(p)?" · Updated "+fmtDate(p.updatedAt||p.createdAt):""} · ↓ ${downloadCounts[p.id]||0} downloads · ${ratingLabel(p)}`;
   const row=document.createElement("div");row.className="detail-actions";
   const updHist=updateHistory(p);const dl=document.createElement("a");dl.className="download-btn";dl.textContent=isApp(p)?"⬇ Download APK ↗":(updHist.length?"⬇ Old Download Link ↗":"Download panel ↗");
   wireDownload(dl,p);
@@ -1018,7 +1020,7 @@ function fallbackThumb(p){
   return el;
 }
 function buildPanelCard(p,index){
-  const card=document.createElement("article");card.className="panel-card card-enter";
+  const card=document.createElement("article");card.className="panel-card card-enter"+(isApp(p)?" app-card":"");
   card.style.setProperty("--i",String(Math.min(index,11)));
   const image=document.createElement("div");image.className="panel-image";
   const realThumb=p.coverUrl||p.logoUrl;
@@ -1048,12 +1050,14 @@ function buildPanelCard(p,index){
   const link=document.createElement("a");link.className="download-btn";link.textContent=isApp(p)?"Download app  ↗":"Download panel  ↗";
   wireDownload(link,p);
   const facts=document.createElement("div");facts.className="item-facts";facts.textContent=itemFacts(p);facts.title=facts.textContent;
-  const metric=document.createElement("div");metric.className="panel-rating-meta";metric.textContent=`↓ ${downloadCounts[p.id]||0} downloads · ${ratingLabel(p)}`;
+  const metric=document.createElement("div");metric.className="panel-rating-meta";metric.textContent=isApp(p)?([reviewStats[p.id]?.count?`★ ${reviewStats[p.id].avg.toFixed(1)}`:"",downloadCounts[p.id]?`↓ ${downloadCounts[p.id]} downloads`:"",p.license||"Free"].filter(Boolean).join(" · ")):`↓ ${downloadCounts[p.id]||0} downloads · ${ratingLabel(p)}`;
   const {rateBtn,rateForm}=buildRating(p);
   const shareBtn=document.createElement("button");shareBtn.type="button";shareBtn.className="panel-share-btn";shareBtn.textContent="🔗";shareBtn.title="Copy / Share link";shareBtn.setAttribute("aria-label","Copy share link");shareBtn.onclick=()=>sharePanel(p);
   image.style.cursor="pointer";title.style.cursor="pointer";image.onclick=()=>openPanel(p);title.onclick=()=>openPanel(p);
   card.id="panel-"+panelSlug(p);
-  if(isApp(p)&&p.updateInfo){const u=document.createElement("p");u.className="app-update-info";u.textContent="🆕 "+p.updateInfo;body.append(title,catLine,desc,u,meta,facts,metric,link,shareBtn,rateBtn,rateForm);}
+  if(isApp(p)){const chips=document.createElement("div");chips.className="app-chips";[statusMeta(p).icon+" "+statusMeta(p).label,rootLabel(p)].forEach(t=>{const c=document.createElement("span");c.className="app-chip";c.textContent=t;chips.append(c);});
+    if(p.updateInfo){const u=document.createElement("p");u.className="app-update-info";u.textContent="🆕 "+p.updateInfo;body.append(title,catLine,desc,u,meta,chips,facts,metric,link,shareBtn,rateBtn,rateForm);}
+    else body.append(title,catLine,desc,meta,chips,facts,metric,link,shareBtn,rateBtn,rateForm);}
   else body.append(title,catLine,desc,meta,facts,metric,link,shareBtn,rateBtn,rateForm);
   card.append(image,body);
   return card;
@@ -1485,7 +1489,7 @@ function appMetaText(p){
   return cleanCategory(p);
 }
 function buildAppTile(p,rank){
-  const tile=document.createElement("button");tile.type="button";tile.className="app-tile";
+  const tile=document.createElement("button");tile.type="button";tile.className="app-tile"+(isApp(p)?" is-app":"");
   tile.setAttribute("aria-label",`Open ${p.name||"app"}`);
   if(rank){const b=document.createElement("span");b.className="app-rank rank-"+rank;b.textContent=rank;tile.append(b);}
   if(p.coverUrl&&!rank){
@@ -1499,6 +1503,7 @@ function buildAppTile(p,rank){
   const name=document.createElement("span");name.className="app-tile-name";name.textContent=p.name||"Untitled app";
   const meta=document.createElement("span");meta.className="app-tile-meta";meta.textContent=statusMeta(p).icon+" "+statusMeta(p).label+" · "+rootLabel(p)+" · "+appMetaText(p);
   tile.append(name,meta);
+  if(isApp(p)){const vs=document.createElement("span");vs.className="app-tile-vs";vs.textContent=[versionLabel(p),cleanSize(p.size)].filter(Boolean).join(" · ");tile.append(vs);}
   tile.onclick=()=>openPanel(p);
   return tile;
 }
@@ -1510,7 +1515,7 @@ function buildAppLatestRow(p){
   const name=document.createElement("b");name.textContent=p.name||"Untitled app";
   const sub=document.createElement("small");
   const d=appTime(p)?new Date(appTime(p)).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"";
-  sub.textContent=[statusMeta(p).icon+" "+statusMeta(p).label,rootLabel(p),versionLabel(p),d?`Update: ${d}`:"",cleanSize(p.size)].filter(Boolean).join(" · ");
+  sub.textContent=[cleanCategory(p),versionLabel(p),cleanSize(p.size),statusMeta(p).icon+" "+statusMeta(p).label,rootLabel(p),d?`Update: ${d}`:""].filter(Boolean).join(" · ");
   txt.append(name,sub);
   main.append(appIconEl(p,"app-icon app-icon-sm"),txt);
   main.onclick=()=>openPanel(p);

@@ -1749,3 +1749,57 @@ button,.download-btn,.filter,.mobile-bottom-nav a{transition:transform .14s cubi
 .referral-box{border-radius:16px}
 .referral-row input{border-radius:12px}
 .leaderboard-card .reward-note{margin-top:10px}
+
+/* --- Apps premium app-store polish (23 Dec 2026, owner request) ---
+   Scoped to Apps only: #apps section, #appGrid cards, .app-tile.is-app,
+   app detail (body.detail-is-app). Panels/home/login untouched. */
+#apps .app-store-sec{margin-top:26px}
+#apps .app-store-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px}
+#apps .app-store-head h3,#apps .app-all-head h3{font-size:19px;font-weight:900;letter-spacing:-.4px;margin:0}
+#apps .app-store-head span{color:#f5c542;font-size:20px;font-weight:900}
+#apps .app-all-head{margin:30px 2px 4px}
+#apps .app-row{scroll-snap-type:x proximity;padding-bottom:12px}
+#apps .app-tile.is-app{scroll-snap-align:start;transition:transform .18s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#apps .app-tile.is-app:hover{transform:translateY(-3px)}
+#apps .app-tile.is-app:active{transform:scale(.96)}
+#apps .app-tile.is-app .app-icon{border-radius:24%;border:1px solid rgba(245,197,66,.35);box-shadow:0 12px 28px rgba(0,0,0,.45),0 0 0 1px rgba(168,85,247,.18),0 6px 18px rgba(124,58,237,.35)}
+#apps .app-tile.is-app .app-tile-name{min-height:0;font-size:13px}
+#apps .app-tile.is-app .app-tile-meta{color:#c9b8ec;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#apps .app-tile-vs{display:block;color:#f5c542;font-size:11px;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#apps .app-latest-row{border-radius:18px;padding:12px 14px;transition:transform .18s ease,border-color .18s ease}
+#apps .app-latest-row:hover{transform:translateY(-2px);border-color:rgba(245,197,66,.45)}
+#apps .app-latest-row:active{transform:scale(.99)}
+#apps .app-latest-row .app-icon{border-radius:24%;border:1px solid rgba(245,197,66,.3)}
+#apps .app-dl-btn{flex:0 0 auto;padding:10px 16px;border-radius:999px;background:linear-gradient(110deg,#7c3aed,#b45309);border:1px solid rgba(245,197,66,.55);color:#fff;font-size:12px;font-weight:900;cursor:pointer;transition:transform .15s ease,filter .15s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#apps .app-dl-btn:hover{filter:brightness(1.12)}
+#apps .app-dl-btn:active{transform:scale(.94)}
+#appGrid .panel-card.app-card{border-radius:20px;border:1px solid rgba(216,180,254,.2);background:linear-gradient(160deg,rgba(58,36,96,.92),rgba(17,11,30,.98) 62%);box-shadow:0 10px 28px rgba(0,0,0,.38);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;-webkit-tap-highlight-color:transparent}
+#appGrid .panel-card.app-card:hover{transform:translateY(-4px);border-color:rgba(245,197,66,.5);box-shadow:0 16px 38px rgba(0,0,0,.5),0 8px 24px rgba(124,58,237,.3)}
+#appGrid .panel-card.app-card:active{transform:scale(.975)}
+#appGrid .app-card .panel-image{border-radius:24%;border:1px solid rgba(245,197,66,.32);box-shadow:0 10px 24px rgba(0,0,0,.45),0 5px 16px rgba(124,58,237,.35);overflow:hidden}
+#appGrid .app-card .app-status-badge{display:none!important}
+#appGrid .app-chips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:2px 0 7px}
+#appGrid .app-chip{font-size:9.5px;font-weight:800;letter-spacing:.2px;color:#e9d5ff;background:rgba(124,58,237,.28);border:1px solid rgba(216,180,254,.35);border-radius:999px;padding:3px 8px;white-space:nowrap}
+#appGrid .app-card h3{text-align:center}
+#appGrid .app-card .app-cat-line{text-align:center;color:#f5c542}
+#appGrid .app-card .item-facts{text-align:center;color:#c9b8ec}
+#appGrid .app-card .panel-rating-meta{text-align:center;color:#a99ab9}
+#appGrid .app-card .download-btn{min-height:38px;font-size:12.5px;font-weight:900;letter-spacing:.2px}
+#appGrid .skeleton-card{border-radius:20px}
+#apps .empty-state{border:1px dashed rgba(216,180,254,.35);border-radius:18px;padding:34px 18px;color:#c9b8ec;font-size:13px;background:rgba(36,22,64,.35)}
+#apps .result-count{color:#a99ab9;font-size:11.5px;font-weight:700}
+body.detail-is-app .panel-detail .detail-actions .download-btn{min-height:58px;font-size:15px;font-weight:900;border-radius:16px}
+body.detail-is-app .app-info-table{border-radius:18px}
+body.detail-is-app .app-info-row{padding:14px 16px}
+body.detail-is-app .shot-row{scroll-snap-type:x proximity}
+body.detail-is-app .shot-item{scroll-snap-align:start;border-radius:18px;transition:transform .18s ease}
+body.detail-is-app .shot-item:active{transform:scale(.97)}
+body.detail-is-app .app-detail-sec h2{font-size:20px;font-weight:900}
+@media(max-width:560px){
+  #apps .app-store-head h3,#apps .app-all-head h3{font-size:17px}
+  #apps .app-dl-btn{padding:9px 13px}
+  body.detail-is-app .panel-detail .detail-actions .download-btn{min-height:56px;font-size:14.5px}
+}
+@media(prefers-reduced-motion:reduce){
+  #apps .app-tile.is-app,#apps .app-latest-row,#appGrid .panel-card.app-card,body.detail-is-app .shot-item{transition:none}
+}
