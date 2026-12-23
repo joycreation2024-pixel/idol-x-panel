@@ -1050,7 +1050,7 @@ function buildPanelCard(p,index){
   const link=document.createElement("a");link.className="download-btn";link.textContent=isApp(p)?"Download app  ↗":"Download panel  ↗";
   wireDownload(link,p);
   const facts=document.createElement("div");facts.className="item-facts";facts.textContent=itemFacts(p);facts.title=facts.textContent;
-  const metric=document.createElement("div");metric.className="panel-rating-meta";metric.textContent=isApp(p)?([reviewStats[p.id]?.count?`★ ${reviewStats[p.id].avg.toFixed(1)}`:"",downloadCounts[p.id]?`↓ ${downloadCounts[p.id]} downloads`:"",p.license||"Free"].filter(Boolean).join(" · ")):`↓ ${downloadCounts[p.id]||0} downloads · ${ratingLabel(p)}`;
+  const metric=document.createElement("div");metric.className="panel-rating-meta";metric.textContent=isApp(p)?([versionLabel(p),cleanSize(p.size)].filter(Boolean).join(" · ")):`↓ ${downloadCounts[p.id]||0} downloads · ${ratingLabel(p)}`;
   const {rateBtn,rateForm}=buildRating(p);
   const shareBtn=document.createElement("button");shareBtn.type="button";shareBtn.className="panel-share-btn";shareBtn.textContent="🔗";shareBtn.title="Copy / Share link";shareBtn.setAttribute("aria-label","Copy share link");shareBtn.onclick=()=>sharePanel(p);
   card.style.cursor="pointer";card.setAttribute("role","link");card.tabIndex=0;card.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target===card)openPanel(p);});card.setAttribute("aria-label","Open "+(p.name||"item"));
