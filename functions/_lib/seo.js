@@ -57,6 +57,60 @@ export function findItem(items, slug, type) {
     || pool.find((p) => q.startsWith(baseSlug(p.name) + "-"))
     || null;
 }
+// Share-preview image: admin uploads are stored as data: URLs, which
+// WhatsApp/Telegram/Facebook crawlers cannot use as og:image. Serve the
+// same image over https at /og/<type>/<slug> instead (23 Dec 2026).
+export function itemImage(p) {
+  return String(p?.coverUrl || p?.logoUrl || "").trim();
+}
+export function ogVersion(p) {
+  const raw = p?.updatedAt ?? p?.createdAt;
+  const t = typeof raw === "number" ? raw : Date.parse(String(raw || ""));
+  if (Number.isFinite(t) && t > 0) return String(Math.floor(t > 1e12 ? t / 1000 : t));
+  const s = itemImage(p);
+  let h = 2166136261;
+  const step = Math.max(1, Math.floor(s.length / 512));
+  for (let i = 0; i < s.length; i += step) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36);
+}
+export function ogImageUrl(p, type) {
+  const vis = String(p?.visibility || "public").toLowerCase();
+  if (!p || vis === "private" || !itemImage(p)) return `${ORIGIN}/icon-512.png`;
+  return `${ORIGIN}/og/${type}/${itemSlug(p)}?v=${ogVersion(p)}`;
+}
+const OG_TYPES = { "image/jpeg": 1, "image/jpg": 1, "image/png": 1, "image/webp": 1, "image/gif": 1 };
+export function decodeDataUrl(s) {
+  const m = /^data:([^;,]+)?(;base64)?,([\s\S]*)$/.exec(String(s || ""));
+  if (!m) return null;
+  let type = (m[1] || "").toLowerCase();
+  if (type === "image/jpg") type = "image/jpeg";
+  if (!OG_TYPES[type] || !m[2]) return null;
+  try {
+    const bin = atob(m[3].replace(/\s/g, ""));
+    if (!bin.length || bin.length > 8 * 1024 * 1024) return null;
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return { type, bytes };
+  } catch { return null; }
+}
+export async function serveOgImage(context, type) {
+  const fallback = () => Response.redirect(`${ORIGIN}/icon-512.png`, 302);
+  try {
+    const slug = decodeURIComponent(context.params.slug || "").toLowerCase();
+    const p = findItem(await fetchItems(context.env), slug, type);
+    const vis = String(p?.visibility || "public").toLowerCase();
+    if (!p || vis === "private") return fallback();
+    const img = itemImage(p);
+    if (!img) return fallback();
+    if (/^https:\/\//i.test(img)) return Response.redirect(img, 302);
+    const decoded = decodeDataUrl(img);
+    if (!decoded) return fallback();
+    return new Response(decoded.bytes, { headers: {
+      "content-type": decoded.type,
+      "cache-control": "public, max-age=86400, s-maxage=604800",
+    } });
+  } catch { return fallback(); }
+}
 function nameFromSlug(slug) {
   // Drop the trailing 6-char id suffix the SPA adds, title-case the rest.
   const parts = String(slug || "").split("-").filter(Boolean);
@@ -76,7 +130,8 @@ export async function renderItemPage(context, type) {
     : `${name} — Free Fire Panel Download OB56 | IDOL X PANEL`;
   const rawDesc = vis==="private" ? "" : String(p?.description || p?.about || "").replace(/\s+/g, " ").trim();
   const desc = (rawDesc || `${name} download on IDOL X PANEL — working status, version, file size, screenshots, ratings and safety warnings. Login and subscribe to download.`).slice(0, 160);
-  const image = (vis==="private" ? "" : (p?.coverUrl || p?.logoUrl)) || `${ORIGIN}/icon-512.png`;
+  const image = ogImageUrl(p, type);
+  const hasOgImage = image !== `${ORIGIN}/icon-512.png`;
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
@@ -104,6 +159,15 @@ export async function renderItemPage(context, type) {
   if (/<meta property="og:url"/.test(html)) html = html.replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${canonical}$2`);
   else html = html.replace("</head>", `<meta property="og:url" content="${canonical}" /></head>`);
   if (/<meta property="og:image" content=/.test(html)) html = html.replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${esc(image)}$2`);
+  else html = html.replace("</head>", `<meta property="og:image" content="${esc(image)}" /></head>`);
+  if (/<meta name="twitter:image" content=/.test(html)) html = html.replace(/(<meta name="twitter:image" content=")[^"]*(")/, `$1${esc(image)}$2`);
+  else html = html.replace("</head>", `<meta name="twitter:image" content="${esc(image)}" /></head>`);
+  if (!/<meta name="twitter:card"/.test(html)) html = html.replace("</head>", `<meta name="twitter:card" content="summary_large_image" /></head>`);
+  const ogW = hasOgImage ? "1280" : "512", ogH = hasOgImage ? "720" : "512";
+  if (/<meta property="og:image:width" content=/.test(html)) html = html.replace(/(<meta property="og:image:width" content=")[^"]*(")/, `$1${ogW}$2`);
+  else html = html.replace("</head>", `<meta property="og:image:width" content="${ogW}" /></head>`);
+  if (/<meta property="og:image:height" content=/.test(html)) html = html.replace(/(<meta property="og:image:height" content=")[^"]*(")/, `$1${ogH}$2`);
+  else html = html.replace("</head>", `<meta property="og:image:height" content="${ogH}" /></head>`);
   const facts = [p?.version ? `Version ${p.version}` : "", p?.size ? `Size ${p.size}` : "",
     "Status: Working", "Root: No root", p?.category ? `Category: ${p.category}` : ""].filter(Boolean).join(" · ");
   const noscript = `<noscript><article><h1>${esc(name)}</h1><p>${esc(desc)}</p><p>${esc(facts)}</p>` +
