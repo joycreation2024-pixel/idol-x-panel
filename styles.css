@@ -650,7 +650,7 @@ img{image-rendering:auto}
 .filter-tabs .filter:focus-visible{outline:2px solid #f5c542;outline-offset:2px}
 .result-count{margin:2px 0 14px;color:#a99eb9;font-size:12px;letter-spacing:.03em;min-height:16px}
 .panel-grid{transition:opacity .16s ease,transform .16s ease}
-.panel-grid.grid-switching{opacity:.55;pointer-events:none}
+.panel-grid.grid-switching{opacity:1;pointer-events:none}
 @keyframes cardIn{from{opacity:0;transform:scale(.99)}to{opacity:1;transform:scale(1)}}
 .panel-card.card-enter{animation:cardIn .45s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0)*35ms)}
 .panel-rank{position:absolute;right:12px;top:12px;padding:6px 10px;border-radius:999px;background:linear-gradient(115deg,#f5c542,#f97316);color:#241203;font-size:10px;font-weight:900;letter-spacing:.06em;box-shadow:0 6px 18px rgba(249,115,22,.4)}
@@ -1700,13 +1700,13 @@ button,a,input,select{position:relative}
 .fallback-thumb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:14px;text-align:center;overflow:hidden;background:radial-gradient(circle at 78% 12%,hsla(var(--fh,275),95%,72%,.55),transparent 42%),radial-gradient(circle at 12% 92%,rgba(245,197,66,.34),transparent 46%),linear-gradient(135deg,hsl(var(--fh,275),72%,24%),#160b2b 58%,hsl(calc(var(--fh,275) + 35),80%,18%))}
 .fallback-thumb:before{content:"";position:absolute;inset:-40%;background:repeating-linear-gradient(115deg,transparent 0 26px,rgba(255,255,255,.045) 26px 28px);transform:rotate(4deg)}
 .ft-glow{position:absolute;width:46%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(245,197,66,.5),transparent 68%);filter:blur(6px)}
-.ft-init{position:relative;font-family:Orbitron,Inter,system-ui,sans-serif;font-size:clamp(34px,7vw,58px);font-weight:900;letter-spacing:.04em;line-height:1;background:linear-gradient(180deg,#fff,#f5c542 58%,#b45309);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 14px rgba(0,0,0,.55))}
-.ft-name{position:relative;max-width:92%;color:#fff;font-size:clamp(10px,2.4vw,14px);font-weight:800;line-height:1.25;text-shadow:0 2px 8px #000}
+.ft-badge{position:relative;font-size:clamp(30px,6vw,46px);line-height:1;filter:drop-shadow(0 6px 16px rgba(0,0,0,.6))}
+.ft-name{position:relative;max-width:94%;color:#fff;font-family:Orbitron,Inter,system-ui,sans-serif;font-size:clamp(13px,3vw,19px);font-weight:900;line-height:1.3;text-shadow:0 2px 10px #000}
 .ft-brand{position:relative;font-style:normal;color:#f5c542;font-size:8px;font-weight:900;letter-spacing:.28em}
 .trending-card-image{position:relative}
-.trending-card-image .ft-init{font-size:clamp(28px,6vw,44px)}
+.trending-card-image .ft-badge{font-size:clamp(24px,5vw,36px)}
 .app-icon{position:relative;overflow:hidden}
-.app-icon .fallback-thumb{padding:6px}.app-icon .ft-name,.app-icon .ft-brand{display:none}.app-icon .ft-init{font-size:30px}
+.app-icon .fallback-thumb{padding:6px}.app-icon .ft-name,.app-icon .ft-brand{display:none}.app-icon .ft-badge{font-size:30px}
 .item-facts{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 .panel-meta{flex-wrap:wrap;gap:4px 10px}
 .trending-card .item-facts{white-space:normal}
@@ -1736,7 +1736,7 @@ a,button,.panel-card,.trending-card,.app-tile,.filter,.download-btn,.mobile-bott
 .panel-card:active,.trending-card:active,.app-tile:active{transform:scale(.975);filter:brightness(1.12)}
 button:active,.download-btn:active,.filter:active,.mobile-bottom-nav a:active{transform:scale(.96);filter:brightness(1.15)}
 button,.download-btn,.filter,.mobile-bottom-nav a{transition:transform .14s cubic-bezier(.22,1,.36,1),filter .14s ease,background .18s ease,color .18s ease}
-@keyframes cardInSoft{from{opacity:.6}to{opacity:1}}
+@keyframes cardInSoft{from{opacity:1}to{opacity:1}}
 .panel-card.card-enter{animation:cardInSoft .3s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0)*18ms)}
 /* Ads stay visible/clickable inside their own slot, never overlay the page */
 .adsterra-banner-wrap,.third-party-ad-wrap,.ad-slot-wrap{position:relative;z-index:1;overflow:hidden;contain:layout paint}
@@ -1910,3 +1910,8 @@ img,video,iframe{max-width:100%}
 body.panel-detail-mode .panel-detail{animation:ixDetailIn .25s ease both}
 body.panel-detail-mode .panel-detail *,body.panel-detail-mode .section-heading{animation-name:ixFadeIn!important}
 @media(prefers-reduced-motion:reduce){body.panel-detail-mode .panel-detail{animation:none}}
+
+/* 23 Dec late: thumbnail permanent fix + no black fade + Discover all apps */
+.panel-card.card-enter{animation:none!important}
+.discover-sentinel{flex:0 0 1px;width:1px;height:1px}
+.panel-image,.trending-card-image{background:linear-gradient(145deg,#3b2166,#1a0f33)!important}

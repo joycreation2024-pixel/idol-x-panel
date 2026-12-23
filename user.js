@@ -30,7 +30,7 @@ function closeSponsorModal(){
   if(st)st.textContent="Please wait while the sponsor page opens.";
 }
 let activeFilter = "all";
-let panelsLoaded=false;const PAGE_SIZE=24;let panelVisible=PAGE_SIZE,appVisible=12;
+let panelsLoaded=false;const PAGE_SIZE=24;let panelVisible=PAGE_SIZE,appVisible=48;const APP_PAGE_SIZE=48;
 function skeletonHTML(n=6){return Array.from({length:n},()=>'<div class="skeleton-card" aria-hidden="true"><div class="sk sk-img"></div><div class="sk sk-line w70"></div><div class="sk sk-line"></div><div class="sk sk-btn"></div></div>').join("")+'<span class="sr-only" role="status">Loading...</span>';}
 function loadMoreBtn(id,label,fn){let b=document.getElementById(id);if(!b){b=document.createElement("button");b.id=id;b.type="button";b.className="load-more-btn";b.onclick=fn;}b.textContent=label;return b;}
 let downloadCounts = {};
@@ -176,14 +176,14 @@ function _cacheSanitize(v){
   const out={};for(const[k,x]of Object.entries(v))out[k]=_cacheSanitize(x);return out;
 }
 function fsCacheRead(key){
-  try{const x=JSON.parse(localStorage.getItem("idolx-fs-v3-"+key));return x&&typeof x.t==="number"&&"v"in x?x:null;}catch{return null;}
+  try{const x=JSON.parse(localStorage.getItem("idolx-fs-v4-"+key));return x&&typeof x.t==="number"&&"v"in x?x:null;}catch{return null;}
 }
 function fsCacheWrite(key,value){
   const payload=JSON.stringify({t:Date.now(),v:_cacheSanitize(value)});
-  try{localStorage.setItem("idolx-fs-v3-"+key,payload);}
+  try{localStorage.setItem("idolx-fs-v4-"+key,payload);}
   catch{
-    for(const k of ["downloadStats","reviewStats","ads","notices"])try{localStorage.removeItem("idolx-fs-v3-"+k);}catch{}
-    try{localStorage.setItem("idolx-fs-v3-"+key,payload);}catch{}
+    for(const k of ["downloadStats","reviewStats","ads","notices"])try{localStorage.removeItem("idolx-fs-v4-"+k);}catch{}
+    try{localStorage.setItem("idolx-fs-v4-"+key,payload);}catch{}
   }
 }
 // Panel thumbnails are stored as data: URLs in Firestore (admin upload).
@@ -192,19 +192,42 @@ function fsCacheWrite(key,value){
 // (much larger quota) and merge them back into cached panel data.
 let _imgDbPromise=null;
 function _imgDb(){return _imgDbPromise||(_imgDbPromise=new Promise(res=>{try{const r=indexedDB.open("idolx-images",1);r.onupgradeneeded=()=>r.result.createObjectStore("imgs");r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch{res(null);}}));}
-async function savePanelImages(items){const db=await _imgDb();if(!db)return;try{const st=db.transaction("imgs","readwrite").objectStore("imgs");for(const p of items||[])for(const f of["logoUrl","coverUrl"])if(p&&typeof p[f]==="string"&&p[f].startsWith("data:")&&p[f].length>2000)st.put(p[f],p.id+":"+f);}catch{}}
-async function mergePanelImages(items){const list=Array.isArray(items)?items:[];const need=list.filter(p=>p&&(!p.logoUrl||!p.coverUrl));if(!need.length)return list;const db=await _imgDb();if(!db)return list;await Promise.race([new Promise(done=>{try{const st=db.transaction("imgs").objectStore("imgs");let pending=0;for(const p of need)for(const f of["logoUrl","coverUrl"]){if(p[f])continue;pending++;const rq=st.get(p.id+":"+f);rq.onsuccess=()=>{if(rq.result)p[f]=rq.result;if(--pending===0)done();};rq.onerror=()=>{if(--pending===0)done();};}if(!pending)done();}catch{done();}}),new Promise(r=>setTimeout(r,900))]);return list;}
-function cachedFirestore(key,ttl,fetcher,apply,{lazy=false,onError=null}={}){
+async function savePanelImages(items){const db=await _imgDb();if(!db)return;try{await new Promise(done=>{const tx=db.transaction("imgs","readwrite");const st=tx.objectStore("imgs");for(const p of items||[])for(const f of["logoUrl","coverUrl"])if(p&&typeof p[f]==="string"&&p[f].startsWith("data:")&&p[f].length>2000)st.put(p[f],p.id+":"+f);tx.oncomplete=()=>done();tx.onerror=()=>done();tx.onabort=()=>done();});}catch{}}
+async function mergePanelImages(items){
+  const list=Array.isArray(items)?items:[];
+  const need=list.filter(p=>p&&(!p.logoUrl||!p.coverUrl));
+  if(!need.length)return list;
+  const db=await _imgDb();if(!db)return list;
+  // One getAll+getAllKeys pass for every image. The old per-item gets with a
+  // 900ms race timed out once the catalogue passed ~200 apps, so cached
+  // panels rendered with generated tiles instead of their real thumbnails.
+  try{
+    const {keys,vals}=await new Promise(done=>{
+      try{
+        const st=db.transaction("imgs").objectStore("imgs");
+        const kr=st.getAllKeys(),vr=st.getAll();let keys=null,vals=null;
+        const fin=()=>{if(keys&&vals)done({keys,vals});};
+        kr.onsuccess=()=>{keys=kr.result;fin();};vr.onsuccess=()=>{vals=vr.result;fin();};
+        kr.onerror=vr.onerror=()=>done({keys:[],vals:[]});
+      }catch{done({keys:[],vals:[]});}
+    });
+    const byKey=new Map();keys.forEach((k,i)=>byKey.set(k,vals[i]));
+    for(const p of need)for(const f of["logoUrl","coverUrl"])if(!p[f]&&byKey.get(p.id+":"+f))p[f]=byKey.get(p.id+":"+f);
+  }catch{}
+  return list;
+}
+function cachedFirestore(key,ttl,fetcher,apply,{lazy=false,onError=null,staleIf=null}={}){
   const cached=fsCacheRead(key);
   if(cached){try{apply(_clone(cached.v));}catch(e){console.warn("Cached "+key+" render failed",e);}}
-  if(cached&&Date.now()-cached.t<ttl)return Promise.resolve(cached.v);
+  const forced=!!(cached&&staleIf&&(()=>{try{return staleIf(cached.v);}catch{return false;}})());
+  if(cached&&!forced&&Date.now()-cached.t<ttl)return Promise.resolve(cached.v);
   const failAt=Number(localStorage.getItem("idolx-fs-fail-"+key)||0);
   if(Date.now()-failAt<30*60e3){if(!cached&&onError)onError(new Error("quota-backoff"));return Promise.resolve(cached?.v);}
   if(_fsInflight.has(key))return _fsInflight.get(key);
   const run=async()=>{
     const lockKey="idolx-fs-lock-"+key;
     const lockAt=Number(localStorage.getItem(lockKey)||0);
-    if(cached&&Date.now()-lockAt<15e3)return cached.v;
+    if(cached&&!forced&&Date.now()-lockAt<15e3)return cached.v;
     try{localStorage.setItem(lockKey,String(Date.now()));}catch{}
     try{
       const value=await fetcher();
@@ -1143,22 +1166,20 @@ function sortedPanels(){
   return shown;
 }
 function fallbackThumb(p){
+  // Beautiful generated cover (never initials): purple/gold art, big name.
   const name=String(p.name||"Idol X Panel").trim();
-  const words=name.replace(/[^a-zA-Z0-9 ]/g," ").split(/\s+/).filter(w=>w&&!/^(the|a|an|of|mod|panel|new|version)$/i.test(w));
-  const initials=((words[0]?.[0]||"I")+(words[1]?.[0]||words[0]?.[1]||"X")).toUpperCase();
   let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))%360;
   const el=document.createElement("span");el.className="fallback-thumb";
   el.style.setProperty("--fh",String(255+(h%70)));
-  el.innerHTML=`<i class="ft-glow"></i><b class="ft-init"></b><small class="ft-name"></small><em class="ft-brand">IDOL X PANEL</em>`;
-  el.querySelector(".ft-init").textContent=initials;
-  el.querySelector(".ft-name").textContent=name.length>34?name.slice(0,33)+"…":name;
+  el.innerHTML=`<i class="ft-glow"></i><span class="ft-badge">🎮</span><small class="ft-name"></small><em class="ft-brand">IDOL X PANEL</em>`;
+  el.querySelector(".ft-name").textContent=name.length>42?name.slice(0,41)+"…":name;
   return el;
 }
 function buildPanelCard(p,index){
   const card=document.createElement("article");card.className="panel-card card-enter"+(isApp(p)?" app-card":"");
   card.style.setProperty("--i",String(Math.min(index,11)));
   const image=document.createElement("div");image.className="panel-image";
-  const realThumb=p.coverUrl||p.logoUrl;
+  const _yt=youtubeVideoId(p.youtubeUrl);const realThumb=p.coverUrl||p.logoUrl||(_yt?`https://img.youtube.com/vi/${_yt}/hqdefault.jpg`:"");
   if(realThumb){const img=document.createElement("img");img.src=realThumb;img.alt="";img.loading="lazy";img.decoding="async";img.width=512;img.height=512;img.onerror=()=>img.replaceWith(fallbackThumb(p));image.append(img);}
   else image.append(fallbackThumb(p));
   if(!isApp(p)){const tag=document.createElement("span");tag.className="panel-tag";tag.textContent=cleanCategory(p);image.append(tag);}
@@ -1687,6 +1708,31 @@ function buildAppLatestRow(p){
   row.append(main,dl);
   return row;
 }
+let _discoverObserver=null;
+function fillDiscover(items){
+  const sec=$("appDiscoverSec"),row=$("appDiscoverRow");if(!sec||!row)return;
+  sec.classList.toggle("hidden",!items.length);
+  if(_discoverObserver){_discoverObserver.disconnect();_discoverObserver=null;}
+  row.replaceChildren();row.scrollLeft=0;
+  const CHUNK=24;let shown=0;
+  const sentinel=document.createElement("span");sentinel.className="discover-sentinel";sentinel.setAttribute("aria-hidden","true");
+  const append=()=>{
+    const frag=document.createDocumentFragment();
+    items.slice(shown,shown+CHUNK).forEach(p=>frag.append(buildAppTile(p)));
+    shown=Math.min(items.length,shown+CHUNK);
+    sentinel.remove();row.append(frag);
+    if(shown<items.length)row.append(sentinel);
+    else if(_discoverObserver){_discoverObserver.disconnect();_discoverObserver=null;}
+  };
+  append();
+  if(shown<items.length&&"IntersectionObserver"in window){
+    _discoverObserver=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))append();},{root:row,rootMargin:"0px 600px 0px 0px"});
+    _discoverObserver.observe(sentinel);
+  }else if(shown<items.length){
+    const onScroll=()=>{if(row.scrollLeft+row.clientWidth>row.scrollWidth-600){append();if(shown>=items.length)row.removeEventListener("scroll",onScroll);}};
+    row.addEventListener("scroll",onScroll,{passive:true});
+  }
+}
 function renderAppShowcase(apps){
   const wrap=$("appShowcase");if(!wrap)return;
   wrap.classList.toggle("hidden",!apps.length);
@@ -1699,7 +1745,7 @@ function renderAppShowcase(apps){
     items.forEach((p,i)=>frag.append(build(p,i)));
     row.replaceChildren(frag);
   };
-  fill("appDiscoverSec","appDiscoverRow",[...apps].sort(byNew).slice(0,8),p=>buildAppTile(p));
+  fillDiscover([...apps].sort(byNew));
   const hasRecent=apps.some(p=>(downloadRecentCounts[p.id]||0)>0);
   const title=$("appPopularTitle");
   if(title)title.textContent=hasRecent?"Popular Apps in Last 24 Hours":"Popular Apps";
@@ -1736,11 +1782,11 @@ function renderApps(){
   visible.forEach((p,i)=>frag.append(buildPanelCard(p,i)));
   grid.replaceChildren(frag);
   document.getElementById("appLoadMore")?.remove();
-  if(shown.length>visible.length)grid.after(loadMoreBtn("appLoadMore",`Load More Apps (${shown.length-visible.length} more) ↓`,()=>{appVisible+=12;renderApps();}));
+  if(shown.length>visible.length)grid.after(loadMoreBtn("appLoadMore",`Load More Apps (${shown.length-visible.length} more) ↓`,()=>{appVisible+=APP_PAGE_SIZE;renderApps();}));
 }
-$("appCategoryFilter")?.addEventListener("change",()=>{appVisible=12;renderApps();});
-$("appStatusFilter")?.addEventListener("change",()=>{appVisible=12;renderApps();});
-$("appSortFilter")?.addEventListener("change",()=>{appVisible=12;renderApps();});
+$("appCategoryFilter")?.addEventListener("change",()=>{appVisible=APP_PAGE_SIZE;renderApps();});
+$("appStatusFilter")?.addEventListener("change",()=>{appVisible=APP_PAGE_SIZE;renderApps();});
+$("appSortFilter")?.addEventListener("change",()=>{appVisible=APP_PAGE_SIZE;renderApps();});
 
 
 // --- Global header search: panels + apps, labeled ---
@@ -1833,7 +1879,7 @@ cachedFirestore("panels",FS_CACHE_TTL.panels,async()=>{
   if(edge?.panels?.length){const items=edge.panels.map(p=>sealPanelLinks({...p}));savePanelImages(items);return panelCacheValue(items);}
   const snapshot=await getDocs(query(collection(db,"panels"),orderBy("createdAt","desc")));
   const items=snapshot.docs.map(d=>sealPanelLinks({id:d.id,...d.data()}));savePanelImages(items);return panelCacheValue(items);
-},applyPanels,{onError:error=>{
+},applyPanels,{staleIf:v=>Array.isArray(v)&&v.some(p=>p&&p.type!=="app"&&(!p.visibility||p.visibility==="public")&&!p.logoUrl&&!p.coverUrl),onError:error=>{
   panelsLoaded=true;
   const grid=$("panelGrid");if(grid)grid.innerHTML="";
   const empty=$("emptyState");
