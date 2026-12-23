@@ -150,7 +150,7 @@
 .sk{border-radius:10px;background:linear-gradient(100deg,#1d1729 40%,#2b2140 50%,#1d1729 60%);background-size:200% 100%;animation:sk-shimmer 1.3s infinite}
 .sk-img{height:140px;margin:-16px -16px 4px;border-radius:15px 15px 0 0}.sk-line{height:13px}.sk-line.w70{width:70%}.sk-btn{height:38px}
 @keyframes sk-shimmer{to{background-position:-200% 0}}
-.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.reveal{opacity:0;transition:opacity .6s ease}
 .reveal.revealed{opacity:1;transform:none}
 .back-to-top{position:fixed;right:18px;bottom:18px;width:44px;height:44px;border-radius:14px;border:1px solid #a855f766;background:linear-gradient(135deg,#9333ea,#c026d3);color:#fff;font-size:19px;cursor:pointer;z-index:950;opacity:0;pointer-events:none;transform:translateY(12px);transition:.25s;box-shadow:0 10px 30px #a21caf44}
 .back-to-top.show{opacity:1;pointer-events:auto;transform:none}
@@ -650,8 +650,8 @@ img{image-rendering:auto}
 .filter-tabs .filter:focus-visible{outline:2px solid #f5c542;outline-offset:2px}
 .result-count{margin:2px 0 14px;color:#a99eb9;font-size:12px;letter-spacing:.03em;min-height:16px}
 .panel-grid{transition:opacity .16s ease,transform .16s ease}
-.panel-grid.grid-switching{opacity:.55;transform:translateY(6px) scale(.996);pointer-events:none}
-@keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.panel-grid.grid-switching{opacity:.55;pointer-events:none}
+@keyframes cardIn{from{opacity:0;transform:scale(.99)}to{opacity:1;transform:scale(1)}}
 .panel-card.card-enter{animation:cardIn .45s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0)*35ms)}
 .panel-rank{position:absolute;right:12px;top:12px;padding:6px 10px;border-radius:999px;background:linear-gradient(115deg,#f5c542,#f97316);color:#241203;font-size:10px;font-weight:900;letter-spacing:.06em;box-shadow:0 6px 18px rgba(249,115,22,.4)}
 .panel-rank-new{background:linear-gradient(115deg,#22c55e,#14b8a6);color:#04150c;box-shadow:0 6px 18px rgba(34,197,94,.35)}
@@ -687,7 +687,7 @@ img{image-rendering:auto}
   transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s ease;animation:clearPop .3s cubic-bezier(.22,1.4,.36,1)}
 .search-clear:hover{transform:scale(1.1) rotate(90deg)}
 @keyframes clearPop{from{opacity:0;transform:scale(.5) rotate(-60deg)}to{opacity:1;transform:scale(1) rotate(0)}}
-@keyframes controlIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes controlIn{from{opacity:0;transform:scale(.99)}to{opacity:1;transform:scale(1)}}
 .search-wrap{animation:controlIn .5s cubic-bezier(.22,1,.36,1) both}
 .filter-tabs{animation:controlIn .5s cubic-bezier(.22,1,.36,1) .06s both}
 .select-pill{position:relative;display:inline-flex;align-items:center;gap:8px;flex:1 1 170px;min-width:0;min-height:50px;
@@ -891,9 +891,9 @@ html.panel-deep-link .cat-picker,html.panel-deep-link .cat-sticky{display:none!i
 }
 
 /* ===== v28: one top global search + smooth light motion (Idol X purple/gold) ===== */
-@keyframes ixFadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ixFadeUp{from{opacity:0}to{opacity:1}}
 @keyframes ixFadeIn{from{opacity:0}to{opacity:1}}
-@keyframes ixPopIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes ixPopIn{from{opacity:0;transform:scale(.99)}to{opacity:1;transform:scale(1)}}
 .global-search{transition:border-color .25s ease,box-shadow .25s ease,transform .25s cubic-bezier(.22,1,.36,1)}
 .global-search:hover{transform:translateY(-1px);border-color:rgba(245,197,66,.8)}
 .global-search:focus-within{transform:translateY(-1px)}
@@ -1736,7 +1736,7 @@ a,button,.panel-card,.trending-card,.app-tile,.filter,.download-btn,.mobile-bott
 .panel-card:active,.trending-card:active,.app-tile:active{transform:scale(.975);filter:brightness(1.12)}
 button:active,.download-btn:active,.filter:active,.mobile-bottom-nav a:active{transform:scale(.96);filter:brightness(1.15)}
 button,.download-btn,.filter,.mobile-bottom-nav a{transition:transform .14s cubic-bezier(.22,1,.36,1),filter .14s ease,background .18s ease,color .18s ease}
-@keyframes cardInSoft{from{transform:translateY(8px)}to{transform:translateY(0)}}
+@keyframes cardInSoft{from{opacity:.6}to{opacity:1}}
 .panel-card.card-enter{animation:cardInSoft .3s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0)*18ms)}
 /* Ads stay visible/clickable inside their own slot, never overlay the page */
 .adsterra-banner-wrap,.third-party-ad-wrap,.ad-slot-wrap{position:relative;z-index:1;overflow:hidden;contain:layout paint}
@@ -1906,6 +1906,7 @@ img,video,iframe{max-width:100%}
   #appGrid .panel-card.app-card:hover,#apps .app-tile.is-app:hover{transform:none}}
 
 /* Detail open: slight premium fade/scale-in, direct open, no sheet rise (23 Dec 2026) */
-@keyframes ixDetailIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
-body.panel-detail-mode .panel-detail{animation:ixDetailIn .32s cubic-bezier(.22,.9,.28,1) both}
+@keyframes ixDetailIn{from{opacity:0;transform:scale(.99)}to{opacity:1;transform:scale(1)}}
+body.panel-detail-mode .panel-detail{animation:ixDetailIn .25s ease both}
+body.panel-detail-mode .panel-detail *,body.panel-detail-mode .section-heading{animation-name:ixFadeIn!important}
 @media(prefers-reduced-motion:reduce){body.panel-detail-mode .panel-detail{animation:none}}

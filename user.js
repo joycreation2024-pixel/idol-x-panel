@@ -906,7 +906,7 @@ function showPanelDetail(p){
       rsec.append(rrow);d.append(rsec);
     }
   }
-  window.scrollTo({top:0,behavior:"auto"});
+  document.documentElement.style.scrollBehavior="auto";window.scrollTo({top:0,behavior:"instant"});requestAnimationFrame(()=>{document.documentElement.style.scrollBehavior="";});
 }
 function showPanelNotFound(){
   currentDetailId="__not_found__";
@@ -921,7 +921,7 @@ function showPanelNotFound(){
   const back=document.createElement("button");back.className="primary-btn";back.textContent="← See all panels";
   back.onclick=()=>{if(history.state&&history.state.ixFromList)history.back();else{exitDetailMode(true,location.pathname.includes("/app/")?"apps":"panels");window.scrollTo({top:0,behavior:"smooth"});}};
   d.append(h,desc,back);
-  window.scrollTo({top:0,behavior:"auto"});
+  document.documentElement.style.scrollBehavior="auto";window.scrollTo({top:0,behavior:"instant"});requestAnimationFrame(()=>{document.documentElement.style.scrollBehavior="";});
 }
 function handleDeepLink(ev){
   const q=deepLinkQuery();
