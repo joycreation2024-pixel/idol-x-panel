@@ -10,7 +10,7 @@
 //     broke share-preview thumbnails). Panels merge into the existing D1
 //     payload so ads/sponsors/notices already stored are preserved.
 //  2. No body: re-read Firestore server-side (original behaviour).
-import { fetchFromFirestore, verifyFirebaseToken, writeToD1, readFromD1, ADMIN_EMAIL } from "../_lib/public-data.js";
+import { fetchFromFirestore, verifyFirebaseTokenDetailed, writeToD1, readFromD1, ADMIN_EMAIL } from "../_lib/public-data.js";
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
   status, headers: { "content-type": "application/json", "cache-control": "no-store" },
@@ -38,9 +38,9 @@ export function sanitizeClientPanels(input) {
 export async function onRequestPost(context) {
   const auth = context.request.headers.get("authorization") || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-  const user = await verifyFirebaseToken(token);
-  if (!user) return json({ error: "unauthorized" }, 401);
-  if (user.email !== ADMIN_EMAIL) return json({ error: "admin-only" }, 403);
+  const { user, error } = await verifyFirebaseTokenDetailed(token);
+  if (!user) return json({ error: error === "no-token" ? "no-token" : "bad-token:" + error }, 401);
+  if (user.email !== ADMIN_EMAIL) return json({ error: "not-admin" }, 403);
   if (!context.env?.DB && !context.env?.PUBLIC_CACHE) {
     return json({ error: "no-binding", hint: "Bind D1 as DB (and/or KV as PUBLIC_CACHE) in Pages settings first — see docs/CLOUDFLARE-MIGRATION.md" }, 409);
   }
@@ -49,8 +49,10 @@ export async function onRequestPost(context) {
     let mode = "firestore";
     const len = Number(context.request.headers.get("content-length") || 0);
     if (len > MAX_BODY_BYTES) return json({ error: "payload-too-large", bytes: len, max: MAX_BODY_BYTES }, 413);
-    if (len > 0) {
-      const body = await context.request.json().catch(() => null);
+    const raw = await context.request.text().catch(() => "");
+    if (raw.length > MAX_BODY_BYTES) return json({ error: "payload-too-large", bytes: raw.length, max: MAX_BODY_BYTES }, 413);
+    if (raw.trim()) {
+      const body = (() => { try { return JSON.parse(raw); } catch { return null; } })();
       const panels = sanitizeClientPanels(body?.panels);
       if (panels) {
         const existing = await readFromD1(context.env).catch(() => null);

@@ -647,10 +647,14 @@ function scheduleEdgeSync(){
   _edgeSyncTimer=setTimeout(async()=>{
     try{
       if(!currentUser||!currentPanels.length)return;
-      const token=await currentUser.getIdToken();
       const panels=await buildEdgePanels();
-      const res=await fetch("/api/sync",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({panels})});
-      const data=await res.json().catch(()=>({}));
+      const postSync=async force=>{
+        const token=await currentUser.getIdToken(force);
+        const res=await fetch("/api/sync",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({panels})});
+        return {res,data:await res.json().catch(()=>({}))};
+      };
+      let {res,data}=await postSync(false);
+      if(res.status===401){({res,data}=await postSync(true));}
       if(res.ok&&data.ok){
         if(!window.__edgeSeedDone){window.__edgeSeedDone=true;toast("Edge sync ✅ "+data.panels+" panels (share thumbnail live)");}
         console.info("Edge sync ok",data);

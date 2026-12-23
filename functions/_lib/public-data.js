@@ -194,15 +194,76 @@ export async function getPublicPayload(env) {
   return payload;
 }
 
-// Verify a Firebase ID token without any secret: Google's tokeninfo
-// endpoint checks signature + expiry; we additionally pin audience/issuer.
+// Verify a Firebase ID token without any secret, the way Firebase docs
+// prescribe: RS256 signature against Google's securetoken JWKS, then pin
+// audience/issuer/expiry. (23 Dec 2026: the previous implementation used
+// oauth2.googleapis.com/tokeninfo, which validates Google OAuth ID tokens,
+// NOT Firebase securetoken JWTs — it rejected the real admin's token, so
+// /api/sync always answered "unauthorized" and D1 never seeded.)
+const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+let _jwksCache = { keys: null, expiresAt: 0 };
+
+async function fetchJwks() {
+  if (_jwksCache.keys && Date.now() < _jwksCache.expiresAt) return _jwksCache.keys;
+  const r = await fetch(JWKS_URL, { cf: { cacheTtl: 3600, cacheEverything: true } });
+  if (!r.ok) throw new Error("jwks " + r.status);
+  const d = await r.json();
+  const keys = Array.isArray(d.keys) ? d.keys : [];
+  const maxAge = Number((r.headers.get("cache-control") || "").match(/max-age=(\d+)/)?.[1] || 3600);
+  _jwksCache = { keys, expiresAt: Date.now() + Math.min(maxAge, 86400) * 1000 };
+  return keys;
+}
+
+const b64urlToBytes = (s) => {
+  const b64 = s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (s.length % 4)) % 4);
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+};
+const b64urlToJson = (s) => JSON.parse(new TextDecoder().decode(b64urlToBytes(s)));
+
+// Detailed result for diagnosable error codes (no secrets in codes):
+// { user } on success, { error: "no-token"|"malformed"|"bad-alg"|
+// "unknown-kid"|"bad-signature"|"expired"|"wrong-aud"|"wrong-iss"|
+// "jwks-unavailable" } on failure. Optional deps for tests: { jwks, now }.
+export async function verifyFirebaseTokenDetailed(idToken, deps = {}) {
+  if (!idToken || typeof idToken !== "string") return { error: "no-token" };
+  if (idToken.length > 8192) return { error: "malformed" };
+  const parts = idToken.split(".");
+  if (parts.length !== 3) return { error: "malformed" };
+  let header, claims;
+  try { header = b64urlToJson(parts[0]); claims = b64urlToJson(parts[1]); }
+  catch { return { error: "malformed" }; }
+  if (header.alg !== "RS256" || !header.kid) return { error: "bad-alg" };
+  if (claims.aud !== FIREBASE_PROJECT) return { error: "wrong-aud" };
+  if (claims.iss !== "https://securetoken.google.com/" + FIREBASE_PROJECT) return { error: "wrong-iss" };
+  const now = deps.now ?? Math.floor(Date.now() / 1000);
+  if (!claims.sub || typeof claims.sub !== "string") return { error: "malformed" };
+  if (Number(claims.exp) <= now) return { error: "expired" };
+  if (Number(claims.iat) > now + 300) return { error: "malformed" };
+  let keys;
+  try { keys = deps.jwks || await fetchJwks(); }
+  catch { return { error: "jwks-unavailable" }; }
+  const jwk = keys.find((k) => k.kid === header.kid);
+  if (!jwk) return { error: "unknown-kid" };
+  try {
+    const key = await crypto.subtle.importKey(
+      "jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256", ext: true },
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    const ok = await crypto.subtle.verify(
+      "RSASSA-PKCS1-v1_5", key,
+      b64urlToBytes(parts[2]),
+      new TextEncoder().encode(parts[0] + "." + parts[1]));
+    if (!ok) return { error: "bad-signature" };
+  } catch { return { error: "bad-signature" }; }
+  return { user: {
+    uid: claims.sub, email: claims.email || "", name: claims.name || "",
+    picture: claims.picture || "", exp: Number(claims.exp),
+  } };
+}
+
 export async function verifyFirebaseToken(idToken) {
-  if (!idToken || typeof idToken !== "string" || idToken.length > 4096) return null;
-  const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
-  if (!r.ok) return null;
-  const c = await r.json();
-  if (c.aud !== FIREBASE_PROJECT) return null;
-  if (!String(c.iss || "").includes("securetoken.google.com/" + FIREBASE_PROJECT)) return null;
-  if (Number(c.exp) * 1000 < Date.now()) return null;
-  return { uid: c.sub || c.user_id || "", email: c.email || "", name: c.name || "", picture: c.picture || "", exp: Number(c.exp) };
+  const { user } = await verifyFirebaseTokenDetailed(idToken);
+  return user || null;
 }
