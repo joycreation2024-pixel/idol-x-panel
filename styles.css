@@ -628,7 +628,7 @@ body{background:#0b0814}
 @media(max-width:1023px){.site-header:not(.admin-header){background:rgba(13,9,24,.97)}.site-header:not(.admin-header) .nav-links{background:linear-gradient(180deg,rgba(38,24,64,.99),rgba(12,8,24,.99))}}
 .panel-card,.hero-card,.notification-card,.community,.stats-row,.card-surface,.trending-card{background:linear-gradient(145deg,rgba(52,34,84,.97),rgba(15,11,26,.99));box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
 .panel-card:hover,.notification-card:hover{transform:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
-.panel-card,.trending-card,.notification-card{content-visibility:auto;contain-intrinsic-size:auto 340px}
+.panel-card,.trending-card,.notification-card{content-visibility:visible}
 .trending-card{contain-intrinsic-size:auto 260px}
 .notification-card{contain-intrinsic-size:auto 120px}
 .community,footer,.panel-section{content-visibility:auto;contain-intrinsic-size:auto 600px}
@@ -1915,3 +1915,6 @@ body.panel-detail-mode .panel-detail *,body.panel-detail-mode .section-heading{a
 .panel-card.card-enter{animation:none!important}
 .discover-sentinel{flex:0 0 1px;width:1px;height:1px}
 .panel-image,.trending-card-image{background:linear-gradient(145deg,#3b2166,#1a0f33)!important}
+
+/* Fast-scroll black fix 23 Dec: no enter animation on cards */
+.panel-card.card-enter{animation:none!important}
