@@ -1033,7 +1033,7 @@ html[data-view="home"] .view-all-row{display:block}
 /* ===== v37: home banner slider (16 Dec 2026, user-approved preview) ===== */
 .banner-slider-wrap{width:100%;max-width:1200px;margin:18px auto 4px;padding:0 26px}
 html:not([data-view="home"]) .banner-slider-wrap{display:none!important}
-.banner-slider{position:relative;overflow:hidden;border-radius:20px;aspect-ratio:21/9;max-height:430px;border:1px solid rgba(216,180,254,.28);box-shadow:0 18px 50px rgba(0,0,0,.45);touch-action:pan-y;background:#160a33}
+.banner-slider{position:relative;overflow:hidden;border-radius:20px;aspect-ratio:16/7;border:1px solid rgba(216,180,254,.28);box-shadow:0 18px 50px rgba(0,0,0,.45);touch-action:pan-y;background:#160a33}
 .banner-track{display:flex;height:100%;transition:transform .55s cubic-bezier(.22,1,.36,1)}
 .banner-slide{min-width:100%;height:100%;position:relative;display:flex;flex-direction:column;justify-content:center;padding:clamp(18px,4vw,48px);cursor:pointer;overflow:hidden;color:#fff}
 .banner-slide img.banner-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
@@ -1062,7 +1062,7 @@ html:not([data-view="home"]) .banner-slider-wrap{display:none!important}
 .banner-dot.on{width:28px;background:#f5c542}
 @media(max-width:700px){
   .banner-slider-wrap{padding:0 14px;margin-top:14px}
-  .banner-slider{aspect-ratio:16/9.6;border-radius:16px}
+  .banner-slider{aspect-ratio:16/7;border-radius:16px}
   .banner-slide{padding:18px 44px 18px 18px}
   .banner-slide h2{font-size:clamp(23px,7.4vw,32px);max-width:88%}
   .banner-slide p{font-size:12.5px;max-width:86%}
@@ -1071,7 +1071,7 @@ html:not([data-view="home"]) .banner-slider-wrap{display:none!important}
 }
 @media(min-width:1600px){
   .banner-slider-wrap{max-width:1420px}
-  .banner-slider{aspect-ratio:21/8;max-height:520px}
+  .banner-slider{aspect-ratio:16/7}
   .banner-slide h2{font-size:68px}
   .banner-slide p{font-size:22px}
   .banner-btn{font-size:18px}
