@@ -808,7 +808,7 @@ function showPanelDetail(p){
   info.append(row);
   if(extraEl&&!(!isApp(p)&&updHist.length))info.append(extraEl);
   if(updateInfoEl)info.append(updateInfoEl);
-  const legal=document.createElement("p");legal.className="detail-disclaimer";legal.textContent="Idol X Panel is not affiliated with Garena or Free Fire. All game names and trademarks belong to their owners. Content is for review and educational purposes.";const dmca=document.createElement("a");dmca.href="/idol-x-panel/dmca";dmca.textContent=" Copyright / takedown requests";legal.append(dmca);
+  const legal=document.createElement("p");legal.className="detail-disclaimer"+(isApp(p)?" app-disclaimer":"");legal.textContent=isApp(p)?"All app names, logos and trademarks belong to their respective owners. IDOL X PANEL is not affiliated with or endorsed by them; files are provided for user convenience. Owners may request removal via our ":"Idol X Panel is not affiliated with Garena or Free Fire. All game names and trademarks belong to their owners. Content is for review and educational purposes.";const dmca=document.createElement("a");dmca.href="/dmca";dmca.textContent=isApp(p)?"DMCA page":" Copyright / takedown requests";legal.append(dmca);if(isApp(p))legal.append(document.createTextNode(" and it will be removed promptly."));
   info.append(follow,socials,legal);
   d.append(img,info);
   const ytId=youtubeVideoId(p.youtubeUrl);

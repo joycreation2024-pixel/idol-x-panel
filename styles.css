@@ -1803,3 +1803,9 @@ body.detail-is-app .app-detail-sec h2{font-size:20px;font-weight:900}
 @media(prefers-reduced-motion:reduce){
   #apps .app-tile.is-app,#apps .app-latest-row,#appGrid .panel-card.app-card,body.detail-is-app .shot-item{transition:none}
 }
+
+/* Apps disclaimer (23 Dec 2026) — apps section + app detail only */
+#apps .apps-disclaimer{margin:26px 2px 6px;padding:14px 16px;border:1px solid rgba(216,180,254,.18);border-radius:16px;background:rgba(36,22,64,.32);color:#a99ab9;font-size:11.5px;line-height:1.65;text-align:center}
+#apps .apps-disclaimer a{color:#f5c542;font-weight:800}
+body.detail-is-app .app-disclaimer{font-size:11.5px;line-height:1.65;color:#a99ab9}
+body.detail-is-app .app-disclaimer a{color:#f5c542;font-weight:800}
