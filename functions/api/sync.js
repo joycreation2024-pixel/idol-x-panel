@@ -1,12 +1,33 @@
-// POST /api/sync — admin-only: copy current Firestore public data into
-// Cloudflare D1 (and KV). Firestore remains untouched (read-only here).
+// POST /api/sync — admin-only: copy current public data into Cloudflare
+// D1 (and KV). Firestore remains untouched (read-only here).
 // Auth: the admin's existing Firebase ID token (Authorization: Bearer …),
 // verified server-side; only the owner email may sync. No passwords move.
-import { fetchFromFirestore, verifyFirebaseToken, writeToD1, ADMIN_EMAIL } from "../_lib/public-data.js";
+//
+// Two modes (23 Dec 2026):
+//  1. Body { panels: [...] } from the admin client, which already holds the
+//     catalogue in memory. This seeds D1 with ZERO Firestore reads, so it
+//     works even while Firestore free quota is exhausted (the state that
+//     broke share-preview thumbnails). Panels merge into the existing D1
+//     payload so ads/sponsors/notices already stored are preserved.
+//  2. No body: re-read Firestore server-side (original behaviour).
+import { fetchFromFirestore, verifyFirebaseToken, writeToD1, readFromD1, ADMIN_EMAIL } from "../_lib/public-data.js";
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
   status, headers: { "content-type": "application/json", "cache-control": "no-store" },
 });
+
+const MAX_PANELS = 500;
+const MAX_BODY_BYTES = 24 * 1024 * 1024;
+
+export function sanitizeClientPanels(input) {
+  if (!Array.isArray(input)) return null;
+  const panels = input
+    .filter((p) => p && typeof p === "object" && p.id && p.name)
+    .slice(0, MAX_PANELS)
+    // Private items never enter the public payload (same rule as Firestore path).
+    .filter((p) => String(p.visibility || "public").toLowerCase() !== "private");
+  return panels.length ? panels : null;
+}
 
 export async function onRequestPost(context) {
   const auth = context.request.headers.get("authorization") || "";
@@ -18,14 +39,37 @@ export async function onRequestPost(context) {
     return json({ error: "no-binding", hint: "Bind D1 as DB (and/or KV as PUBLIC_CACHE) in Pages settings first — see docs/CLOUDFLARE-MIGRATION.md" }, 409);
   }
   try {
-    const payload = await fetchFromFirestore(token);
+    let payload = null;
+    let mode = "firestore";
+    const len = Number(context.request.headers.get("content-length") || 0);
+    if (len > 0 && len <= MAX_BODY_BYTES) {
+      const body = await context.request.json().catch(() => null);
+      const panels = sanitizeClientPanels(body?.panels);
+      if (panels) {
+        const existing = await readFromD1(context.env).catch(() => null);
+        payload = {
+          version: 1,
+          generatedAt: new Date().toISOString(),
+          source: "admin-sync",
+          panels,
+          advertisements: existing?.advertisements || [],
+          sponsors: existing?.sponsors || [],
+          notifications: existing?.notifications || [],
+          downloadEvents: existing?.downloadEvents || [],
+          panelReviews: existing?.panelReviews || [],
+          siteSettings: existing?.siteSettings || { downloadSponsor: null, maintenance: null },
+        };
+        mode = "admin-payload";
+      }
+    }
+    if (!payload) payload = await fetchFromFirestore(token);
     const d1 = await writeToD1(context.env, payload);
     let kv = false;
     if (context.env?.PUBLIC_CACHE) {
       await context.env.PUBLIC_CACHE.put("public_payload", JSON.stringify(payload), { expirationTtl: 86400 });
       kv = true;
     }
-    return json({ ok: true, panels: payload.panels.length, d1, kv, syncedAt: new Date().toISOString() });
+    return json({ ok: true, mode, panels: payload.panels.length, d1, kv, syncedAt: new Date().toISOString() });
   } catch (e) {
     return json({ error: "sync-failed", detail: String(e?.message || e).slice(0, 200) }, 502);
   }

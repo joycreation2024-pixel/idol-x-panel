@@ -129,7 +129,10 @@ export async function getPublicPayload(env) {
   }
   const payload = await fetchFromFirestore();
   // Opportunistically warm KV/D1 so the next visitor is edge-served.
+  // D1 auto-seed (23 Dec 2026): first successful Firestore read after a
+  // quota reset seeds D1 by itself, no admin action needed.
   if (env?.PUBLIC_CACHE) { try { await env.PUBLIC_CACHE.put("public_payload", JSON.stringify(payload), { expirationTtl: 3600 }); } catch {} }
+  if (env?.DB && payload.panels?.length) { try { await writeToD1(env, payload); } catch {} }
   return payload;
 }
 

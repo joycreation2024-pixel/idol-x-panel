@@ -13,12 +13,12 @@ export async function onRequestGet(context) {
   const today = new Date().toISOString().slice(0, 10);
   const urls = STATIC.map(([path, freq, pri]) =>
     `<url><loc>${ORIGIN}${path}</loc><lastmod>${today}</lastmod><changefreq>${freq}</changefreq><priority>${pri}</priority></url>`);
-  const items = await fetchItems(context?.env);
+  const items = await fetchItems(context?.env, context);
   for (const p of items.filter(x=>!["unlisted","private"].includes(String(x.visibility||"public").toLowerCase()))) {
     const type = p.type === "app" ? "app" : "panel";
     const upd = p.updatedAt || p.createdAt;
     const lastmod = upd ? String(upd).slice(0, 10) : today;
-    const img = p.coverUrl || p.logoUrl;
+    const img = (p.coverUrl || p.logoUrl) ? `${ORIGIN}/og/${type}/${itemSlug(p)}` : "";
     urls.push(`<url><loc>${ORIGIN}/${type}/${itemSlug(p)}</loc><lastmod>${esc(lastmod)}</lastmod>` +
       `<changefreq>weekly</changefreq><priority>0.8</priority>` +
       (img ? `<image:image><image:loc>${esc(img)}</image:loc><image:title>${esc(p.name)}</image:title></image:image>` : "") +

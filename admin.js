@@ -161,7 +161,7 @@ if(location.hash==="#reports")switchAdminTab("reports");
 renderUpdateHistory("panel");renderUpdateHistory("app");
 function subscribePanels() {
   const q=query(collection(db,"panels"),orderBy("createdAt","desc"));
-  onSnapshot(q, snap => { currentPanels=snap.docs.map(d=>({id:d.id,...d.data()})); renderManageList(); renderSponsorPanelChoices(); if($("analyticsPanelCount"))$("analyticsPanelCount").textContent=currentPanels.filter(p=>p.type!=="app").length; },
+  onSnapshot(q, snap => { currentPanels=snap.docs.map(d=>({id:d.id,...d.data()})); if(currentPanels.length&&!window.__edgeSeedDone){window.__edgeSeedDone=true;scheduleEdgeSync();} renderManageList(); renderSponsorPanelChoices(); if($("analyticsPanelCount"))$("analyticsPanelCount").textContent=currentPanels.filter(p=>p.type!=="app").length; },
     err => { $("manageList").textContent="Could not load panels. Check Firestore rules."; if($("appManageList"))$("appManageList").textContent="Could not load apps. Check Firestore rules."; console.error(err); });
 }
 function makeManageRow(p, editFn){
@@ -620,7 +620,9 @@ function scheduleEdgeSync(){
     try{
       if(!currentUser)return;
       const token=await currentUser.getIdToken();
-      await fetch("/api/sync",{method:"POST",headers:{authorization:"Bearer "+token}});
+      // Send the catalogue already in memory: seeds D1 with zero Firestore
+      // reads, so share previews keep working during quota exhaustion.
+      await fetch("/api/sync",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({panels:currentPanels})});
     }catch(e){console.warn("Edge sync skipped",e);}
   },4000);
 }

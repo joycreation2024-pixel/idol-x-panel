@@ -30,24 +30,65 @@ function fieldValue(v) {
   if ("mapValue" in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, fieldValue(x)]));
   return undefined;
 }
-// Public panels/apps list, edge-cached. Returns [] when Firestore is down.
-export async function fetchItems(env) {
+// Last-good items snapshot in the Cache API (23 Dec 2026): when Firestore
+// quota is exhausted and D1 is not seeded yet, share previews fell back to
+// the generic logo + slug-mangled title. Every successful fetch now stores
+// a sanitized snapshot (MASK fields only, private items excluded, no
+// download links/passwords) that later quota-out requests serve stale.
+const SNAPSHOT_KEY = "https://idol-x-panelofficial.pages.dev/__last-good-items-v1";
+const SNAPSHOT_FIELDS = ["id","name","type","visibility","description","about","coverUrl","logoUrl","version","size","category","createdAt","updatedAt"];
+export function sanitizeItems(items) {
+  return (Array.isArray(items) ? items : [])
+    .filter((p) => p?.name && String(p.visibility || "public").toLowerCase() !== "private")
+    .map((p) => Object.fromEntries(SNAPSHOT_FIELDS.filter((f) => p[f] !== undefined).map((f) => [f, p[f]])));
+}
+async function readSnapshot() {
+  try {
+    const hit = await caches.default.match(SNAPSHOT_KEY);
+    if (!hit) return [];
+    const items = sanitizeItems(await hit.json());
+    return items;
+  } catch { return []; }
+}
+function storeSnapshot(items, context) {
+  const clean = sanitizeItems(items);
+  if (!clean.length) return;
+  const put = (async () => {
+    try {
+      await caches.default.put(SNAPSHOT_KEY, new Response(JSON.stringify(clean), {
+        headers: { "content-type": "application/json", "cache-control": "public, max-age=604800, s-maxage=604800" },
+      }));
+    } catch {}
+  })();
+  try { context?.waitUntil?.(put); } catch {}
+}
+// Public panels/apps list. Order: D1 -> KV -> Firestore (edge-cached) ->
+// last-good Cache API snapshot. Returns [] only when nothing ever loaded.
+export async function fetchItems(env, context) {
   // D1 first once bound+synced (22 Dec 2026 migration); Firestore fallback.
   try {
     const { readFromD1 } = await import("./public-data.js");
     const d1 = await readFromD1(env);
-    if (d1?.panels?.length) return d1.panels;
+    if (d1?.panels?.length) { storeSnapshot(d1.panels, context); return sanitizeItems(d1.panels); }
   } catch {}
+  if (env?.PUBLIC_CACHE) {
+    try {
+      const kv = await env.PUBLIC_CACHE.get("public_payload", "json");
+      if (kv?.panels?.length) { storeSnapshot(kv.panels, context); return sanitizeItems(kv.panels); }
+    } catch {}
+  }
   try {
     const r = await fetch(FIRESTORE, { cf: { cacheTtl: 21600, cacheTtlByStatus: { "200-299": 21600, "404": 300, "500-599": 60 }, cacheEverything: true } });
-    if (!r.ok) return [];
+    if (!r.ok) throw new Error(`firestore ${r.status}`);
     const d = await r.json();
-    return (d.documents || []).map((doc) => {
+    const items = (d.documents || []).map((doc) => {
       const p = { id: doc.name.split("/").pop() };
       for (const [k, v] of Object.entries(doc.fields || {})) p[k] = fieldValue(v);
       return p;
     }).filter((p) => p.name);
-  } catch { return []; }
+    if (items.length) { storeSnapshot(items, context); return sanitizeItems(items); }
+  } catch {}
+  return readSnapshot();
 }
 export function findItem(items, slug, type) {
   const q = String(slug || "").toLowerCase();
@@ -65,7 +106,9 @@ export function itemImage(p) {
 }
 export function ogVersion(p) {
   const raw = p?.updatedAt ?? p?.createdAt;
-  const t = typeof raw === "number" ? raw : Date.parse(String(raw || ""));
+  const t = typeof raw === "number" ? raw
+    : (raw && typeof raw.seconds === "number") ? raw.seconds * 1000
+    : Date.parse(String(raw || ""));
   if (Number.isFinite(t) && t > 0) return String(Math.floor(t > 1e12 ? t / 1000 : t));
   const s = itemImage(p);
   let h = 2166136261;
@@ -94,10 +137,10 @@ export function decodeDataUrl(s) {
   } catch { return null; }
 }
 export async function serveOgImage(context, type) {
-  const fallback = () => Response.redirect(`${ORIGIN}/icon-512.png`, 302);
+  const fallback = () => new Response(null, { status: 302, headers: { location: `${ORIGIN}/icon-512.png`, "cache-control": "no-store" } });
   try {
     const slug = decodeURIComponent(context.params.slug || "").toLowerCase();
-    const p = findItem(await fetchItems(context.env), slug, type);
+    const p = findItem(await fetchItems(context.env, context), slug, type);
     const vis = String(p?.visibility || "public").toLowerCase();
     if (!p || vis === "private") return fallback();
     const img = itemImage(p);
@@ -119,7 +162,7 @@ function nameFromSlug(slug) {
 }
 export async function renderItemPage(context, type) {
   const slug = decodeURIComponent(context.params.slug || "").toLowerCase();
-  const items = await fetchItems(context.env);
+  const items = await fetchItems(context.env, context);
   const p = findItem(items, slug, type);
   const vis = ["unlisted","private"].includes(String(p?.visibility||"public").toLowerCase()) ? String(p.visibility).toLowerCase() : "public";
   const name = vis==="private" ? "IDOL X PANEL" : (p?.name || nameFromSlug(slug));
