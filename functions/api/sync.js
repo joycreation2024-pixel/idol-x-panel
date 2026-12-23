@@ -25,7 +25,13 @@ export function sanitizeClientPanels(input) {
     .filter((p) => p && typeof p === "object" && p.id && p.name)
     .slice(0, MAX_PANELS)
     // Private items never enter the public payload (same rule as Firestore path).
-    .filter((p) => String(p.visibility || "public").toLowerCase() !== "private");
+    .filter((p) => String(p.visibility || "public").toLowerCase() !== "private")
+    .map((p) => {
+      const c = { ...p };
+      delete c.downloadPassword; delete c.password;
+      if (Array.isArray(c.screenshots)) c.screenshots = c.screenshots.slice(0, 6);
+      return c;
+    });
   return panels.length ? panels : null;
 }
 
@@ -42,7 +48,8 @@ export async function onRequestPost(context) {
     let payload = null;
     let mode = "firestore";
     const len = Number(context.request.headers.get("content-length") || 0);
-    if (len > 0 && len <= MAX_BODY_BYTES) {
+    if (len > MAX_BODY_BYTES) return json({ error: "payload-too-large", bytes: len, max: MAX_BODY_BYTES }, 413);
+    if (len > 0) {
       const body = await context.request.json().catch(() => null);
       const panels = sanitizeClientPanels(body?.panels);
       if (panels) {
@@ -60,10 +67,13 @@ export async function onRequestPost(context) {
           siteSettings: existing?.siteSettings || { downloadSponsor: null, maintenance: null },
         };
         mode = "admin-payload";
+      } else {
+        return json({ error: "invalid-panels" }, 400);
       }
     }
     if (!payload) payload = await fetchFromFirestore(token);
     const d1 = await writeToD1(context.env, payload);
+    if (context.env?.DB && !d1.stored) return json({ error: "d1-write-failed", d1 }, 502);
     let kv = false;
     if (context.env?.PUBLIC_CACHE) {
       await context.env.PUBLIC_CACHE.put("public_payload", JSON.stringify(payload), { expirationTtl: 86400 });

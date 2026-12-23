@@ -89,12 +89,69 @@ export async function fetchFromFirestore(token) {
   };
 }
 
+// D1 hard limit: a single row/string maxes at ~2MB. The full catalogue
+// (33 items, cover/logo as data: URLs up to ~650k chars each) is many MB,
+// so storing the whole payload in ONE public_meta row always failed
+// (23 Dec 2026: admin auto-seed silently 502'd, share previews stayed on
+// the generic logo). Storage is now split: public_meta holds the payload
+// WITHOUT panels; each panel/app is its own public_items row, slimmed to
+// fit the row limit. readFromD1 reassembles the exact payload shape.
+const D1_ROW_LIMIT = 1_900_000;
+
+export function slimItemForD1(panel) {
+  const p = { ...panel };
+  delete p.downloadPassword;
+  delete p.password;
+  const fits = () => JSON.stringify(p).length <= D1_ROW_LIMIT;
+  if (fits()) return p;
+  if (Array.isArray(p.screenshots)) { p.screenshots = p.screenshots.slice(0, 2); if (fits()) return p; }
+  delete p.screenshots; if (fits()) return p;
+  if (typeof p.logoUrl === "string" && p.logoUrl.startsWith("data:")) { p.logoUrl = ""; if (fits()) return p; }
+  if (typeof p.coverUrl === "string" && p.coverUrl.startsWith("data:")) { p.coverUrl = ""; if (fits()) return p; }
+  for (const k of Object.keys(p)) {
+    if (typeof p[k] === "string" && p[k].length > 200_000) p[k] = "";
+  }
+  return p;
+}
+
+export function slimMetaForD1(payload) {
+  const meta = { ...payload, panels: [], panelCount: (payload.panels || []).length };
+  const fits = () => JSON.stringify(meta).length <= D1_ROW_LIMIT;
+  if (fits()) return meta;
+  meta.downloadEvents = []; meta.panelReviews = [];
+  if (fits()) return meta;
+  // Ads/sponsors/notifications can carry data: images too; drop oversized
+  // ones rather than losing the whole seed.
+  for (const key of ["advertisements", "sponsors", "notifications"]) {
+    if (!Array.isArray(meta[key])) continue;
+    meta[key] = meta[key].map((x) => {
+      if (!x || typeof x !== "object") return x;
+      const c = { ...x };
+      for (const k of Object.keys(c)) {
+        if (typeof c[k] === "string" && c[k].startsWith("data:") && c[k].length > 300_000) c[k] = "";
+      }
+      return c;
+    });
+    if (fits()) return meta;
+  }
+  meta.advertisements = []; meta.sponsors = []; meta.notifications = [];
+  return meta;
+}
+
 export async function readFromD1(env) {
   if (!env?.DB) return null;
   try {
     const row = await env.DB.prepare("SELECT value_json, updated_at FROM public_meta WHERE key = 'public_payload'").first();
     if (!row?.value_json) return null;
     const payload = JSON.parse(row.value_json);
+    if (!Array.isArray(payload.panels) || !payload.panels.length) {
+      const items = await env.DB.prepare("SELECT data_json FROM public_items").all();
+      payload.panels = (items?.results || [])
+        .map((r) => { try { return JSON.parse(r.data_json); } catch { return null; } })
+        .filter((x) => x && x.id && x.name);
+      payload.panels.sort(byNewest);
+    }
+    if (!payload.panels.length) return null;
     payload.source = "d1";
     payload.syncedAt = row.updated_at;
     return payload;
@@ -104,18 +161,19 @@ export async function readFromD1(env) {
 export async function writeToD1(env, payload) {
   if (!env?.DB) return { stored: false, reason: "no-db-binding" };
   const now = new Date().toISOString();
+  const panels = (payload.panels || []).map(slimItemForD1);
   const stmts = [
     env.DB.prepare("INSERT INTO public_meta (key, value_json, updated_at) VALUES ('public_payload', ?1, ?2) ON CONFLICT(key) DO UPDATE SET value_json = ?1, updated_at = ?2")
-      .bind(JSON.stringify(payload), now),
+      .bind(JSON.stringify(slimMetaForD1(payload)), now),
     env.DB.prepare("DELETE FROM public_items"),
   ];
-  for (const p of payload.panels || []) {
+  for (const p of panels) {
     stmts.push(env.DB.prepare(
       "INSERT INTO public_items (id, type, name, category, data_json, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)"
     ).bind(String(p.id), p.type === "app" ? "app" : "panel", String(p.name || ""), String(p.category || ""), JSON.stringify(p), now));
   }
   await env.DB.batch(stmts);
-  return { stored: true, items: (payload.panels || []).length, syncedAt: now };
+  return { stored: true, items: panels.length, syncedAt: now };
 }
 
 export async function getPublicPayload(env) {

@@ -161,7 +161,7 @@ if(location.hash==="#reports")switchAdminTab("reports");
 renderUpdateHistory("panel");renderUpdateHistory("app");
 function subscribePanels() {
   const q=query(collection(db,"panels"),orderBy("createdAt","desc"));
-  onSnapshot(q, snap => { currentPanels=snap.docs.map(d=>({id:d.id,...d.data()})); if(currentPanels.length&&!window.__edgeSeedDone){window.__edgeSeedDone=true;scheduleEdgeSync();} renderManageList(); renderSponsorPanelChoices(); if($("analyticsPanelCount"))$("analyticsPanelCount").textContent=currentPanels.filter(p=>p.type!=="app").length; },
+  onSnapshot(q, snap => { currentPanels=snap.docs.map(d=>({id:d.id,...d.data()})); if(currentPanels.length&&!window.__edgeSeedDone){scheduleEdgeSync();} renderManageList(); renderSponsorPanelChoices(); if($("analyticsPanelCount"))$("analyticsPanelCount").textContent=currentPanels.filter(p=>p.type!=="app").length; },
     err => { $("manageList").textContent="Could not load panels. Check Firestore rules."; if($("appManageList"))$("appManageList").textContent="Could not load apps. Check Firestore rules."; console.error(err); });
 }
 function makeManageRow(p, editFn){
@@ -614,16 +614,51 @@ function safeTextDate(value) {
 // admin's own Firebase token; failure changes nothing (Firestore is still
 // source of truth, edge falls back to it). Debounced 4s.
 let _edgeSyncTimer=null;
+// Downscale a data: image for the edge payload. Full catalogue with
+// original covers/logos is many MB and D1 rows cap at ~2MB, which is why
+// the first auto-seed silently failed (23 Dec 2026). 640px cover is plenty
+// for cards + share-preview thumbnails.
+async function edgeImage(url,maxW,maxChars){
+  if(typeof url!=="string"||!url.startsWith("data:"))return url||"";
+  if(url.length<=maxChars)return url;
+  try{
+    const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});
+    const scale=Math.min(1,maxW/Math.max(1,img.naturalWidth));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+    let q=0.72,out=canvas.toDataURL("image/webp",q);
+    while(out.length>maxChars&&q>0.35){q-=0.1;out=canvas.toDataURL("image/webp",q);}
+    return out.length<=maxChars*1.5?out:"";
+  }catch(_){return "";}
+}
+async function buildEdgePanels(){
+  return Promise.all(currentPanels.map(async p=>{
+    const c={...p};delete c.downloadPassword;delete c.password;
+    c.coverUrl=await edgeImage(p.coverUrl,640,110000);
+    c.logoUrl=await edgeImage(p.logoUrl,384,70000);
+    if(Array.isArray(p.screenshots))c.screenshots=await Promise.all(p.screenshots.slice(0,4).map(x=>edgeImage(x,480,70000)));
+    return c;
+  }));
+}
 function scheduleEdgeSync(){
   clearTimeout(_edgeSyncTimer);
   _edgeSyncTimer=setTimeout(async()=>{
     try{
-      if(!currentUser)return;
+      if(!currentUser||!currentPanels.length)return;
       const token=await currentUser.getIdToken();
-      // Send the catalogue already in memory: seeds D1 with zero Firestore
-      // reads, so share previews keep working during quota exhaustion.
-      await fetch("/api/sync",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({panels:currentPanels})});
-    }catch(e){console.warn("Edge sync skipped",e);}
+      const panels=await buildEdgePanels();
+      const res=await fetch("/api/sync",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({panels})});
+      const data=await res.json().catch(()=>({}));
+      if(res.ok&&data.ok){
+        if(!window.__edgeSeedDone){window.__edgeSeedDone=true;toast("Edge sync ✅ "+data.panels+" panels (share thumbnail live)");}
+        console.info("Edge sync ok",data);
+      }else{
+        console.warn("Edge sync failed",res.status,data);
+        toast("Edge sync fail: "+(data.error||res.status));
+      }
+    }catch(e){console.warn("Edge sync skipped",e);toast("Edge sync fail: "+(e.message||e));}
   },4000);
 }
 async function logAdminAction(action, target, description, metadata={}) {
