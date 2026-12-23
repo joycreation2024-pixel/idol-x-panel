@@ -316,8 +316,7 @@ function renderPersonal(){
   const byId=new Map(panels.map(p=>[p.id,p]));
   personalSection("favoritesSection","❤️ My Favorites",favorites.map(id=>byId.get(id)).filter(p=>p&&isPublicItem(p)),
     ()=>{favorites=[];storeSet("idolx-favorites",favorites);renderPersonal();render();renderApps();});
-  personalSection("recentSection","🕘 Recently Viewed",recentViews.filter(id=>id!==currentDetailId).map(id=>byId.get(id)).filter(p=>p&&isPublicItem(p)),
-    ()=>{recentViews=[];storeSet("idolx-recent-views",recentViews);renderPersonal();});
+  document.getElementById("recentSection")?.remove(); // Recently Viewed moved to Profile > History (23 Dec 2026)
 }
 function screenshotsOf(p){
   const raw=Array.isArray(p.screenshots)?p.screenshots:(typeof p.screenshots==="string"?p.screenshots.split(/[\n,]+/):[]);

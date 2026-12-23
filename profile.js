@@ -136,3 +136,39 @@ $("verifyBtn").addEventListener("click", async () => {
 $("signOutBtn").addEventListener("click", async () => {
   if (confirm("Sign out from IDOL X PANEL?")) { await signOut(auth); location.href = "/"; }
 });
+
+// --- History: recently viewed panels/apps (23 Dec 2026, moved from home) ---
+const histIds=()=>{try{const v=JSON.parse(localStorage.getItem("idolx-recent-views"));return Array.isArray(v)?v:[];}catch{return[];}};
+const histSlug=p=>`${String(p.name||"panel").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"panel"}-${String(p.id).slice(0,6).toLowerCase()}`;
+async function renderHistory(){
+  const list=$("historyList"),clear=$("historyClear");if(!list)return;
+  const ids=histIds();
+  if(!ids.length){list.innerHTML='<p class="muted">Ekhono kichu dekho nai — panel/app khulle ekhane history thakbe.</p>';clear?.classList.add("hidden");return;}
+  let items=[];
+  try{const r=await fetch("/api/public-data",{headers:{accept:"application/json"}});if(r.ok){const d=await r.json();items=Array.isArray(d.panels)?d.panels:[];}}catch{}
+  if(!items.length){try{items=JSON.parse(localStorage.getItem("idolx-fs-v3-panels"))?.v||[];}catch{}}
+  const byId=new Map(items.map(p=>[p.id,p]));
+  const rows=ids.map(id=>byId.get(id)).filter(p=>p&&(!p.visibility||p.visibility==="public"));
+  if(!rows.length){list.innerHTML='<p class="muted">History load hoyni — ektu pore abar try koro.</p>';return;}
+  list.innerHTML="";
+  for(const p of rows){
+    const a=document.createElement("a");a.className="history-item";
+    a.href=`/${p.type==="app"?"app":"panel"}/${encodeURIComponent(histSlug(p))}`;
+    if(p.logoUrl&&!String(p.logoUrl).startsWith("data:")){const img=document.createElement("img");img.src=p.logoUrl;img.alt="";img.loading="lazy";img.onerror=()=>img.remove();a.append(img);}
+    const mid=document.createElement("div");
+    const b=document.createElement("b");b.textContent=p.name||"Untitled";
+    const sm=document.createElement("small");sm.textContent=(p.type==="app"?"📱 App":"🎮 Panel")+(p.version?" · v"+String(p.version).replace(/^v/i,""):"")+(p.size?" · "+p.size:"");
+    mid.append(b,sm);a.append(mid);list.append(a);
+  }
+  clear?.classList.remove("hidden");
+}
+$("historyToggle")?.addEventListener("click",()=>{
+  const body=$("historyBody"),btn=$("historyToggle");
+  const open=body.classList.toggle("hidden")===false;
+  btn.setAttribute("aria-expanded",String(open));
+  if(open)renderHistory();
+});
+$("historyClear")?.addEventListener("click",()=>{
+  try{localStorage.removeItem("idolx-recent-views");}catch{}
+  renderHistory();
+});

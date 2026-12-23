@@ -17,8 +17,8 @@
   <meta name="twitter:description" content="IDOL X PANEL membership profile." />
   <meta name="twitter:image" content="https://idol-x-panelofficial.pages.dev/icon-512.png?v=logo3" />
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"IDOL X PANEL","url":"https://idol-x-panelofficial.pages.dev/","potentialAction":{"@type":"SearchAction","target":"https://idol-x-panelofficial.pages.dev/panels?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" /><link rel="stylesheet" href="/styles.css?v=85">
-<link rel="stylesheet" href="/profile.css?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" /><link rel="stylesheet" href="/styles.css?v=94">
+<link rel="stylesheet" href="/profile.css?v=2">
 <link rel="icon" href="/favicon.ico?v=logo3" sizes="any" /><link rel="icon" type="image/jpeg" href="/idol-x-logo.jpg?v=logo3" /><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=logo3" /><link rel="dns-prefetch" href="//img.youtube.com">
 </head><body>
 <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -78,6 +78,16 @@
       <p class="form-message" id="verifyMsg"></p>
     </section>
 
+    <section class="card-surface profile-card" id="historyCard">
+      <button class="history-toggle" id="historyToggle" type="button" aria-expanded="false" aria-controls="historyBody">
+        <span>🕘 History</span><small>Recently viewed panels &amp; apps</small><b id="historyChevron">▾</b>
+      </button>
+      <div id="historyBody" class="hidden">
+        <div id="historyList" class="history-list"><p class="muted">Loading…</p></div>
+        <button class="secondary-btn history-clear hidden" id="historyClear" type="button">Clear history</button>
+      </div>
+    </section>
+
     <section class="card-surface profile-card">
       <h3>🕘 My Activity</h3>
       <div class="activity-filters">
@@ -101,6 +111,6 @@
 <footer><span class="footer-note">IDOL X <b>PANEL</b> · FAN COMMUNITY</span></footer>
 <nav class="mobile-bottom-nav" aria-label="Mobile navigation"><a href="/" data-bottom-view="home"><span aria-hidden="true">🏠</span><small>Home</small></a><a href="/panels" data-bottom-view="panels"><span aria-hidden="true">🎮</span><small>Panels</small></a><a href="/apps" data-bottom-view="apps"><span aria-hidden="true">📱</span><small>Apps</small></a><a href="/profile" data-bottom-view="profile" class="active" aria-current="page"><span aria-hidden="true">👤</span><small>Profile</small></a></nav>
 <div id="toast" class="toast" role="status"></div>
-<script type="module" src="/profile.js?v=4"></script>
+<script type="module" src="/profile.js?v=5"></script>
 <script defer src="/rewards.js?v=3"></script>
 </body></html>

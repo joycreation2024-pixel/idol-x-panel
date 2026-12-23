@@ -28,3 +28,14 @@
 .activity-list small{color:var(--muted);font-size:11px}
 .activity-when{margin-left:auto;color:#8d829a;font-size:10.5px;white-space:nowrap}
 @media(max-width:600px){.profile-stats{grid-template-columns:repeat(2,1fr)}.profile-head{justify-content:center;text-align:center}.profile-id{text-align:center}}
+.history-toggle{width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;color:#fff;cursor:pointer;padding:2px 0;text-align:left;font:inherit}
+.history-toggle span{font-size:16px;font-weight:800}
+.history-toggle small{color:var(--muted);font-size:11px}
+.history-toggle b{margin-left:auto;color:#fbbf24;transition:transform .2s}
+.history-toggle[aria-expanded="true"] b{transform:rotate(180deg)}
+.history-list{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.history-item{display:flex;gap:12px;align-items:center;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:#100e17;padding:10px 12px;color:#fff;text-decoration:none}
+.history-item img{width:46px;height:46px;border-radius:11px;object-fit:cover;flex:none;background:#1b1626}
+.history-item b{display:block;font-size:13px}
+.history-item small{color:var(--muted);font-size:11px}
+.history-clear{margin-top:12px}
