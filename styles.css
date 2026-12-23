@@ -1719,3 +1719,23 @@ button,a,input,select{position:relative}
 /* Floating ad gift widget: keep small, above bottom nav, never centre */
 .ix-ad-float{transform:scale(.62)!important;transform-origin:bottom right!important}
 body.panel-detail-mode .detail-actions{margin-bottom:18px}
+
+
+/* v84 (23 Dec): fast-scroll black-flash + first-tap + tap animation fix.
+   content-visibility:auto made low-end phones paint black/blank sections
+   during fast scroll; removed. No backdrop blur anywhere. */
+.panel-card,.trending-card,.notification-card,.community,footer,.panel-section,.panel-image img,.trending-card-image img{content-visibility:visible!important;contain-intrinsic-size:none!important}
+.search-wrap{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.trending-card-image img{object-fit:cover}
+.panel-image,.trending-card-image{background:linear-gradient(145deg,#2a1a47,#120b22)}
+html{-webkit-tap-highlight-color:transparent}
+a,button,.panel-card,.trending-card,.app-tile,.filter,.download-btn,.mobile-bottom-nav a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.panel-card,.trending-card,.app-tile{transition:transform .16s cubic-bezier(.22,1,.36,1),border-color .16s ease,box-shadow .16s ease,filter .16s ease}
+.panel-card:active,.trending-card:active,.app-tile:active{transform:scale(.975);filter:brightness(1.12)}
+button:active,.download-btn:active,.filter:active,.mobile-bottom-nav a:active{transform:scale(.96);filter:brightness(1.15)}
+button,.download-btn,.filter,.mobile-bottom-nav a{transition:transform .14s cubic-bezier(.22,1,.36,1),filter .14s ease,background .18s ease,color .18s ease}
+@keyframes cardInSoft{from{transform:translateY(8px)}to{transform:translateY(0)}}
+.panel-card.card-enter{animation:cardInSoft .3s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0)*18ms)}
+/* Ads stay visible/clickable inside their own slot, never overlay the page */
+.adsterra-banner-wrap,.third-party-ad-wrap,.ad-slot-wrap{position:relative;z-index:1;overflow:hidden;contain:layout paint}
+@media(prefers-reduced-motion:reduce){.panel-card,.trending-card,.app-tile,button,.download-btn,.filter,.mobile-bottom-nav a{transition:none!important}.panel-card.card-enter{animation:none!important}.panel-card:active,.trending-card:active,.app-tile:active,button:active,.download-btn:active{transform:none}}

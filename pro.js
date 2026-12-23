@@ -32,8 +32,9 @@
     });
   }
   [600,1800,3500,8000,15000].forEach(function(t){setTimeout(collapseEmptyAds,t);});
-  new MutationObserver(function(){clearTimeout(window.__ixAdT);window.__ixAdT=setTimeout(collapseEmptyAds,400);})
-    .observe(document.body,{childList:true,subtree:true});
+  var adObs=new MutationObserver(function(){clearTimeout(window.__ixAdT);window.__ixAdT=setTimeout(collapseEmptyAds,900);});
+  adObs.observe(document.body,{childList:true,subtree:true});
+  setTimeout(function(){adObs.disconnect();},25000);
 
   // v29 separate views: / = chooser, /panels = only panels, /apps = only apps
   var TITLES={home:'IDOL X PANEL — Free Fire Gaming Panels, Updates & Downloads',panels:'🎮 Free Fire Panels — IDOL X PANEL',apps:'📱 Mod APK / Apps — IDOL X PANEL'};
@@ -115,5 +116,27 @@
   }
   [800,2000,4000,8000].forEach(function(t){setTimeout(tameFloaters,t);});
   new MutationObserver(function(){clearTimeout(window.__ixFloatT);window.__ixFloatT=setTimeout(tameFloaters,500);}).observe(document.body,{childList:true});
+
+  // v21: invisible full-screen ad overlays eat the first tap (2-3 taps to
+  // open anything). Neutralise only transparent fixed layers covering most
+  // of the viewport; visible ad creatives and in-slot ads stay clickable.
+  function tameOverlays(){
+    document.querySelectorAll('body > div, body > iframe, body > a').forEach(function(el){
+      if(el.id&&/toast|backToTop|panelDetail|publicMain|idol-intro/.test(el.id))return;
+      if(el.closest&&el.closest('.adsterra-banner-wrap,.third-party-ad-wrap,.ad-slot-wrap,header,footer,nav'))return;
+      var cs=getComputedStyle(el);
+      if(cs.position!=='fixed'||cs.pointerEvents==='none')return;
+      var r=el.getBoundingClientRect();
+      if(r.width<innerWidth*.8||r.height<innerHeight*.8)return;
+      var bg=cs.backgroundColor||'';
+      var transparent=/rgba\([^)]*,\s*0(\.0+)?\)|transparent/.test(bg);
+      var hasVisibleMedia=[].slice.call(el.querySelectorAll('iframe,img,video')).some(function(m){var mr=m.getBoundingClientRect();return mr.width>80&&mr.height>80;});
+      if(transparent&&!hasVisibleMedia)el.style.setProperty('pointer-events','none','important');
+    });
+  }
+  [500,1500,3500,8000,15000].forEach(function(t){setTimeout(tameOverlays,t);});
+  var ovObs=new MutationObserver(function(){clearTimeout(window.__ixOvT);window.__ixOvT=setTimeout(tameOverlays,350);});
+  ovObs.observe(document.body,{childList:true});
+  setTimeout(function(){ovObs.disconnect();},30000);
   setView(viewFromLocation(),location.hash==='#trendingSection'?'trendingSection':location.hash==='#about'?'about':null);
 })();

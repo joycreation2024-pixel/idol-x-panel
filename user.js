@@ -162,16 +162,24 @@ function _cacheSanitize(v){
   const out={};for(const[k,x]of Object.entries(v))out[k]=_cacheSanitize(x);return out;
 }
 function fsCacheRead(key){
-  try{const x=JSON.parse(localStorage.getItem("idolx-fs-v1-"+key));return x&&typeof x.t==="number"&&"v"in x?x:null;}catch{return null;}
+  try{const x=JSON.parse(localStorage.getItem("idolx-fs-v2-"+key));return x&&typeof x.t==="number"&&"v"in x?x:null;}catch{return null;}
 }
 function fsCacheWrite(key,value){
   const payload=JSON.stringify({t:Date.now(),v:_cacheSanitize(value)});
-  try{localStorage.setItem("idolx-fs-v1-"+key,payload);}
+  try{localStorage.setItem("idolx-fs-v2-"+key,payload);}
   catch{
-    for(const k of ["downloadStats","reviewStats","ads","notices"])try{localStorage.removeItem("idolx-fs-v1-"+k);}catch{}
-    try{localStorage.setItem("idolx-fs-v1-"+key,payload);}catch{}
+    for(const k of ["downloadStats","reviewStats","ads","notices"])try{localStorage.removeItem("idolx-fs-v2-"+k);}catch{}
+    try{localStorage.setItem("idolx-fs-v2-"+key,payload);}catch{}
   }
 }
+// Panel thumbnails are stored as data: URLs in Firestore (admin upload).
+// localStorage cache strips them (quota), which made cards fall back to
+// generated initial tiles on cached loads. Keep the images in IndexedDB
+// (much larger quota) and merge them back into cached panel data.
+let _imgDbPromise=null;
+function _imgDb(){return _imgDbPromise||(_imgDbPromise=new Promise(res=>{try{const r=indexedDB.open("idolx-images",1);r.onupgradeneeded=()=>r.result.createObjectStore("imgs");r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch{res(null);}}));}
+async function savePanelImages(items){const db=await _imgDb();if(!db)return;try{const st=db.transaction("imgs","readwrite").objectStore("imgs");for(const p of items||[])for(const f of["logoUrl","coverUrl"])if(p&&typeof p[f]==="string"&&p[f].startsWith("data:")&&p[f].length>2000)st.put(p[f],p.id+":"+f);}catch{}}
+async function mergePanelImages(items){const list=Array.isArray(items)?items:[];const need=list.filter(p=>p&&(!p.logoUrl||!p.coverUrl));if(!need.length)return list;const db=await _imgDb();if(!db)return list;await Promise.race([new Promise(done=>{try{const st=db.transaction("imgs").objectStore("imgs");let pending=0;for(const p of need)for(const f of["logoUrl","coverUrl"]){if(p[f])continue;pending++;const rq=st.get(p.id+":"+f);rq.onsuccess=()=>{if(rq.result)p[f]=rq.result;if(--pending===0)done();};rq.onerror=()=>{if(--pending===0)done();};}if(!pending)done();}catch{done();}}),new Promise(r=>setTimeout(r,900))]);return list;}
 function cachedFirestore(key,ttl,fetcher,apply,{lazy=false,onError=null}={}){
   const cached=fsCacheRead(key);
   if(cached){try{apply(_clone(cached.v));}catch(e){console.warn("Cached "+key+" render failed",e);}}
@@ -1639,7 +1647,8 @@ $("appSortFilter")?.addEventListener("change",()=>{appVisible=PAGE_SIZE;renderAp
   document.addEventListener("click",e=>{if(!$("globalSearch")?.contains(e.target))hide();});
 })();
 
-function applyPanels(items){
+async function applyPanels(items){
+  items=await mergePanelImages(items);
   panelsLoaded=true;
   panels=restoreCachedPanels(items);
   const cats=[...new Set(panels.filter(p=>isPublicItem(p)&&!isApp(p)).map(p=>cleanCategory(p)))].sort();const select=$("categoryFilter");if(select){const old=select.value;select.innerHTML='<option value="all">All categories</option>';cats.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;select.append(o);});select.value=cats.includes(old)?old:"all";}
@@ -1651,9 +1660,9 @@ function applyPanels(items){
 }
 cachedFirestore("panels",FS_CACHE_TTL.panels,async()=>{
   const edge=await edgePayload();
-  if(edge?.panels?.length)return panelCacheValue(edge.panels.map(p=>sealPanelLinks({...p})));
+  if(edge?.panels?.length){const items=edge.panels.map(p=>sealPanelLinks({...p}));savePanelImages(items);return panelCacheValue(items);}
   const snapshot=await getDocs(query(collection(db,"panels"),orderBy("createdAt","desc")));
-  return panelCacheValue(snapshot.docs.map(d=>sealPanelLinks({id:d.id,...d.data()})));
+  const items=snapshot.docs.map(d=>sealPanelLinks({id:d.id,...d.data()}));savePanelImages(items);return panelCacheValue(items);
 },applyPanels,{onError:error=>{
   panelsLoaded=true;
   const grid=$("panelGrid");if(grid)grid.innerHTML="";
