@@ -21,7 +21,7 @@
 
 
 /* Optional sponsor prompt shown before downloads; visitors may skip it. */
-.download-sponsor-overlay{position:fixed;inset:0;z-index:1000;background:rgba(4,3,9,.82);backdrop-filter:blur(8px);display:grid;place-items:center;padding:18px}
+.download-sponsor-overlay{position:fixed;inset:0;z-index:10030;pointer-events:auto;background:rgba(4,3,9,.82);backdrop-filter:blur(8px);display:grid;place-items:center;padding:18px}
 .download-sponsor-dialog{position:relative;width:min(100%,430px);padding:28px;border:1px solid #a855f766;border-radius:18px;background:linear-gradient(145deg,#1b1428,#0e0b15);box-shadow:0 24px 90px #0009}
 .download-sponsor-dialog h2{font-size:25px;margin:14px 0 8px;letter-spacing:-.7px}
 .download-sponsor-dialog p{font-size:12px;line-height:1.8;color:var(--muted);margin:0 0 20px}

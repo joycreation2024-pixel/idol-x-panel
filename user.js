@@ -17,6 +17,18 @@ let sponsorCountdownTimer = null;
 let pendingDownloadUrl = ""; // sealed (ix1.) value, decoded at Continue click
 let pendingDownloadField = "downloadUrl";
 let pendingDownloadPanel = null;
+let sponsorProceeding = false;
+// Sponsor modal must NEVER stick (owner recording 23 Dec): one close path
+// clears timer, pending download and countdown state every time.
+function closeSponsorModal(){
+  if(sponsorCountdownTimer){clearInterval(sponsorCountdownTimer);sponsorCountdownTimer=null;}
+  sponsorProceeding=false;
+  pendingDownloadUrl="";pendingDownloadField="downloadUrl";pendingDownloadPanel=null;
+  const dialog=$("downloadSponsorDialog"),btn=$("continueDownloadLink"),st=$("sponsorCountdownStatus");
+  if(dialog)dialog.classList.add("hidden");
+  if(btn){btn.disabled=true;btn.classList.add("is-disabled");btn.textContent="Continue to download";}
+  if(st)st.textContent="Please wait while the sponsor page opens.";
+}
 let activeFilter = "all";
 let panelsLoaded=false;const PAGE_SIZE=24;let panelVisible=PAGE_SIZE,appVisible=12;
 function skeletonHTML(n=6){return Array.from({length:n},()=>'<div class="skeleton-card" aria-hidden="true"><div class="sk sk-img"></div><div class="sk sk-line w70"></div><div class="sk sk-line"></div><div class="sk sk-btn"></div></div>').join("")+'<span class="sr-only" role="status">Loading...</span>';}
@@ -605,6 +617,7 @@ function enterDetailMode(){
   document.documentElement.dataset.view="detail";
 }
 function exitDetailMode(pushHome=true,view="home"){
+  closeSponsorModal();
   currentDetailId=null;currentDetailSlug=null;
   document.body.classList.remove("panel-detail-mode","detail-is-app");
   document.documentElement.classList.remove("panel-deep-link","panel-detail-ready");
@@ -750,6 +763,7 @@ function wireDownload(link,p,field="downloadUrl"){
     const sponsorSealed=assignedSponsor?linkVault.get("sponsor:"+assignedSponsor.id):fallbackSealed;
     const sponsorUrl=sponsorSealed?safeUrl(vaultDecode(sponsorSealed,"sponsorUrl")):"#";
     if(sponsorUrl!=="#"){
+      if(pendingDownloadUrl&&!$("downloadSponsorDialog")?.classList.contains("hidden"))return; // already open: no duplicate sponsor tab
       const sponsorWindow=window.open(sponsorUrl,"_blank","noopener,noreferrer");
       if(sponsorWindow){try{sponsorWindow.opener=null;}catch(_){}}
       pendingDownloadUrl=linkVault.get(p.id+":"+field);pendingDownloadField=field;pendingDownloadPanel=p;
@@ -1291,7 +1305,9 @@ function startSponsorCountdown(seconds = 4, sponsorName = "Sponsor") {
   const continueButton = $("continueDownloadLink");
   const sponsorStatus = $("sponsorCountdownStatus");
   let remaining = Math.max(3, Math.min(10, Number(seconds) || 4));
+  sponsorProceeding=false;
   if (sponsorCountdownTimer) clearInterval(sponsorCountdownTimer);
+  ensureSponsorCloseButton();
   continueButton.disabled = true;
   continueButton.classList.add("is-disabled");
   continueButton.textContent = `Continue to download (${remaining}s)`;
@@ -1309,17 +1325,41 @@ function startSponsorCountdown(seconds = 4, sponsorName = "Sponsor") {
     }
   }, 1000);
 }
+function ensureSponsorCloseButton(){
+  const dialog=$("downloadSponsorDialog");if(!dialog)return;
+  let x=dialog.querySelector(".download-sponsor-close");
+  if(!x){x=document.createElement("button");x.type="button";x.className="download-sponsor-close";x.setAttribute("aria-label","Close");x.textContent="\u00d7";dialog.querySelector(".download-sponsor-dialog")?.prepend(x);}
+  if(!x.dataset.wired){x.dataset.wired="1";x.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closeSponsorModal();});}
+}
+ensureSponsorCloseButton();
+$("downloadSponsorDialog")?.addEventListener("click",e=>{if(e.target===$("downloadSponsorDialog"))closeSponsorModal();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("downloadSponsorDialog")?.classList.contains("hidden"))closeSponsorModal();});
+// Modal never survives navigation (bottom nav / internal links / back).
+window.addEventListener("popstate",()=>closeSponsorModal());
+document.addEventListener("click",e=>{
+  const a=e.target.closest&&e.target.closest("a[data-bottom-view],a[href^='/']");
+  if(a&&!$("downloadSponsorDialog")?.classList.contains("hidden"))closeSponsorModal();
+},true);
 $("continueDownloadLink").addEventListener("click",()=>playDownloadFill($("continueDownloadLink")));
 $("continueDownloadLink").addEventListener("click", async e => {
-  e.preventDefault();
-  if (DOWNLOADS_PAUSED) { toast(DOWNLOADS_PAUSED_TEXT); return; }
-  if ($("continueDownloadLink").disabled || !pendingDownloadUrl) return;
-  if(!(await requireSubscribeForDownload()))return;
-  const dest=safeUrl(vaultDecode(pendingDownloadUrl,String(pendingDownloadField).startsWith("updateLink:")?"latestUpdateUrl":pendingDownloadField));
-  if(dest==="#")return;
-  if(pendingDownloadPanel) await recordDownloadEvent(pendingDownloadPanel);
-  pendingDownloadUrl="";
-  window.location.assign(dest);
+  e.preventDefault();e.stopPropagation();
+  const btn=$("continueDownloadLink");
+  if(sponsorProceeding)return; // one proceed only, extra taps ignored
+  if (DOWNLOADS_PAUSED) { closeSponsorModal(); toast(DOWNLOADS_PAUSED_TEXT); return; }
+  if (btn.disabled) return; // countdown still running
+  if (!pendingDownloadUrl) { closeSponsorModal(); toast("Download link is not available. Abar try koro."); return; }
+  sponsorProceeding=true;btn.disabled=true;btn.textContent="Opening download\u2026";
+  const sealed=pendingDownloadUrl,field=pendingDownloadField,panel=pendingDownloadPanel;
+  try{
+    if(!(await requireSubscribeForDownload())){closeSponsorModal();return;}
+    const dest=safeUrl(vaultDecode(sealed,String(field).startsWith("updateLink:")?"latestUpdateUrl":field));
+    if(dest==="#"){closeSponsorModal();toast("Download link is not available.");return;}
+    if(panel)recordDownloadEvent(panel); // fire-and-forget: never block Continue
+    closeSponsorModal(); // close BEFORE leaving, so Back returns to a clean page
+    const win=window.open(dest,"_blank","noopener,noreferrer");
+    if(win){try{win.opener=null;}catch(_){}}
+    else window.location.assign(dest); // popup blocked: same-tab fallback
+  }catch(err){console.warn("Continue download failed",err);closeSponsorModal();toast("Download open hoilo na, abar try koro.");}
 });
 cachedFirestore("downloadSponsor",FS_CACHE_TTL.settings,async()=>{
   const edge=await edgePayload();
