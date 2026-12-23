@@ -18,7 +18,7 @@ let pendingDownloadUrl = ""; // sealed (ix1.) value, decoded at Continue click
 let pendingDownloadField = "downloadUrl";
 let pendingDownloadPanel = null;
 let activeFilter = "all";
-let panelsLoaded=false;const PAGE_SIZE=24;let panelVisible=PAGE_SIZE,appVisible=PAGE_SIZE;
+let panelsLoaded=false;const PAGE_SIZE=24;let panelVisible=PAGE_SIZE,appVisible=12;
 function skeletonHTML(n=6){return Array.from({length:n},()=>'<div class="skeleton-card" aria-hidden="true"><div class="sk sk-img"></div><div class="sk sk-line w70"></div><div class="sk sk-line"></div><div class="sk sk-btn"></div></div>').join("")+'<span class="sr-only" role="status">Loading...</span>';}
 function loadMoreBtn(id,label,fn){let b=document.getElementById(id);if(!b){b=document.createElement("button");b.id=id;b.type="button";b.className="load-more-btn";b.onclick=fn;}b.textContent=label;return b;}
 let downloadCounts = {};
@@ -151,7 +151,7 @@ const storeSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
 // render instantly (even if the daily free quota is exhausted), fresh cache
 // skips Firestore entirely, and stale cache refreshes once in background.
 // Admin (admin.js) deliberately keeps realtime listeners.
-const FS_CACHE_TTL={panels:30*60e3,settings:15*60e3,maintenance:5*60e3,notices:60*60e3,ads:60*60e3,sponsors:60*60e3,stats:6*60*60e3};
+const FS_CACHE_TTL={panels:5*60e3,settings:15*60e3,maintenance:5*60e3,notices:60*60e3,ads:60*60e3,sponsors:60*60e3,stats:6*60*60e3};
 const _fsInflight=new Map();
 const _clone=v=>{try{return structuredClone(v);}catch{return JSON.parse(JSON.stringify(v));}};
 function _cacheSanitize(v){
@@ -164,14 +164,14 @@ function _cacheSanitize(v){
   const out={};for(const[k,x]of Object.entries(v))out[k]=_cacheSanitize(x);return out;
 }
 function fsCacheRead(key){
-  try{const x=JSON.parse(localStorage.getItem("idolx-fs-v2-"+key));return x&&typeof x.t==="number"&&"v"in x?x:null;}catch{return null;}
+  try{const x=JSON.parse(localStorage.getItem("idolx-fs-v3-"+key));return x&&typeof x.t==="number"&&"v"in x?x:null;}catch{return null;}
 }
 function fsCacheWrite(key,value){
   const payload=JSON.stringify({t:Date.now(),v:_cacheSanitize(value)});
-  try{localStorage.setItem("idolx-fs-v2-"+key,payload);}
+  try{localStorage.setItem("idolx-fs-v3-"+key,payload);}
   catch{
-    for(const k of ["downloadStats","reviewStats","ads","notices"])try{localStorage.removeItem("idolx-fs-v2-"+k);}catch{}
-    try{localStorage.setItem("idolx-fs-v2-"+key,payload);}catch{}
+    for(const k of ["downloadStats","reviewStats","ads","notices"])try{localStorage.removeItem("idolx-fs-v3-"+k);}catch{}
+    try{localStorage.setItem("idolx-fs-v3-"+key,payload);}catch{}
   }
 }
 // Panel thumbnails are stored as data: URLs in Firestore (admin upload).
@@ -1053,7 +1053,8 @@ function buildPanelCard(p,index){
   const metric=document.createElement("div");metric.className="panel-rating-meta";metric.textContent=isApp(p)?([reviewStats[p.id]?.count?`★ ${reviewStats[p.id].avg.toFixed(1)}`:"",downloadCounts[p.id]?`↓ ${downloadCounts[p.id]} downloads`:"",p.license||"Free"].filter(Boolean).join(" · ")):`↓ ${downloadCounts[p.id]||0} downloads · ${ratingLabel(p)}`;
   const {rateBtn,rateForm}=buildRating(p);
   const shareBtn=document.createElement("button");shareBtn.type="button";shareBtn.className="panel-share-btn";shareBtn.textContent="🔗";shareBtn.title="Copy / Share link";shareBtn.setAttribute("aria-label","Copy share link");shareBtn.onclick=()=>sharePanel(p);
-  image.style.cursor="pointer";title.style.cursor="pointer";image.onclick=()=>openPanel(p);title.onclick=()=>openPanel(p);
+  card.style.cursor="pointer";card.setAttribute("role","link");card.setAttribute("aria-label","Open "+(p.name||"item"));
+  card.addEventListener("click",e=>{if(e.target.closest("a,button,input,select,textarea,label,.rate-form"))return;openPanel(p);});
   card.id="panel-"+panelSlug(p);
   if(isApp(p)){const chips=document.createElement("div");chips.className="app-chips";[statusMeta(p).icon+" "+statusMeta(p).label,rootLabel(p)].forEach(t=>{const c=document.createElement("span");c.className="app-chip";c.textContent=t;chips.append(c);});
     if(p.updateInfo){const u=document.createElement("p");u.className="app-update-info";u.textContent="🆕 "+p.updateInfo;body.append(title,catLine,desc,u,meta,chips,facts,metric,link,shareBtn,rateBtn,rateForm);}
@@ -1519,6 +1520,7 @@ function buildAppLatestRow(p){
   txt.append(name,sub);
   main.append(appIconEl(p,"app-icon app-icon-sm"),txt);
   main.onclick=()=>openPanel(p);
+  row.addEventListener("click",e=>{if(e.target.closest("a,button"))return;openPanel(p);});
   const dl=document.createElement("a");dl.className="app-dl-btn";dl.textContent="Download";
   wireDownload(dl,p);
   row.append(main,dl);
@@ -1536,7 +1538,7 @@ function renderAppShowcase(apps){
     items.forEach((p,i)=>frag.append(build(p,i)));
     row.replaceChildren(frag);
   };
-  fill("appDiscoverSec","appDiscoverRow",[...apps].sort(byNew).slice(0,12),p=>buildAppTile(p));
+  fill("appDiscoverSec","appDiscoverRow",[...apps].sort(byNew).slice(0,8),p=>buildAppTile(p));
   const hasRecent=apps.some(p=>(downloadRecentCounts[p.id]||0)>0);
   const title=$("appPopularTitle");
   if(title)title.textContent=hasRecent?"Popular Apps in Last 24 Hours":"Popular Apps";
@@ -1544,7 +1546,7 @@ function renderAppShowcase(apps){
     ((hasRecent?(downloadRecentCounts[b.id]||0)-(downloadRecentCounts[a.id]||0):0))
     ||((downloadCounts[b.id]||0)-(downloadCounts[a.id]||0))
     ||((reviewStats[b.id]?.avg||0)-(reviewStats[a.id]?.avg||0))
-    ||byNew(a,b)).slice(0,12);
+    ||byNew(a,b)).slice(0,8);
   fill("appPopularSec","appPopularRow",popular,(p,i)=>buildAppTile(p,i<3?i+1:0));
   fill("appLatestSec","appLatestList",[...apps].sort(byNew).slice(0,8),p=>buildAppLatestRow(p));
 }
@@ -1573,11 +1575,11 @@ function renderApps(){
   visible.forEach((p,i)=>frag.append(buildPanelCard(p,i)));
   grid.replaceChildren(frag);
   document.getElementById("appLoadMore")?.remove();
-  if(shown.length>visible.length)grid.after(loadMoreBtn("appLoadMore",`Load More Apps (${shown.length-visible.length} more) ↓`,()=>{appVisible+=PAGE_SIZE;renderApps();}));
+  if(shown.length>visible.length)grid.after(loadMoreBtn("appLoadMore",`Load More Apps (${shown.length-visible.length} more) ↓`,()=>{appVisible+=12;renderApps();}));
 }
-$("appCategoryFilter")?.addEventListener("change",()=>{appVisible=PAGE_SIZE;renderApps();});
-$("appStatusFilter")?.addEventListener("change",()=>{appVisible=PAGE_SIZE;renderApps();});
-$("appSortFilter")?.addEventListener("change",()=>{appVisible=PAGE_SIZE;renderApps();});
+$("appCategoryFilter")?.addEventListener("change",()=>{appVisible=12;renderApps();});
+$("appStatusFilter")?.addEventListener("change",()=>{appVisible=12;renderApps();});
+$("appSortFilter")?.addEventListener("change",()=>{appVisible=12;renderApps();});
 
 
 // --- Global header search: panels + apps, labeled ---

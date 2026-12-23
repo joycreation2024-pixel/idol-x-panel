@@ -131,12 +131,17 @@
       var bg=cs.backgroundColor||'';
       var transparent=/rgba\([^)]*,\s*0(\.0+)?\)|transparent/.test(bg);
       var hasVisibleMedia=[].slice.call(el.querySelectorAll('iframe,img,video')).some(function(m){var mr=m.getBoundingClientRect();return mr.width>80&&mr.height>80;});
-      if(transparent&&!hasVisibleMedia)el.style.setProperty('pointer-events','none','important');
+      var invisible=cs.opacity==='0'||cs.visibility==='hidden';
+      if((transparent||invisible)&&!hasVisibleMedia)el.style.setProperty('pointer-events','none','important');
     });
   }
   [500,1500,3500,8000,15000].forEach(function(t){setTimeout(tameOverlays,t);});
   var ovObs=new MutationObserver(function(){clearTimeout(window.__ixOvT);window.__ixOvT=setTimeout(tameOverlays,350);});
   ovObs.observe(document.body,{childList:true});
-  setTimeout(function(){ovObs.disconnect();},30000);
+  setTimeout(function(){ovObs.disconnect();},120000);
+  // Re-check right before a tap lands, so a late invisible overlay can
+  // never eat the owner's first tap.
+  var lastOvCheck=0;
+  addEventListener('pointerdown',function(){var n=Date.now();if(n-lastOvCheck<800)return;lastOvCheck=n;tameOverlays();},true);
   setView(viewFromLocation(),location.hash==='#trendingSection'?'trendingSection':location.hash==='#about'?'about':null);
 })();
