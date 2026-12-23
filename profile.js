@@ -124,9 +124,12 @@ $("verifyBtn").addEventListener("click", async () => {
       $("verifyBtn").textContent = "Verified ✅"; $("verifyBtn").disabled = true;
     } else msg.textContent = "Subscribe paoa jayni — age subscribe kore abar verify koro.";
   } catch (err) {
-    msg.textContent = String(err.message || "").includes("youtube-api")
+    const declined=["auth/popup-closed-by-user","auth/cancelled-popup-request","auth/user-cancelled"].includes(err&&err.code)||String(err.message||"").includes("access_denied");
+    msg.textContent = declined
+      ? "Permission na dile check hobe na. Bhoy nai — sudhu subscribe kina dekhe. Abar try koro 👇"
+      : String(err.message || "").includes("youtube-api")
       ? "YouTube check ekhono setup hoyni — pore abar try koro."
-      : "Verify hoyni — Google login diye abar try koro.";
+      : "Verify hoyni — abar try koro.";
   }
 });
 
