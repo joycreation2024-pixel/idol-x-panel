@@ -1053,7 +1053,7 @@ function buildPanelCard(p,index){
   const metric=document.createElement("div");metric.className="panel-rating-meta";metric.textContent=isApp(p)?([reviewStats[p.id]?.count?`★ ${reviewStats[p.id].avg.toFixed(1)}`:"",downloadCounts[p.id]?`↓ ${downloadCounts[p.id]} downloads`:"",p.license||"Free"].filter(Boolean).join(" · ")):`↓ ${downloadCounts[p.id]||0} downloads · ${ratingLabel(p)}`;
   const {rateBtn,rateForm}=buildRating(p);
   const shareBtn=document.createElement("button");shareBtn.type="button";shareBtn.className="panel-share-btn";shareBtn.textContent="🔗";shareBtn.title="Copy / Share link";shareBtn.setAttribute("aria-label","Copy share link");shareBtn.onclick=()=>sharePanel(p);
-  card.style.cursor="pointer";card.setAttribute("role","link");card.setAttribute("aria-label","Open "+(p.name||"item"));
+  card.style.cursor="pointer";card.setAttribute("role","link");card.tabIndex=0;card.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target===card)openPanel(p);});card.setAttribute("aria-label","Open "+(p.name||"item"));
   card.addEventListener("click",e=>{if(e.target.closest("a,button,input,select,textarea,label,.rate-form"))return;openPanel(p);});
   card.id="panel-"+panelSlug(p);
   if(isApp(p)){const chips=document.createElement("div");chips.className="app-chips";[statusMeta(p).icon+" "+statusMeta(p).label,rootLabel(p)].forEach(t=>{const c=document.createElement("span");c.className="app-chip";c.textContent=t;chips.append(c);});

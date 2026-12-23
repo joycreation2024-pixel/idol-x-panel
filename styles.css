@@ -1821,3 +1821,28 @@ body.detail-is-app .app-disclaimer a{color:#f5c542;font-weight:800}
 .panel-card:active,.trending-card:active,.app-tile:active{filter:none}
 button:active,.download-btn:active,.filter:active,.mobile-bottom-nav a:active{filter:none}
 @media(max-width:820px){.ambient{display:none}}
+
+/* Full responsive pass (23 Dec 2026): phone / tablet / laptop / PC / TV */
+.panel-card[role="link"]:focus-visible{outline:3px solid #f5c542;outline-offset:3px}
+@media(min-width:1440px){
+  .panel-section,.stats-row,.community{max-width:1320px}
+  .site-header,footer,.pro-footer{max-width:1380px}
+  #appGrid{grid-template-columns:repeat(auto-fill,minmax(170px,190px))}
+}
+@media(min-width:1600px){
+  body{padding-left:2.5vw;padding-right:2.5vw}
+  .panel-section,.stats-row,.community{max-width:1500px}
+  .site-header,footer,.pro-footer{max-width:1560px}
+  #appGrid{grid-template-columns:repeat(auto-fill,minmax(190px,215px));gap:20px}
+  #apps .app-tile.is-app .app-tile-name{font-size:16px}
+  #apps .app-tile-vs,#apps .app-tile.is-app .app-tile-meta{font-size:13px}
+  .banner-slider,.home-banner{max-width:1500px;margin-left:auto;margin-right:auto}
+  .panel-card[role="link"]:focus-visible,.app-tile:focus-visible{outline:4px solid #f5c542;outline-offset:4px}
+}
+@media(min-width:2200px){
+  .panel-section,.stats-row,.community{max-width:1760px}
+  .site-header,footer,.pro-footer{max-width:1820px}
+}
+@media(max-width:380px){
+  #appGrid{grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:10px}
+}
