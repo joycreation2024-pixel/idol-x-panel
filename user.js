@@ -505,19 +505,20 @@ async function sharePanel(p){
 }
 function openShareMenu(p){
   document.querySelector(".share-overlay")?.remove();
-  const url=panelUrl(p),text=`${p.name||"IDOL X PANEL"} — IDOL X PANEL e dekho 🔥`;
+  const url=panelUrl(p);
   const ov=document.createElement("div");ov.className="pw-overlay share-overlay";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","Share");
+  // Owner rule (23 Dec 2026): share payload is the URL only — no title/brand text.
   const links=[
-    ["💬 WhatsApp",`https://wa.me/?text=${encodeURIComponent(text+" "+url)}`],
-    ["✈️ Telegram",`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`],
+    ["💬 WhatsApp",`https://wa.me/?text=${encodeURIComponent(url)}`],
+    ["✈️ Telegram",`https://t.me/share/url?url=${encodeURIComponent(url)}`],
     ["📘 Facebook",`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`],
-    ["𝕏 X / Twitter",`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`]
+    ["𝕏 X / Twitter",`https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}`]
   ];
   ov.innerHTML=`<div class="pw-card share-card"><button class="pw-close" aria-label="Close">✕</button><h2 class="pw-title">Share koro 🔗</h2><p class="pw-sub"></p><div class="share-grid"></div><button type="button" class="primary-btn full-btn share-copy">🔗 Copy Link</button></div>`;
   ov.querySelector(".pw-sub").textContent=p.name||"IDOL X PANEL";
   const grid=ov.querySelector(".share-grid");
   links.forEach(([label,href])=>{const a=document.createElement("a");a.className="secondary-btn share-opt";a.textContent=label;a.href=href;a.target="_blank";a.rel="noopener noreferrer";grid.append(a);});
-  if(navigator.share){const b=document.createElement("button");b.type="button";b.className="secondary-btn share-opt";b.textContent="📲 More apps";b.onclick=async()=>{try{await navigator.share({title:p.name||"IDOL X PANEL",text,url});ov.remove();}catch{}};grid.append(b);}
+  if(navigator.share){const b=document.createElement("button");b.type="button";b.className="secondary-btn share-opt";b.textContent="📲 More apps";b.onclick=async()=>{try{await navigator.share({text:url,url});ov.remove();}catch{}};grid.append(b);}
   ov.querySelector(".share-copy").onclick=async()=>{await sharePanel(p);ov.remove();};
   const close=()=>ov.remove();
   ov.querySelector(".pw-close").onclick=close;
