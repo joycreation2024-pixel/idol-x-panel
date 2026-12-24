@@ -26,12 +26,6 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
-    // Movies: public read, admin write (legal platform links only).
-    match /movies/{movieId} {
-      allow read: if true;
-      allow create, update, delete: if isAdmin();
-    }
-
     // Advertisements AND home banner slider (position == "banner_slider"):
     // everyone can read (site slider + sponsor slots), only admin writes.
     // No public write — banner create/update/delete is admin-only.
