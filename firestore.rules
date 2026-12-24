@@ -26,6 +26,12 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // Movies: public read, admin write (legal platform links only).
+    match /movies/{movieId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
     // Advertisements AND home banner slider (position == "banner_slider"):
     // everyone can read (site slider + sponsor slots), only admin writes.
     // No public write — banner create/update/delete is admin-only.
@@ -72,6 +78,39 @@ service cloud.firestore {
       allow read: if true;
       allow create: if true;
       allow update, delete: if isAdmin();
+    }
+
+    // Membership profiles (21 Dec 2026): a signed-in user reads/writes
+    // only their own profile + activity; admin reads all (Users tab).
+    match /users/{uid} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow create, update: if request.auth != null && request.auth.uid == uid;
+      allow delete: if isAdmin();
+      match /activity/{eventId} {
+        allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+        allow create: if request.auth != null && request.auth.uid == uid;
+        allow update, delete: if isAdmin();
+      }
+    }
+
+
+    // Broken-link reports (21 Dec 2026): signed-in user creates/updates
+    // only their own open report (doc id panelId_uid); admin reads all,
+    // resolves/reopens and deletes. No public read.
+    match /brokenReports/{reportId} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() || (
+        request.auth != null &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.status == "open" &&
+        request.resource.data.panelId is string &&
+        request.resource.data.panelId.size() > 0 &&
+        request.resource.data.panelId.size() <= 128 &&
+        request.resource.data.reason in ["broken-link", "download-failed", "wrong-file", "password", "other"] &&
+        request.resource.data.note is string &&
+        request.resource.data.note.size() <= 300
+      );
+      allow delete: if isAdmin();
     }
 
     // Admin activity log: admin only.

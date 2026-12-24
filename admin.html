@@ -22,8 +22,8 @@ body.ix-ready .admin-header,body.ix-ready .admin-main{animation:ixEnter .55s cub
 @media (prefers-reduced-motion:reduce){#idolSplash,#idolSplash .ix-ring,#idolSplash .ix-bar i,body.ix-ready .admin-header,body.ix-ready .admin-main{animation:none;transition:none}}
 </style>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
-<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" /><link rel="preload" href="/idol-x-panel/styles.css?v=80" as="style" />
-<link rel="stylesheet" href="/idol-x-panel/styles.css?v=80" />
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" /><link rel="preload" href="/idol-x-panel/styles.css?v=200" as="style" />
+<link rel="stylesheet" href="/idol-x-panel/styles.css?v=200" />
 </head>
 <body class="admin-body">
   <div id="idolSplash" aria-hidden="true"><div class="ix-ring">X</div><div class="ix-name">IDOL X Admin</div><div class="ix-bar"><i></i></div></div>
@@ -63,9 +63,11 @@ body.ix-ready .admin-header,body.ix-ready .admin-main{animation:ixEnter .55s cub
         <button type="button" class="admin-tab" id="tabAppsBtn" role="tab" aria-selected="false">📱 Apps</button>
         <button type="button" class="admin-tab" id="tabUsersBtn" role="tab" aria-selected="false">👥 Users</button>
         <button type="button" class="admin-tab" id="tabReportsBtn" role="tab" aria-selected="false">🚨 Reports <span id="reportTabCount"></span></button>
+        <button type="button" class="admin-tab" id="tabMoviesBtn" role="tab" aria-selected="false">🎬 Movies</button>
         <button type="button" class="admin-tab" id="tabBannersBtn" role="tab" aria-selected="false">🎞️ Banners</button>
       </div>
-      <section id="panelsSection">
+      <section id="moviesSection" class="hidden"><div class="dashboard-grid"><section class="card-surface editor-card"><div class="card-title"><div><span class="eyebrow">🎬 MOVIES</span><h2>Add movie / platform</h2></div></div><form id="movieForm" class="form-stack"><label>Title<input id="movieTitle" required maxlength="80" placeholder="e.g. Tubi"></label><label>Poster URL (optional)<input id="moviePoster" type="url" placeholder="https://.../poster.jpg"></label><label>Legal platform link<input id="movieLink" type="url" required placeholder="https://tubitv.com/"></label><label>Category<input id="movieCategory" maxlength="40" value="Trending Free"></label><label>Description<input id="movieDesc" maxlength="120" placeholder="Free & legal"></label><button class="primary-btn" type="submit">🎬 Movie add koro</button><p id="movieMessage"></p></form></section><section class="card-surface"><h2>Movies list</h2><div id="movieList">Loading…</div></section></div></section>
+<section id="panelsSection">
       <div class="dashboard-grid">
         <section class="card-surface editor-card">
           <div class="card-title"><div><span class="eyebrow">🎮 PANELS SECTION</span><h2 id="formTitle">Add new panel</h2></div><span class="plus-icon">＋</span></div>
@@ -309,5 +311,5 @@ body.ix-ready .admin-header,body.ix-ready .admin-main{animation:ixEnter .55s cub
   <script>(()=>{if("serviceWorker"in navigator){navigator.serviceWorker.register("/sw.js").catch(()=>{});}const btn=document.getElementById("installAppBtn");let deferred=null;const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;if(standalone&&btn)btn.classList.add("hidden");window.addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();deferred=e;if(btn&&!standalone)btn.classList.remove("hidden");});if(btn)btn.addEventListener("click",async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice;}catch(_){}deferred=null;btn.classList.add("hidden");});window.addEventListener("appinstalled",()=>{deferred=null;if(btn)btn.classList.add("hidden");});})();</script>
   <script src="/idol-x-panel/putul.js?v=4"></script>
   <script type="module" src="/idol-x-panel/admin.js?v=55"></script>
-</body>
+<script type="module" src="/idol-x-panel/movies-admin.js?v=1"></script></body>
 </html>
