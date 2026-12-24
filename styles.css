@@ -1918,3 +1918,21 @@ body.panel-detail-mode .panel-detail *,body.panel-detail-mode .section-heading{a
 
 /* Fast-scroll black fix 23 Dec: no enter animation on cards */
 .panel-card.card-enter{animation:none!important}
+
+/* Touch/slide smooth fix 24 Dec 2026 (owner video: majhe majhe touch kaj
+   kore na, slide hoy na). Native scroll only, no snap fighting finger. */
+.app-row,.mini-row,.shot-row,.trending-row{
+  scroll-snap-type:none!important;touch-action:pan-x pan-y!important;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
+  scroll-behavior:auto}
+#apps .app-tile.is-app,.app-tile,.mini-card,.shot-item,.trending-card{
+  touch-action:pan-x pan-y!important;scroll-snap-align:none}
+.panel-card,.app-card{touch-action:pan-y}
+.panel-card img,.app-tile img,.mini-card img,.shot-item img,.trending-card img{
+  -webkit-user-drag:none;user-select:none;-webkit-user-select:none;pointer-events:none}
+.panel-grid.grid-switching{pointer-events:auto!important}
+@media(hover:none){
+  #appGrid .panel-card.app-card:hover,#apps .app-tile.is-app:hover,
+  .app-tile:hover,.mini-card:hover{transform:none}
+}
+.ix-ad-float{max-width:120px!important;max-height:120px!important}

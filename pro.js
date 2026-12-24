@@ -121,28 +121,31 @@
   // open anything). Neutralise only transparent fixed layers covering most
   // of the viewport; visible ad creatives and in-slot ads stay clickable.
   function tameOverlays(){
-    document.querySelectorAll('body > div, body > iframe, body > a, body > ins').forEach(function(el){
+    document.querySelectorAll('body div, body iframe, body a, body ins').forEach(function(el){
       if(el.id&&/toast|backToTop|panelDetail|publicMain|idol-intro|downloadSponsorDialog/.test(el.id))return;
-      if(el.closest&&el.closest('.adsterra-banner-wrap,.third-party-ad-wrap,.ad-slot-wrap,header,footer,nav'))return;
+      if(el.closest&&el.closest('.adsterra-banner-wrap,.third-party-ad-wrap,.ad-slot-wrap,header,footer,nav,.mobile-bottom-nav,.nav-overlay,.download-sponsor-overlay,.gs-results,.panel-detail,#panelDetail,main,section'))return;
       var cs=getComputedStyle(el);
       if(cs.position!=='fixed'||cs.pointerEvents==='none')return;
       var r=el.getBoundingClientRect();
-      if(r.width<innerWidth*.8||r.height<innerHeight*.8)return;
+      if(r.width<innerWidth*.6||r.height<innerHeight*.45)return;
       var bg=cs.backgroundColor||'';
-      var transparent=/rgba\([^)]*,\s*0(\.0+)?\)|transparent/.test(bg);
-      var hasVisibleMedia=[].slice.call(el.querySelectorAll('iframe,img,video')).some(function(m){var mr=m.getBoundingClientRect();return mr.width>80&&mr.height>80;});
-      var invisible=cs.opacity==='0'||cs.visibility==='hidden';
-      if((transparent||invisible)&&!hasVisibleMedia)el.style.setProperty('pointer-events','none','important');
+      var m=bg.match(/rgba\([^)]*,\s*([0-9.]+)\)/);
+      var transparent=bg==='transparent'||(m&&parseFloat(m[1])<0.08);
+      var visibleArea=0;
+      [].slice.call(el.querySelectorAll('iframe,img,video')).forEach(function(mm){var mr=mm.getBoundingClientRect();if(mr.width>40&&mr.height>40)visibleArea+=mr.width*mr.height;});
+      var mostlyEmpty=visibleArea<(r.width*r.height)*0.25&&!(el.textContent||'').trim();
+      var invisible=parseFloat(cs.opacity)<0.08||cs.visibility==='hidden';
+      if((transparent||invisible)&&mostlyEmpty)el.style.setProperty('pointer-events','none','important');
     });
   }
   [500,1500,3500,8000,15000].forEach(function(t){setTimeout(tameOverlays,t);});
   var ovObs=new MutationObserver(function(){clearTimeout(window.__ixOvT);window.__ixOvT=setTimeout(tameOverlays,350);});
   ovObs.observe(document.body,{childList:true});
-  setTimeout(function(){ovObs.disconnect();},120000);
+  setInterval(tameOverlays,2500);
   // Re-check right before a tap lands, so a late invisible overlay can
   // never eat the owner's first tap.
   var lastOvCheck=0;
-  function ovCheck(){var n=Date.now();if(n-lastOvCheck<600)return;lastOvCheck=n;tameOverlays();}
+  function ovCheck(){var n=Date.now();if(n-lastOvCheck<250)return;lastOvCheck=n;tameOverlays();}
   addEventListener('pointerdown',ovCheck,true);
   addEventListener('touchstart',ovCheck,{capture:true,passive:true});
   setView(viewFromLocation(),location.hash==='#trendingSection'?'trendingSection':location.hash==='#about'?'about':null);
